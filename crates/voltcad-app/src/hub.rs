@@ -6,6 +6,101 @@ use crate::mascot::{self, Mood};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui};
 
+/// What the search field holds, for the red underlines. `jump` = scroll to the first match drawn next.
+#[derive(Clone, Default)]
+struct Search {
+    q: Vec<char>,
+    jump: bool,
+}
+
+fn fold(c: char) -> char {
+    c.to_lowercase().next().unwrap_or(c)
+}
+
+fn search_id() -> egui::Id {
+    egui::Id::unique("hub-search")
+}
+
+/// Call once per frame, before any hub widget. One letter marks nothing.
+pub fn set_search(ctx: &egui::Context, text: &str) {
+    let q: Vec<char> = text.trim().chars().map(fold).collect();
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Search>(search_id()).q = if q.len() > 1 { q } else { Vec::new() });
+}
+
+pub fn set_jump(ctx: &egui::Context, on: bool) {
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<Search>(search_id()).jump = on);
+}
+
+/// Is a jump still waiting for its match?
+pub fn jumping(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<Search>(search_id())).is_some_and(|s| s.jump)
+}
+
+/// Where each match of `q` (already folded) starts in `text`, in characters. Matches don't overlap.
+fn matches(text: &str, q: &[char]) -> Vec<usize> {
+    let t: Vec<char> = text.chars().map(fold).collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while !q.is_empty() && i + q.len() <= t.len() {
+        if t[i..i + q.len()] == *q {
+            out.push(i);
+            i += q.len();
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Red underline below the search matches in a text drawn at `at`.
+fn underline(ui: &Ui, at: Pos2, g: &egui::Galley) {
+    let Some(s) = ui.ctx().data(|d| d.get_temp::<Search>(search_id())).filter(|s| !s.q.is_empty()) else { return };
+    let found = matches(g.text(), &s.q);
+    for &i in &found {
+        // Letter by letter, so a match can run over a line break.
+        for c in i..i + s.q.len() {
+            let a = g.pos_from_cursor(egui::text::CCursor::new(c)).translate(at.to_vec2());
+            let b = g.pos_from_cursor(egui::text::CCursor::new(c + 1)).translate(at.to_vec2());
+            if b.top() <= a.top() + 1.0 {
+                ui.painter().line_segment([a.left_bottom(), pos2(b.left(), a.bottom())], Stroke::new(2.0, ACCENT));
+            }
+        }
+    }
+    if s.jump && let Some(&i) = found.first() {
+        ui.scroll_to_rect(g.pos_from_cursor(egui::text::CCursor::new(i)).translate(at.to_vec2()), Some(egui::Align::Center));
+        set_jump(ui.ctx(), false);
+    }
+}
+
+/// Wrapped text whose search matches are underlined.
+pub fn text(ui: &mut Ui, rt: RichText) -> egui::Response {
+    let label = egui::Label::new(rt).wrap();
+    if ui.ctx().data(|d| d.get_temp::<Search>(search_id())).is_none_or(|s| s.q.is_empty()) {
+        return ui.add(label);
+    }
+    let (at, g, r) = label.layout_in_ui(ui);
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, g.text()));
+    ui.painter().galley(at, g.clone(), ink());
+    underline(ui, at, &g);
+    r
+}
+
+/// Small grey explanation under a group of rows.
+pub fn note(ui: &mut Ui, body: &str) {
+    text(ui, RichText::new(body).size(11.5).color(dim()));
+}
+
+/// The red dot left of a setting that isn't applied yet.
+fn changed_dot(ui: &Ui, row: Rect, changed: bool) {
+    if changed {
+        ui.painter().circle_filled(pos2(row.left() - 10.0, row.center().y), 3.0, ACCENT);
+    }
+}
+
+fn spoken(label: &str, changed: bool) -> String {
+    if changed { format!("{label}, not applied yet") } else { label.to_string() }
+}
+
 /// Numbered card: `01 // TITLE`, a hairline rule, then the content.
 pub fn card<R>(ui: &mut Ui, n: usize, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     card_with(ui, n, title, "", add)
@@ -24,7 +119,7 @@ pub fn card_with<R>(ui: &mut Ui, n: usize, title: &str, caption: &str, add: impl
             let room = if caption.is_empty() { w } else { w - side.size().x - 16.0 };
             let head = ui.scope(|ui| {
                 ui.set_max_width(room);
-                ui.add(egui::Label::new(RichText::new(format!("{n:02} // {}", title.to_uppercase())).monospace().size(T_HEAD).strong().color(ink()).extra_letter_spacing(0.4)).wrap())
+                text(ui, RichText::new(format!("{n:02} // {}", title.to_uppercase())).monospace().size(T_HEAD).strong().color(ink()).extra_letter_spacing(0.4))
             });
             if !caption.is_empty() {
                 let r = head.inner.rect;
@@ -87,13 +182,21 @@ pub fn track(ui: &mut Ui, v: &mut f32, steps: usize, width: f32, label: &str, re
     *v != before
 }
 
-/// Stepped slider with a tick label under every stop (L1 / L2 / L3).
-pub fn step_slider(ui: &mut Ui, idx: &mut usize, ticks: &[&str], label: &str) -> bool {
-    let w = ui.available_width();
+/// Stepped slider: the value in brackets right of the track, a tick label under every stop. Double-click
+/// goes back to stop `default`.
+pub fn step_slider(ui: &mut Ui, idx: &mut usize, ticks: &[&str], unit: &str, label: &str, default: usize) -> bool {
+    const BOX: f32 = 82.0;
+    let w = ui.available_width() - BOX;
     let n = ticks.len();
     let mut v = *idx as f32 / (n - 1) as f32;
-    let changed = track(ui, &mut v, n, w, label, 0.0);
-    *idx = (v * (n - 1) as f32).round() as usize;
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        changed = track(ui, &mut v, n, w, label, default as f32 / (n - 1) as f32);
+        *idx = (v * (n - 1) as f32).round() as usize;
+        let (r, _) = ui.allocate_exact_size(vec2(BOX, 24.0), Sense::hover());
+        ui.painter().text(r.right_center(), Align2::RIGHT_CENTER, format!("[ {}{unit} ]", ticks[*idx]), FontId::monospace(T_BODY), ink());
+    });
     let (r, _) = ui.allocate_exact_size(vec2(w, 12.0), Sense::hover());
     let thumb = ((w - 8.0) / n as f32).min(64.0);
     for (k, t) in ticks.iter().enumerate() {
@@ -101,6 +204,18 @@ pub fn step_slider(ui: &mut Ui, idx: &mut usize, ticks: &[&str], label: &str) ->
         ui.painter().text(pos2(x, r.center().y), Align2::CENTER_CENTER, t, FontId::monospace(T_CAPTION), if k == *idx { ink() } else { caption_ink() });
     }
     changed
+}
+
+/// A setting on a pill track: caption, track, `[ 0.10 ms ]`. `v` is the position 0..1.
+pub fn slider_row(ui: &mut Ui, cap: &str, v: &mut f32, value: impl Fn(f32) -> String, reset: f32, changed: bool) -> bool {
+    let mut moved = false;
+    ui.horizontal_wrapped(|ui| {
+        caption(ui, cap, changed);
+        moved = track(ui, v, 0, 240.0, cap, reset);
+        ui.label(RichText::new(format!("[ {} ]", value(*v))).monospace().size(13.0).color(ink()));
+    });
+    ui.add_space(4.0);
+    moved
 }
 
 /// How a list row is marked at its left edge.
@@ -145,7 +260,8 @@ pub fn row(ui: &mut Ui, mark: Mark, title: &str, sub: &str, on: bool, hot: bool,
     }
     let at = rect.min + vec2(32.0, 5.0);
     let below = g.size().y;
-    p.galley_with_override_text_color(at, g, fg);
+    p.galley_with_override_text_color(at, g.clone(), fg);
+    underline(ui, at, &g);
     if !sub.is_empty() {
         p.text(at + vec2(0.0, below + 1.0), Align2::LEFT_TOP, sub, FontId::monospace(T_CAPTION), sub_fg);
     }
@@ -173,57 +289,140 @@ pub fn empty(ui: &mut Ui, text: &str) {
     ui.add_space(8.0);
 }
 
-/// Single-choice chip in the bracket style: `[● 2.50 mm]` when chosen, `[ 2.50 mm ]` otherwise.
-pub fn chip(ui: &mut Ui, label: &str, on: bool) -> egui::Response {
-    let text = if on { format!("[● {label}]") } else { format!("[ {label} ]") };
-    let r = ui.add(egui::Label::new(RichText::new(text).monospace().size(13.0).color(if on { ink() } else { dim() })).sense(Sense::click()));
+/// Single-choice chip in the bracket style: `[● 2.50 mm]` when chosen, `[ 2.50 mm ]` otherwise. Hover
+/// brightens the brackets, pressing inverts it.
+fn chip(ui: &mut Ui, label: &str, on: bool, sense: Sense) -> egui::Response {
+    let layout = |ui: &Ui, edge: Color32, text: Color32| {
+        let mut job = egui::text::LayoutJob::default();
+        let (a, b) = if on { ("[● ", "]") } else { ("[ ", " ]") };
+        for (t, c) in [(a, edge), (label, text), (b, edge)] {
+            job.append(t, 0.0, egui::TextFormat::simple(FontId::monospace(13.0), c));
+        }
+        ui.painter().layout_job(job)
+    };
+    let rest = if on { ink() } else { dim() };
+    let g = layout(ui, rest, rest);
+    let (rect, r) = ui.allocate_exact_size(g.size() + vec2(0.0, 4.0), sense);
+    let g = if r.is_pointer_button_down_on() {
+        ui.painter().rect_filled(rect.expand2(vec2(2.0, 0.0)), 4.0, ink());
+        layout(ui, bg(), bg())
+    } else if r.hovered() {
+        layout(ui, ink(), rest)
+    } else {
+        g
+    };
+    let at = rect.min + vec2(0.0, 2.0);
+    ui.painter().galley(at, g.clone(), ink());
+    underline(ui, at, &g);
     r.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, label));
     r.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// A row: caption on the left in caps, chips after it. Returns the index picked this frame.
-pub fn chip_row(ui: &mut Ui, caption: &str, labels: &[&str], current: usize) -> Option<usize> {
+/// A bracketed button on its own, e.g. `[ W ]` for a shortcut.
+pub fn bracket_button(ui: &mut Ui, label: &str, name: &str) -> egui::Response {
+    let r = chip(ui, label, false, Sense::click());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    focus_ring(ui.painter(), &r, r.rect, 4.0);
+    r
+}
+
+/// A row: caption on the left in caps, chips after it. The chips are one focus stop; left and right arrows
+/// change the choice. Returns the index picked this frame.
+pub fn chip_row(ui: &mut Ui, cap: &str, labels: &[&str], current: usize, changed: bool) -> Option<usize> {
     let mut picked = None;
-    ui.horizontal_wrapped(|ui| {
-        ui.add_sized(vec2(230.0, 20.0), egui::Label::new(RichText::new(format!("{}:", caption.to_uppercase())).monospace().size(13.0).color(ink())));
+    setting(ui, cap, changed, |ui| {
+        let mut area = Rect::NOTHING;
         for (k, l) in labels.iter().enumerate() {
-            if chip(ui, l, k == current).clicked() {
+            let r = chip(ui, l, k == current, Sense::CLICK);
+            area = area.union(r.rect);
+            if r.clicked() {
                 picked = Some(k);
             }
         }
+        let row = ui.interact(area, ui.make_persistent_id(("chips", cap)), Sense::focusable_noninteractive());
+        if picked.is_some() {
+            row.request_focus();
+        }
+        if row.has_focus() {
+            ui.memory_mut(|m| m.set_focus_lock_filter(row.id, egui::EventFilter { horizontal_arrows: true, ..Default::default() }));
+            let d = ui.input(|i| i.num_presses(egui::Key::ArrowRight) as isize - i.num_presses(egui::Key::ArrowLeft) as isize);
+            let k = current.saturating_add_signed(d).min(labels.len().saturating_sub(1));
+            if k != current {
+                picked = Some(k);
+            }
+        }
+        row.widget_info(|| egui::WidgetInfo::labeled(egui::Role::RadioGroup, true, format!("{}: {}", spoken(cap, changed), labels.get(current).unwrap_or(&""))));
+        focus_ring(ui.painter(), &row, area.expand(1.0), 4.0);
     });
     ui.add_space(4.0);
     picked
 }
 
-/// Caption for free-form rows (sliders, text fields) aligned with `chip_row`.
-pub fn caption(ui: &mut Ui, text: &str) {
-    ui.add_sized(vec2(230.0, 20.0), egui::Label::new(RichText::new(format!("{}:", text.to_uppercase())).monospace().size(13.0).color(ink())));
+/// A row of controls right of its caption; what doesn't fit wraps below the first control.
+pub fn setting(ui: &mut Ui, cap: &str, changed: bool, body: impl FnOnce(&mut Ui)) {
+    ui.horizontal_top(|ui| {
+        caption(ui, cap, changed);
+        ui.horizontal_wrapped(body);
+    });
 }
 
-/// Square checkbox with a label (the main window's style).
-pub fn check_row(ui: &mut Ui, on: &mut bool, label: &str) -> bool {
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
-        let p = ui.painter();
-        if *on {
-            p.rect_filled(rect, 3.0, ink());
-            p.line_segment([rect.min + vec2(4.5, 10.5), rect.min + vec2(8.5, 14.5)], Stroke::new(2.0, bg()));
-            p.line_segment([rect.min + vec2(8.5, 14.5), rect.min + vec2(15.5, 5.5)], Stroke::new(2.0, bg()));
-        } else {
-            p.rect_stroke(rect, 3.0, Stroke::new(1.0, ink()), egui::StrokeKind::Inside);
-        }
-        let l = ui.add(egui::Label::new(RichText::new(label.to_uppercase()).monospace().size(13.5).color(ink())).sense(Sense::click()));
-        let clicked = resp.clicked() || l.clicked();
-        focus_ring(ui.painter(), &resp, rect, 3.0);
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, *on, label));
-        if clicked {
-            *on = !*on;
-            changed = true;
-        }
+/// Caption of a settings row, with a red dot while its change isn't applied.
+pub fn caption(ui: &mut Ui, text: &str, changed: bool) {
+    let g = ui.painter().layout_no_wrap(format!("{}:", text.to_uppercase()), FontId::monospace(13.0), ink());
+    let (r, resp) = ui.allocate_exact_size(vec2(g.size().x.max(230.0), 20.0), Sense::hover());
+    let at = pos2(r.left(), r.center().y - g.size().y / 2.0);
+    ui.painter().galley(at, g.clone(), ink());
+    underline(ui, at, &g);
+    changed_dot(ui, r, changed);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, spoken(text, changed)));
+}
+
+/// One-line text setting; `was` is its applied value.
+pub fn text_row(ui: &mut Ui, cap: &str, v: &mut String, was: &str) {
+    ui.horizontal_wrapped(|ui| {
+        caption(ui, cap, v != was);
+        let r = ui.add(egui::TextEdit::singleline(v).char_limit(60).desired_width(260.0));
+        focus_ring(ui.painter(), &r, r.rect, 4.0);
     });
-    changed
+    ui.add_space(4.0);
+}
+
+/// The 18 px box: filled with a tick when on.
+fn check_box(p: &egui::Painter, slot: Rect, on: bool, down: bool) {
+    let r = Rect::from_center_size(slot.center(), vec2(18.0, 18.0));
+    if on {
+        p.rect_filled(r, 4.0, if down { dim() } else { ink() });
+        p.line_segment([r.min + vec2(4.0, 9.5), r.min + vec2(7.5, 13.0)], Stroke::new(2.0, bg()));
+        p.line_segment([r.min + vec2(7.5, 13.0), r.min + vec2(14.0, 5.0)], Stroke::new(2.0, bg()));
+    } else {
+        if down {
+            p.rect_filled(r, 4.0, dim());
+        }
+        p.rect_stroke(r, 4.0, Stroke::new(HAIRLINE, ink()), egui::StrokeKind::Inside);
+    }
+}
+
+/// Square checkbox; its label is part of the button. `was` is the applied value of a setting.
+pub fn check_row(ui: &mut Ui, on: &mut bool, label: &str, was: Option<bool>) -> bool {
+    let g = ui.painter().layout_no_wrap(label.to_uppercase(), FontId::monospace(13.5), ink());
+    let (rect, resp) = ui.allocate_exact_size(vec2(28.0 + g.size().x, 22.0), Sense::click());
+    if resp.hovered() {
+        ui.painter().rect_filled(rect.expand2(vec2(4.0, 1.0)), 6.0, row_hover());
+    }
+    if resp.clicked() {
+        *on = !*on;
+    }
+    let changed = was.is_some_and(|w| w != *on);
+    check_box(ui.painter(), Rect::from_min_size(rect.min, vec2(20.0, 22.0)), *on, resp.is_pointer_button_down_on());
+    let at = pos2(rect.left() + 28.0, rect.center().y - g.size().y / 2.0);
+    ui.painter().galley(at, g.clone(), ink());
+    underline(ui, at, &g);
+    changed_dot(ui, rect, changed);
+    focus_ring(ui.painter(), &resp, rect, 4.0);
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, *on, spoken(label, changed)));
+    let clicked = resp.clicked();
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    clicked
 }
 
 /// Underlined text tabs (in rows of four). Returns true when the tab changed.
@@ -237,7 +436,8 @@ pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
             ui.add_space(10.0);
         }
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 22.0;
+            // Closer together in the narrow drawer, where four tabs would push the panel wider.
+            ui.spacing_mut().item_spacing.x = if ui.available_width() < 380.0 { 12.0 } else { 22.0 };
             for (j, n) in chunk.iter().enumerate() {
                 let k = row * 4 + j;
                 let on = *idx == k;
@@ -279,6 +479,15 @@ pub fn pill(ui: &mut Ui, text: &str, enabled: bool) -> egui::Response {
     pill_on(ui, text, enabled, false)
 }
 
+/// A pill that is off for a reason, shown when pointed at.
+pub fn pill_why(ui: &mut Ui, text: &str, why: Option<&str>) -> egui::Response {
+    let r = pill(ui, text, why.is_none());
+    match why {
+        Some(w) => r.on_hover_text(w),
+        None => r,
+    }
+}
+
 /// A pill that stays filled while `on`.
 pub fn pill_on(ui: &mut Ui, text: &str, enabled: bool, on: bool) -> egui::Response {
     // Allocated directly, not in a child Ui: rows only wrap widgets.
@@ -288,7 +497,7 @@ pub fn pill_on(ui: &mut Ui, text: &str, enabled: bool, on: bool) -> egui::Respon
     let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 26.0, 30.0), if enabled { Sense::click() } else { Sense::hover() });
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, on, text));
     let p = ui.painter();
-    let fg = if enabled { ink() } else { dim() };
+    let fg = if enabled { ink() } else { ink().gamma_multiply(0.4) };
     let solid = on != resp.is_pointer_button_down_on();
     if solid {
         p.rect_filled(rect, 15.0, fg);
@@ -319,13 +528,7 @@ pub fn check_label(ui: &mut Ui, on: &mut bool, label: &str, current: bool) -> (b
     let line = ui.horizontal(|ui| {
         let (rect, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
         let p = ui.painter();
-        if *on {
-            p.rect_filled(rect, 3.0, ink());
-            p.line_segment([rect.min + vec2(4.5, 10.5), rect.min + vec2(8.5, 14.5)], Stroke::new(2.0, bg()));
-            p.line_segment([rect.min + vec2(8.5, 14.5), rect.min + vec2(15.5, 5.5)], Stroke::new(2.0, bg()));
-        } else {
-            p.rect_stroke(rect, 3.0, Stroke::new(1.0, ink()), egui::StrokeKind::Inside);
-        }
+        check_box(p, rect, *on, resp.is_pointer_button_down_on());
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, *on, format!("Completed: {label}")));
         if resp.clicked() {
             *on = !*on;
@@ -333,7 +536,10 @@ pub fn check_label(ui: &mut Ui, on: &mut bool, label: &str, current: bool) -> (b
         }
         focus_ring(p, &resp, rect, 3.0);
         // Finished items turn grey; their checkbox stays filled.
-        let l = ui.add(egui::Label::new(RichText::new(label.to_uppercase()).monospace().size(T_BODY).color(if *on && !current { caption_ink() } else { ink() })).wrap().sense(Sense::click()));
+        let color = if *on && !current { caption_ink() } else { ink() };
+        let (at, g, l) = egui::Label::new(RichText::new(label.to_uppercase()).monospace().size(T_BODY).color(color)).wrap().sense(Sense::click()).layout_in_ui(ui);
+        ui.painter().galley(at, g.clone(), color);
+        underline(ui, at, &g);
         l.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, current, label));
         focus_ring(ui.painter(), &l, l.rect.expand(1.0), 4.0);
         let down = l.is_pointer_button_down_on();
@@ -570,8 +776,8 @@ pub fn dot_star(ui: &mut Ui, on: bool, label: &str) -> egui::Response {
 
 /// Text block: caps heading and wrapped body, as in the LFE card.
 pub fn block(ui: &mut Ui, head: &str, body: &str) {
-    ui.label(RichText::new(format!("{}:", head.to_uppercase())).monospace().size(13.5).color(ink()).strong());
-    ui.add(egui::Label::new(RichText::new(body).monospace().size(13.0).color(ink())).wrap());
+    text(ui, RichText::new(format!("{}:", head.to_uppercase())).monospace().size(13.5).color(ink()).strong());
+    text(ui, RichText::new(body).monospace().size(13.0).color(ink()));
     ui.add_space(10.0);
 }
 
@@ -586,4 +792,52 @@ pub fn tag(ui: &mut Ui, text: &str) {
 /// Centred title text in the chrome row.
 pub fn title_text(p: &egui::Painter, rect: Rect, text: &str) {
     p.text(rect.center(), Align2::CENTER_CENTER, text, FontId::monospace(14.0), ink());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn search_matches_ignore_case_and_do_not_overlap() {
+        let q = |s: &str| s.chars().map(fold).collect::<Vec<_>>();
+        assert_eq!(matches("Show Voltå, VOLTÅ", &q("voltå")), [5, 12]);
+        assert_eq!(matches("aaaa", &q("aa")), [0, 2]);
+        assert!(matches("abc", &q("abcd")).is_empty() && matches("abc", &[]).is_empty());
+    }
+
+    #[test]
+    fn slider_steps_with_arrows_and_resets_on_double_click() {
+        use egui::{Event, Key, Modifiers};
+        let ctx = egui::Context::default();
+        let (mut v, mut time) = (0.5f32, 0.0);
+        let mut frame = |v: &mut f32, mut events: Vec<Event>, modifiers: Modifiers| {
+            time += 0.02;
+            events.insert(0, Event::ModifiersChanged(modifiers));
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 100.0))), time: Some(time), events, ..Default::default() };
+            ctx.run_ui(input, |ui| {
+                track(ui, v, 0, 200.0, "Test", 0.25);
+            }).textures_delta.clear();
+        };
+        let button = |pressed| Event::PointerButton { pos: pos2(100.0, 12.0), button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+        frame(&mut v, vec![], Modifiers::NONE);
+        for e in [Event::PointerMoved(pos2(100.0, 12.0)), button(true), button(false)] {
+            frame(&mut v, vec![e], Modifiers::NONE);
+        }
+        let start = v;
+        let mut key = |v: &mut f32, key, modifiers| {
+            frame(v, vec![Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }], modifiers);
+            frame(v, vec![Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers }], modifiers);
+        };
+        key(&mut v, Key::ArrowRight, Modifiers::NONE);
+        assert!((v - start - 0.01).abs() < 1e-4, "{start} -> {v}");
+        key(&mut v, Key::ArrowLeft, Modifiers::SHIFT);
+        assert!((v - start + 0.09).abs() < 1e-4, "{start} -> {v}");
+        // Long enough after the first click not to count as a triple one.
+        (0..40).for_each(|_| frame(&mut v, vec![], Modifiers::NONE));
+        for e in [button(true), button(false), button(true), button(false)] {
+            frame(&mut v, vec![e], Modifiers::NONE);
+        }
+        assert_eq!(v, 0.25, "double-click goes back to the default");
+    }
 }

@@ -91,7 +91,10 @@ pub struct HubState {
     pub react: Option<(Mood, String, f64)>,
     pub tip: usize,
     pub confirm: Option<&'static str>,
-    pub settings_dirty: bool,
+    /// Settings as last applied, while the Settings hub is open: what DISCARD goes back to.
+    pub saved: crate::settings::Settings,
+    /// Short message in the bar under the Settings cards, and until when.
+    pub toast: Option<(String, f64)>,
     pub scroll_to: Option<usize>,
     pub indonesian: bool,
     pub previous: Vec<(String, String)>,
@@ -121,33 +124,75 @@ fn kind_index(k: HubKind) -> usize {
 const SETTINGS_TABS: [&str; 6] = ["GENERAL", "DRAFTING", "SIMULATION", "LIBRARIES", "PRIVACY", "SHORTCUTS"];
 const LEARN_TABS: [&str; 3] = ["COMPONENTS", "CASES", "BOOKMARKS"];
 
-/// Settings by name → the card holding them (for search).
-const SETTING_INDEX: [(&str, usize); 24] = [
-    ("snap grid", 1),
-    ("ortho", 1),
-    ("junction", 1),
-    ("units", 1),
-    ("wire gauge", 1),
-    ("phase colour", 1),
-    ("page", 1),
-    ("title block", 1),
-    ("time step", 2),
-    ("speed", 2),
-    ("integration", 2),
-    ("rules check", 2),
-    ("scope", 2),
-    ("difficulty", 3),
-    ("fault", 3),
-    ("progress", 3),
-    ("theme", 4),
-    ("scale", 4),
-    ("mascot", 4),
-    ("motion", 4),
-    ("library", 5),
-    ("ask ai", 6),
-    ("autosave", 6),
-    ("shortcut", 7),
+/// Every setting: caption, other words people search for, the card holding it.
+const SETTING_INDEX: [(&str, &str, usize); 30] = [
+    ("Snap grid spacing", "mm", 1),
+    ("Snap to grid", "", 1),
+    ("Wire routing", "orthogonal free angle", 1),
+    ("Junction dots", "", 1),
+    ("Dimension unit", "metric imperial inch mm units", 1),
+    ("Default wire gauge", "mm² size", 1),
+    ("Phase colours", "phase colors iec colour-blind", 1),
+    ("Scroll wheel", "pan zoom mouse", 1),
+    ("PDF page", "a3 a4 paper size", 1),
+    ("Drawn by", "title block name", 1),
+    ("Drawing no.", "title block number", 1),
+    ("Revision", "title block", 1),
+    ("Simulation time step", "ms", 2),
+    ("Integration method", "euler trapezoidal", 2),
+    ("Simulation speed", "", 2),
+    ("Scope refresh", "hz", 2),
+    ("Rules check alerts", "erc drc short floating duplicate dangling", 2),
+    ("Training difficulty", "level l1 l2 l3", 3),
+    ("Fault injection rate", "simulation", 3),
+    ("Progress", "reset lessons", 3),
+    ("Theme", "dark light system", 4),
+    ("Interface scale", "zoom size", 4),
+    ("Show Voltå", "volta mascot", 4),
+    ("Reduce motion", "animation", 4),
+    ("Libraries", "library pack symbols install voltlib", 5),
+    ("Ask AI troubleshooting", "privacy anthropic", 6),
+    ("Autosave", "minutes", 6),
+    ("Recent files", "clear", 6),
+    ("Feedback folder", "open", 6),
+    ("Shortcuts", "keyboard keys", 7),
 ];
+
+/// The setting a search means, as (caption, tab, card): every word must fit. The open tab wins.
+fn find_setting(q: &str, open_tab: usize) -> Option<(&'static str, usize, usize)> {
+    let q = q.trim().to_lowercase();
+    if q.is_empty() {
+        return None;
+    }
+    let hits: Vec<_> = SETTING_INDEX
+        .iter()
+        .filter(|(name, more, _)| {
+            let hay = format!("{} {more}", name.to_lowercase());
+            q.split_whitespace().all(|w| hay.contains(w))
+        })
+        .collect();
+    let on_tab = |t: usize| hits.iter().find(|h| settings_cards(t).contains(&h.2)).map(|h| (h.0, t, h.2));
+    on_tab(open_tab).or_else(|| (0..SETTINGS_TABS.len()).find_map(on_tab))
+}
+
+/// Interface scale stops.
+const SCALES: [f32; 5] = [0.8, 0.9, 1.0, 1.25, 1.5];
+
+/// Time step slider: 0.001 ms to 1 ms, logarithmic, two significant digits.
+fn step_at(v: f32) -> f64 {
+    let ms = 10f64.powf(f64::from(v) * 3.0 - 3.0);
+    let d = 10f64.powf(1.0 - ms.log10().floor());
+    (ms * d).round() / d * 1e-3
+}
+
+fn step_pos(dt: f64) -> f32 {
+    (((dt * 1e3).max(1e-3).log10() + 3.0) / 3.0).clamp(0.0, 1.0) as f32
+}
+
+fn step_text(dt: f64) -> String {
+    let ms = dt * 1e3;
+    format!("{ms:.*} ms", (1.0 - (ms.log10() + 1e-9).floor()).max(0.0) as usize)
+}
 
 /// Which settings cards each tab shows.
 fn settings_cards(tab: usize) -> &'static [usize] {
@@ -232,25 +277,54 @@ impl VoltApp {
     /// Show a theme for this run without saving it (the `--light` / `--dark` preview flags).
     pub fn preview_theme(&mut self, light: bool) {
         self.settings.theme = u8::from(light);
+        self.hub.saved.theme = self.settings.theme;
         crate::theme::set_light(light);
     }
 
     pub fn open_hub(&mut self, k: HubKind) {
+        if self.hub.open != Some(k) {
+            self.leave_settings();
+            if k == HubKind::Settings {
+                // Kept sorted, so switching an alert off and on again is no change.
+                self.settings.erc_off.sort();
+                self.hub.saved = self.settings.clone();
+                self.hub.toast = None;
+            }
+        }
         self.hub.open = Some(k);
         self.hub.search.clear();
         self.hub.react = None;
         self.hub.drawer = false;
-        if k == HubKind::Settings {
-            self.hub.settings_dirty = false;
-        }
     }
 
     pub(crate) fn close_hub(&mut self) {
-        if self.hub.open == Some(HubKind::Settings) && self.hub.settings_dirty {
-            // Leaving Settings applies what was changed, so nothing is lost.
+        self.leave_settings();
+        self.hub.open = None;
+    }
+
+    /// Leaving Settings applies what was changed, so nothing is lost.
+    fn leave_settings(&mut self) {
+        self.capture_key = None;
+        self.hub.confirm = None;
+        if self.settings_dirty() {
             self.apply_hub_settings();
         }
-        self.hub.open = None;
+    }
+
+    /// Does the Settings hub hold changes that aren't applied?
+    pub(crate) fn settings_dirty(&self) -> bool {
+        self.hub.open == Some(HubKind::Settings) && self.settings != self.hub.saved
+    }
+
+    /// Save what changed outside the Settings cards (recent files, packs). Unapplied changes stay unsaved.
+    pub(crate) fn save_settings(&mut self) {
+        if self.hub.open == Some(HubKind::Settings) {
+            self.hub.saved.recent = self.settings.recent.clone();
+            self.hub.saved.disabled_packs = self.settings.disabled_packs.clone();
+            self.hub.saved.save();
+        } else {
+            self.settings.save();
+        }
     }
 
     pub(crate) fn hub_title(&self) -> Option<String> {
@@ -292,7 +366,7 @@ impl VoltApp {
         match self.hub.open {
             Some(HubKind::Learning) if self.hub.view == LearnView::Quiz && self.hub.quiz_pick.is_none() => (Mood::Thinking, "HMMM... PICK AN ANSWER".into()),
             Some(HubKind::Learning) if self.fault_run.is_some() => (Mood::Thinking, "A FAULT IS HIDING IN THE CIRCUIT".into()),
-            Some(HubKind::Settings) => (if blink { Mood::Blink } else { Mood::Idle }, if self.hub.settings_dirty { "PRESS APPLY TO KEEP CHANGES".into() } else { "TUNE ME UP".into() }),
+            Some(HubKind::Settings) => (if blink { Mood::Blink } else { Mood::Idle }, if self.settings_dirty() { "PRESS APPLY TO KEEP CHANGES".into() } else { "TUNE ME UP".into() }),
             Some(HubKind::Feedback) if !self.feedback.text.trim().is_empty() => (Mood::Happy, "BZZZ! I'M LISTENING".into()),
             Some(HubKind::Donate) => (Mood::Happy, "EVERY SPARK HELPS".into()),
             _ => (if blink { Mood::Blink } else { Mood::Idle }, TIPS[self.hub.tip % TIPS.len()].into()),
@@ -302,6 +376,7 @@ impl VoltApp {
     /// The whole hub screen inside the main window (below the title row).
     pub(crate) fn hub_screen(&mut self, ui: &mut Ui, kind: HubKind) {
         self.hub.study.next_frame(ui, self.settings.reduce_motion);
+        hub::set_search(ui.ctx(), &self.hub.search);
         let narrow = ui.available_width() < NARROW;
         if narrow {
             egui::Panel::top("hub_rail_row").frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin::symmetric(16, 0))).show(ui, |ui| {
@@ -325,6 +400,9 @@ impl VoltApp {
                 self.hub_rail(ui, kind);
             });
         }
+        if kind == HubKind::Settings {
+            self.unsaved_bar(ui);
+        }
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 34, right: 26, top: 16, bottom: 16 })).show(ui, |ui| {
             egui::ScrollArea::vertical().id_salt(("hub_scroll", kind_index(kind))).auto_shrink([false, false]).show(ui, |ui| match kind {
                 HubKind::Learning => self.learning_cards(ui),
@@ -333,6 +411,57 @@ impl VoltApp {
                 HubKind::Donate => self.donate_cards(ui),
             });
         });
+        // A jump that found nothing to scroll to doesn't wait for a later search.
+        hub::set_jump(ui.ctx(), false);
+    }
+
+    /// The bar under the Settings cards: unsaved changes with DISCARD and APPLY, then a short SAVED.
+    fn unsaved_bar(&mut self, ui: &mut Ui) {
+        let now = ui.input(|i| i.time);
+        let dirty = self.settings_dirty();
+        let left = self.hub.toast.as_ref().map_or(0.0, |t| t.1 - now);
+        if left > 0.0 {
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(left));
+        }
+        let k = ui.ctx().animate_bool(egui::Id::unique("unsaved-bar"), dirty || left > 0.0);
+        if k == 0.0 {
+            return;
+        }
+        egui::Panel::bottom("unsaved_bar").exact_size(54.0 * k).frame(egui::Frame::NONE.fill(row_hover()).inner_margin(egui::Margin::symmetric(34, 0))).show(ui, |ui| {
+            ui.horizontal_centered(|ui| {
+                if !dirty {
+                    let text = self.hub.toast.as_ref().map_or("", |t| t.0.as_str());
+                    ui.label(RichText::new(text).monospace().size(T_BODY).strong().color(ink()));
+                    return;
+                }
+                ui.label(RichText::new("● ").size(T_BODY).color(ACCENT));
+                ui.label(RichText::new("UNSAVED CHANGES").monospace().size(T_BODY).strong().color(ink()));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if hub::pill_on(ui, "[ APPLY ]", true, true).clicked() {
+                        self.apply_and_tell(now);
+                    }
+                    if hub::pill(ui, "[ DISCARD ]", true).clicked() {
+                        self.discard_settings(now);
+                    }
+                });
+            });
+        });
+    }
+
+    fn apply_and_tell(&mut self, now: f64) {
+        if self.apply_hub_settings() {
+            self.hub.toast = Some(("SAVED".into(), now + 1.5));
+            self.react(Mood::Happy, "BZZZ! SETTINGS SAVED", now);
+        } else {
+            self.hub.toast = Some(("IN USE, BUT COULD NOT BE SAVED TO DISK".into(), now + 4.0));
+            self.react(Mood::Worried, "BZZT... COULD NOT SAVE", now);
+        }
+    }
+
+    fn discard_settings(&mut self, now: f64) {
+        self.settings = self.hub.saved.clone();
+        self.capture_key = None;
+        self.hub.toast = Some(("CHANGES DISCARDED".into(), now + 1.5));
     }
 
     fn hub_rail(&mut self, ui: &mut Ui, kind: HubKind) {
@@ -390,7 +519,10 @@ impl VoltApp {
                     self.hub.view = [LearnView::Components, LearnView::Faults, LearnView::Bookmarks][t];
                 }
                 self.hub.tabs[ki] = t;
-                self.search_field(ui, "SEARCH TOPICS OR LFE...");
+                if self.search_field(ui, "SEARCH TOPICS OR LFE...") {
+                    self.learning_jump(t);
+                    hub::set_jump(ui.ctx(), true);
+                }
                 self.learning_list(ui, t);
                 self.learning_controls(ui, now);
             }
@@ -398,16 +530,25 @@ impl VoltApp {
                 let mut t = self.hub.tabs[ki];
                 hub::tabs(ui, &SETTINGS_TABS, &mut t);
                 self.hub.tabs[ki] = t;
-                if self.search_field(ui, "SEARCH SETTINGS...") {
-                    let q = self.hub.search.to_lowercase();
-                    if let Some((_, card)) = SETTING_INDEX.iter().find(|(name, _)| name.contains(q.trim()) || q.contains(name)) {
-                        self.hub.tabs[ki] = (0..6).find(|&tab| settings_cards(tab).contains(card)).unwrap_or(0);
-                        self.hub.scroll_to = Some(*card);
-                    } else {
-                        self.status = format!("No setting named \"{}\"", self.hub.search);
+                let go = self.search_field(ui, "SEARCH SETTINGS...");
+                if !self.hub.search.trim().is_empty() {
+                    let hit = find_setting(&self.hub.search, t);
+                    let line = hit.map_or_else(|| format!("NO SETTING MATCHES \"{}\"", self.hub.search.trim().to_uppercase()), |h| format!("ENTER: GO TO {} / {}", SETTINGS_TABS[h.1], h.0.to_uppercase()));
+                    ui.add(egui::Label::new(RichText::new(line).monospace().size(T_CAPTION).color(caption_ink())).wrap());
+                    ui.add_space(6.0);
+                    if go && let Some((_, tab, card)) = hit {
+                        self.hub.tabs[ki] = tab;
+                        self.hub.scroll_to = Some(card);
                     }
                 }
-                self.settings_quick(ui, now);
+                // Scrolls in a low window. The margin leaves room for the red dots left of the rows.
+                let room = 14;
+                let h = (ui.available_height() - 44.0).max(120.0);
+                egui::Frame::NONE.outer_margin(egui::Margin { left: -room, ..Default::default() }).show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("settings_quick").max_height(h).auto_shrink([false, true]).show(ui, |ui| {
+                        egui::Frame::NONE.inner_margin(egui::Margin { left: room, ..Default::default() }).show(ui, |ui| self.settings_quick(ui, now));
+                    });
+                });
             }
             HubKind::Feedback => self.feedback_side(ui, now),
             HubKind::Donate => self.donate_side(ui),
@@ -426,6 +567,22 @@ impl VoltApp {
     }
 
     // ---------------------------------------------------------------- Learning
+
+    /// Enter in the Learning search: open the first match of the list on screen.
+    fn learning_jump(&mut self, tab: usize) {
+        let q = self.hub.search.trim().to_lowercase();
+        if q.is_empty() {
+            return;
+        }
+        if tab == 1 {
+            if let Some(&i) = self.visible_cases().first() {
+                self.hub.case = i;
+                self.hub.view = LearnView::Faults;
+            }
+        } else if tab == 0 && !self.pick_study_named(&q) && let Some(&i) = self.visible_lessons(None).first() {
+            self.select_lesson(i);
+        }
+    }
 
     fn visible_lessons(&self, group: Option<&str>) -> Vec<usize> {
         let q = self.hub.search.to_lowercase();
@@ -498,7 +655,7 @@ impl VoltApp {
                     for m in marks {
                         let name = lessons().iter().find(|l| l.id == m).map(|l| l.title.clone()).or_else(|| cases().iter().find(|c| c.id == m).map(|c| format!("{}: {}", c.id, c.title))).unwrap_or(m.clone());
                         let mut on = done.contains(&m);
-                        if hub::check_row(ui, &mut on, &name) {
+                        if hub::check_row(ui, &mut on, &name, None) {
                             self.set_done(&m, on);
                         }
                     }
@@ -541,14 +698,14 @@ impl VoltApp {
         ui.add_space(6.0);
         let mut d = (self.settings.difficulty.clamp(1, 3) - 1) as usize;
         ui.label(RichText::new(format!("DIFFICULTY: {}", ["JUNIOR L1", "TECHNICIAN L2", "SENIOR L3"][d])).monospace().extra_letter_spacing(0.8));
-        if hub::step_slider(ui, &mut d, &["L1", "L2", "L3"], "Difficulty") {
+        if hub::step_slider(ui, &mut d, &["L1", "L2", "L3"], "", "Difficulty", 1) {
             self.settings.difficulty = d as u8 + 1;
             self.settings.save();
         }
         ui.add_space(8.0);
         let mut f = (self.settings.fault_rate as usize / 25).min(4);
         ui.label(RichText::new(format!("FAULT SIMULATION: {}%", f * 25)).monospace().extra_letter_spacing(0.8));
-        if hub::step_slider(ui, &mut f, &["0", "25", "50", "75", "100"], "Fault simulation percent") {
+        if hub::step_slider(ui, &mut f, &["0", "25", "50", "75", "100"], " %", "Fault simulation percent", 2) {
             self.settings.fault_rate = (f * 25) as u8;
             self.settings.save();
         }
@@ -751,7 +908,7 @@ impl VoltApp {
         let des = parts.first().map(|c| c.designator.clone()).unwrap_or_default();
         hub::card(ui, 1, &format!("Component study: {} ({des})", l.title), |ui| {
             ui.horizontal(|ui| {
-                hub::check_row(ui, &mut self.hub.try_on, "Try it: animate coil on / off");
+                hub::check_row(ui, &mut self.hub.try_on, "Try it: animate coil on / off", None);
                 self.bookmark_button(ui, &l.id);
             });
             let energised = self.hub.try_on && (if self.settings.reduce_motion { true } else { (now % 2.4) < 1.2 });
@@ -953,42 +1110,34 @@ impl VoltApp {
     // ---------------------------------------------------------------- Settings
 
     fn settings_quick(&mut self, ui: &mut Ui, now: f64) {
-        let s = &mut self.settings;
-        let mut ch = false;
-        ch |= hub::check_row(ui, &mut s.snap, "Snap to grid");
-        ch |= hub::check_row(ui, &mut s.ortho, "Orthogonal wires");
-        ch |= hub::check_row(ui, &mut s.junctions, "Junction dots");
-        ch |= hub::check_row(ui, &mut s.autosave, "Autosave");
-        ch |= hub::check_row(ui, &mut s.show_mascot, "Show Voltå");
-        ch |= hub::check_row(ui, &mut s.reduce_motion, "Reduce motion");
-        ch |= hub::check_row(ui, &mut s.ai_enabled, "Allow Ask AI");
-        ui.add_space(10.0);
-        let w = ui.available_width();
-        const SCALES: [f32; 5] = [0.8, 0.9, 1.0, 1.25, 1.5];
+        let (s, b) = (&mut self.settings, &self.hub.saved);
+        ui.spacing_mut().item_spacing.y = 6.0;
+        hub::check_row(ui, &mut s.snap, "Snap to grid", Some(b.snap));
+        hub::check_row(ui, &mut s.ortho, "Orthogonal wires", Some(b.ortho));
+        hub::check_row(ui, &mut s.junctions, "Junction dots", Some(b.junctions));
+        hub::check_row(ui, &mut s.autosave, "Autosave", Some(b.autosave));
+        hub::check_row(ui, &mut s.show_mascot, "Show Voltå", Some(b.show_mascot));
+        hub::check_row(ui, &mut s.reduce_motion, "Reduce motion", Some(b.reduce_motion));
+        hub::check_row(ui, &mut s.ai_enabled, "Allow Ask AI", Some(b.ai_enabled));
+        ui.add_space(8.0);
         let mut k = SCALES.iter().position(|x| (x - s.ui_scale).abs() < 0.01).unwrap_or(2);
-        ui.label(RichText::new(format!("INTERFACE SCALE: {:.0}%", s.ui_scale * 100.0)).monospace().extra_letter_spacing(0.8));
-        if crate::app::pill_slider(ui, &mut k, SCALES.len(), w) {
+        hub::caption(ui, "Interface scale", s.ui_scale != b.ui_scale);
+        if hub::step_slider(ui, &mut k, &["80", "90", "100", "125", "150"], " %", "Interface scale percent", 2) {
             s.ui_scale = SCALES[k];
-            ch = true;
+        }
+        let mut r = s.scope_rate.min(3);
+        hub::caption(ui, "Scope refresh", s.scope_rate != b.scope_rate);
+        if hub::step_slider(ui, &mut r, &["10", "20", "30", "60"], " Hz", "Scope refresh in hertz", 2) {
+            s.scope_rate = r;
         }
         ui.add_space(8.0);
-        let mut r = s.scope_rate.min(3);
-        ui.label(RichText::new(format!("SCOPE REFRESH: {}", ["10 HZ", "20 HZ", "30 HZ", "60 HZ"][r])).monospace().extra_letter_spacing(0.8));
-        if crate::app::pill_slider(ui, &mut r, 4, w) {
-            s.scope_rate = r;
-            ch = true;
-        }
-        if ch {
-            self.hub.settings_dirty = true;
-        }
-        ui.add_space(12.0);
+        let idle = (!self.settings_dirty()).then_some("Nothing has changed since the last APPLY");
         ui.horizontal_wrapped(|ui| {
             if hub::pill(ui, "[ RESTORE DEFAULTS ]", true).clicked() {
                 self.hub.confirm = Some("restore");
             }
-            if hub::pill(ui, "[ APPLY ]", true).clicked() {
-                self.apply_hub_settings();
-                self.react(Mood::Happy, "BZZZ! SETTINGS APPLIED", now);
+            if hub::pill_why(ui, "[ APPLY ]", idle).clicked() && idle.is_none() {
+                self.apply_and_tell(now);
             }
             if hub::pill(ui, "[ EXPORT PROFILE ]", true).clicked()
                 && let Some(p) = crate::platform::get().pick_save("VoltCAD settings", &["json"], "voltcad-settings.json") {
@@ -1002,7 +1151,7 @@ impl VoltApp {
                     match crate::settings::read_limited(&p).and_then(|t| crate::settings::Settings::from_profile(&t)) {
                         Ok(s) => {
                             self.settings = s;
-                            self.apply_hub_settings();
+                            self.apply_and_tell(now);
                             self.status = "Settings profile imported".into();
                         }
                         Err(e) => self.status = format!("Import failed: {e}"),
@@ -1013,12 +1162,12 @@ impl VoltApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("RESTORE ALL DEFAULTS?").monospace().strong());
                 if hub::pill(ui, "YES, RESTORE", true).clicked() {
-                    let keep = (self.settings.completed_lessons.clone(), self.settings.recent.clone(), self.settings.bookmarks.clone(), self.settings.case_scores.clone());
+                    let keep = (self.settings.completed_lessons.clone(), self.settings.recent.clone(), self.settings.bookmarks.clone(), self.settings.case_scores.clone(), self.settings.favorites.clone());
                     self.settings = crate::settings::Settings::default();
-                    (self.settings.completed_lessons, self.settings.recent, self.settings.bookmarks, self.settings.case_scores) = keep;
-                    self.apply_hub_settings();
+                    (self.settings.completed_lessons, self.settings.recent, self.settings.bookmarks, self.settings.case_scores, self.settings.favorites) = keep;
+                    self.apply_and_tell(now);
                     self.hub.confirm = None;
-                    self.status = "Settings restored to defaults (progress and recent files kept)".into();
+                    self.status = "Settings restored to defaults (progress, favourites and recent files kept)".into();
                 }
                 if hub::pill(ui, "CANCEL", true).clicked() {
                     self.hub.confirm = None;
@@ -1027,15 +1176,16 @@ impl VoltApp {
         }
     }
 
-    pub(crate) fn apply_hub_settings(&mut self) {
+    /// False when the settings are in use but couldn't be written to disk.
+    pub(crate) fn apply_hub_settings(&mut self) -> bool {
         self.settings.validate();
         self.canvas.wire_gauge = self.settings.wire_gauge;
         let ctx = self.ctx.clone();
         if let Some(ctx) = ctx {
             self.apply_settings(&ctx);
         }
-        self.settings.save();
-        self.hub.settings_dirty = false;
+        self.hub.saved = self.settings.clone();
+        self.settings.save()
     }
 
     fn settings_cards(&mut self, ui: &mut Ui) {
@@ -1046,123 +1196,108 @@ impl VoltApp {
                 ui.add_space(18.0);
             }
             first = false;
+            let target = self.hub.scroll_to == Some(card);
+            hub::set_jump(ui.ctx(), target);
             let resp = ui.scope(|ui| self.settings_card(ui, card)).response;
-            if self.hub.scroll_to == Some(card) {
-                ui.scroll_to_rect(resp.rect, Some(egui::Align::TOP));
+            if target {
                 self.hub.scroll_to = None;
+                if hub::jumping(ui.ctx()) {
+                    // Found by another word: no row to point at, so show the card.
+                    ui.scroll_to_rect(resp.rect, Some(egui::Align::TOP));
+                }
             }
         }
     }
 
     fn settings_card(&mut self, ui: &mut Ui, card: usize) {
-        let mut ch = false;
         match card {
             1 => {
-                hub::card(ui, 1, "Drafting & workspace", |ui| {
-                    let s = &mut self.settings;
+                hub::card_with(ui, 1, "Drafting & workspace", "Used by every drawing", |ui| {
+                    let (s, b) = (&mut self.settings, &self.hub.saved);
                     const SNAPS: [f32; 4] = [1.25, 2.5, 5.0, 10.0];
                     let cur = SNAPS.iter().position(|x| (x - s.grid_mm).abs() < 1e-3).unwrap_or(2);
-                    if let Some(k) = hub::chip_row(ui, "Snap grid spacing", &["1.25 mm", "2.50 mm", "5.00 mm", "10.0 mm"], cur) {
+                    if let Some(k) = hub::chip_row(ui, "Snap grid spacing", &["1.25 mm", "2.50 mm", "5.00 mm", "10.0 mm"], cur, s.grid_mm != b.grid_mm) {
                         s.grid_mm = SNAPS[k];
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Snap to grid", &["ON", "OFF"], if s.snap { 0 } else { 1 }) {
+                    if let Some(k) = hub::chip_row(ui, "Snap to grid", &["ON", "OFF"], if s.snap { 0 } else { 1 }, s.snap != b.snap) {
                         s.snap = k == 0;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Wire routing", &["ORTHOGONAL", "FREE ANGLE"], if s.ortho { 0 } else { 1 }) {
+                    if let Some(k) = hub::chip_row(ui, "Wire routing", &["ORTHOGONAL", "FREE ANGLE"], if s.ortho { 0 } else { 1 }, s.ortho != b.ortho) {
                         s.ortho = k == 0;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Junction dots", &["SHOW", "HIDE"], if s.junctions { 0 } else { 1 }) {
+                    if let Some(k) = hub::chip_row(ui, "Junction dots", &["SHOW", "HIDE"], if s.junctions { 0 } else { 1 }, s.junctions != b.junctions) {
                         s.junctions = k == 0;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Dimension unit", &["METRIC (mm)", "IMPERIAL (inch)"], if s.units_mm { 0 } else { 1 }) {
+                    if let Some(k) = hub::chip_row(ui, "Dimension unit", &["METRIC (mm)", "IMPERIAL (inch)"], if s.units_mm { 0 } else { 1 }, s.units_mm != b.units_mm) {
                         s.units_mm = k == 0;
-                        ch = true;
                     }
                     const GAUGES: [f32; 4] = [1.5, 2.5, 4.0, 6.0];
                     let g = GAUGES.iter().position(|x| (x - s.wire_gauge).abs() < 1e-3).unwrap_or(1);
-                    if let Some(k) = hub::chip_row(ui, "Default wire gauge", &["1.5 mm²", "2.5 mm²", "4.0 mm²", "6.0 mm²"], g) {
+                    if let Some(k) = hub::chip_row(ui, "Default wire gauge", &["1.5 mm²", "2.5 mm²", "4.0 mm²", "6.0 mm²"], g, s.wire_gauge != b.wire_gauge) {
                         s.wire_gauge = GAUGES[k];
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Phase colours", &["IEC 60446", "US / ID", "COLOUR-BLIND SAFE"], s.scheme.min(2) as usize) {
+                    if let Some(k) = hub::chip_row(ui, "Phase colours", &["IEC 60446", "US / ID", "COLOUR-BLIND SAFE"], s.scheme.min(2) as usize, s.scheme != b.scheme) {
                         s.scheme = k as u8;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Scroll wheel", &["PANS", "ZOOMS"], if s.scroll_zooms { 1 } else { 0 }) {
+                    if let Some(k) = hub::chip_row(ui, "Scroll wheel", &["PANS", "ZOOMS"], if s.scroll_zooms { 1 } else { 0 }, s.scroll_zooms != b.scroll_zooms) {
                         s.scroll_zooms = k == 1;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "PDF page", &["A3 LANDSCAPE", "A4 LANDSCAPE"], if s.page_a4 { 1 } else { 0 }) {
+                    if let Some(k) = hub::chip_row(ui, "PDF page", &["A3 LANDSCAPE", "A4 LANDSCAPE"], if s.page_a4 { 1 } else { 0 }, s.page_a4 != b.page_a4) {
                         s.page_a4 = k == 1;
-                        ch = true;
                     }
-                    for (label, v) in [("Drawn by", &mut s.drawn_by), ("Drawing no.", &mut s.drawing_no), ("Revision", &mut s.revision)] {
-                        ui.horizontal(|ui| {
-                            hub::caption(ui, label);
-                            ch |= ui.add(egui::TextEdit::singleline(v).char_limit(60).desired_width(260.0)).changed();
-                        });
-                    }
+                    hub::text_row(ui, "Drawn by", &mut s.drawn_by, &b.drawn_by);
+                    hub::text_row(ui, "Drawing no.", &mut s.drawing_no, &b.drawing_no);
+                    hub::text_row(ui, "Revision", &mut s.revision, &b.revision);
                 });
             }
             2 => {
-                hub::card(ui, 2, "Simulation & rules check", |ui| {
+                hub::card_with(ui, 2, "Simulation & rules check", "Time step saved with the project", |ui| {
                     let sim = &mut self.project.sim;
-                    ui.horizontal(|ui| {
-                        hub::caption(ui, "Simulation time step");
-                        let mut ms = sim.dt * 1e3;
-                        if ui.add(egui::Slider::new(&mut ms, 0.001..=1.0).logarithmic(true).suffix(" ms").max_decimals(3)).changed() {
-                            sim.dt = ms * 1e-3;
-                        }
-                    });
+                    let mut v = step_pos(sim.dt);
+                    if hub::slider_row(ui, "Simulation time step", &mut v, |v| step_text(step_at(v)), step_pos(crate::project::SimSettings::default().dt), false) {
+                        sim.dt = step_at(v);
+                    }
                     let m = if sim.method == crate::project::Method::BackwardEuler { 0 } else { 1 };
-                    if let Some(k) = hub::chip_row(ui, "Integration method", &["BACKWARD EULER", "TRAPEZOIDAL"], m) {
+                    if let Some(k) = hub::chip_row(ui, "Integration method", &["BACKWARD EULER", "TRAPEZOIDAL"], m, false) {
                         sim.method = if k == 0 { crate::project::Method::BackwardEuler } else { crate::project::Method::Trapezoidal };
                     }
                     let sp = crate::app::SPEEDS.iter().position(|x| (x - self.speed_mul).abs() < 1e-9).unwrap_or(1);
-                    if let Some(k) = hub::chip_row(ui, "Simulation speed", &["0.5x", "1.0x", "2.0x", "5.0x"], sp) {
+                    if let Some(k) = hub::chip_row(ui, "Simulation speed", &["0.5x", "1.0x", "2.0x", "5.0x"], sp, false) {
                         self.speed_mul = crate::app::SPEEDS[k];
                     }
-                    let s = &mut self.settings;
-                    if let Some(k) = hub::chip_row(ui, "Scope refresh", &["10 Hz", "20 Hz", "30 Hz", "60 Hz"], s.scope_rate.min(3)) {
+                    let (s, b) = (&mut self.settings, &self.hub.saved);
+                    if let Some(k) = hub::chip_row(ui, "Scope refresh", &["10 Hz", "20 Hz", "30 Hz", "60 Hz"], s.scope_rate.min(3), s.scope_rate != b.scope_rate) {
                         s.scope_rate = k;
-                        ch = true;
                     }
-                    ui.horizontal_wrapped(|ui| {
-                        hub::caption(ui, "Rules check alerts");
+                    hub::setting(ui, "Rules check alerts", s.erc_off != b.erc_off, |ui| {
                         for (id, label) in crate::settings::ERC_KINDS {
                             let mut on = !s.erc_off.iter().any(|x| x == id);
-                            if hub::check_row(ui, &mut on, label) {
+                            if hub::check_row(ui, &mut on, label, None) {
                                 s.erc_off.retain(|x| x != id);
                                 if !on {
                                     s.erc_off.push(id.to_string());
+                                    s.erc_off.sort();
                                 }
-                                ch = true;
                             }
                         }
                     });
-                    ui.label(RichText::new("Time step, method and speed apply from the next PLAY; the time step is saved with the project.").size(11.5).color(dim()));
+                    hub::note(ui, "Time step, method and speed apply from the next PLAY; the time step is saved with the project.");
                 });
             }
             3 => {
-                hub::card(ui, 3, "Learning", |ui| {
-                    let s = &mut self.settings;
-                    if let Some(k) = hub::chip_row(ui, "Training difficulty", &["JUNIOR L1", "TECHNICIAN L2", "SENIOR L3"], (s.difficulty.clamp(1, 3) - 1) as usize) {
+                hub::card_with(ui, 3, "Learning", "Lessons and fault cases", |ui| {
+                    let (s, b) = (&mut self.settings, &self.hub.saved);
+                    if let Some(k) = hub::chip_row(ui, "Training difficulty", &["JUNIOR L1", "TECHNICIAN L2", "SENIOR L3"], (s.difficulty.clamp(1, 3) - 1) as usize, s.difficulty != b.difficulty) {
                         s.difficulty = k as u8 + 1;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Fault injection rate", &["0%", "25%", "50%", "75%", "100%"], (s.fault_rate as usize / 25).min(4)) {
+                    if let Some(k) = hub::chip_row(ui, "Fault injection rate", &["0%", "25%", "50%", "75%", "100%"], (s.fault_rate as usize / 25).min(4), s.fault_rate != b.fault_rate) {
                         s.fault_rate = (k * 25) as u8;
-                        ch = true;
                     }
-                    ui.label(RichText::new("0% opens cases without a fault (practice); 75% and above hide a second fault.").size(11.5).color(dim()));
+                    hub::note(ui, "0% opens cases without a fault (practice); 75% and above hide a second fault.");
                     ui.horizontal(|ui| {
-                        hub::caption(ui, "Progress");
+                        hub::caption(ui, "Progress", s.completed_lessons != b.completed_lessons || s.case_scores != b.case_scores);
                         ui.label(RichText::new(format!("{} completed, {} case runs", s.completed_lessons.len(), s.case_scores.len())).monospace());
-                        if hub::pill(ui, "RESET PROGRESS", true).clicked() {
+                        if hub::pill_why(ui, "RESET PROGRESS", (s.completed_lessons.is_empty() && s.case_scores.is_empty()).then_some("No progress yet")).clicked() {
                             self.hub.confirm = Some("progress");
                         }
                     });
@@ -1173,7 +1308,6 @@ impl VoltApp {
                                 s.completed_lessons.clear();
                                 s.case_scores.clear();
                                 self.hub.confirm = None;
-                                ch = true;
                             }
                             if hub::pill(ui, "CANCEL", true).clicked() {
                                 self.hub.confirm = None;
@@ -1183,97 +1317,89 @@ impl VoltApp {
                 });
             }
             4 => {
-                hub::card(ui, 4, "Appearance", |ui| {
-                    let s = &mut self.settings;
-                    if let Some(k) = hub::chip_row(ui, "Theme", &["DARK", "LIGHT", "SYSTEM"], s.theme.min(2) as usize) {
+                hub::card_with(ui, 4, "Appearance", "Whole app", |ui| {
+                    let (s, b) = (&mut self.settings, &self.hub.saved);
+                    if let Some(k) = hub::chip_row(ui, "Theme", &["DARK", "LIGHT", "SYSTEM"], s.theme.min(2) as usize, s.theme != b.theme) {
                         s.theme = k as u8;
-                        ch = true;
                     }
-                    const SCALES: [f32; 5] = [0.8, 0.9, 1.0, 1.25, 1.5];
                     let k0 = SCALES.iter().position(|x| (x - s.ui_scale).abs() < 0.01).unwrap_or(2);
-                    if let Some(k) = hub::chip_row(ui, "Interface scale", &["80%", "90%", "100%", "125%", "150%"], k0) {
+                    if let Some(k) = hub::chip_row(ui, "Interface scale", &["80%", "90%", "100%", "125%", "150%"], k0, s.ui_scale != b.ui_scale) {
                         s.ui_scale = SCALES[k];
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Show Voltå", &["ON", "OFF"], if s.show_mascot { 0 } else { 1 }) {
+                    if let Some(k) = hub::chip_row(ui, "Show Voltå", &["ON", "OFF"], if s.show_mascot { 0 } else { 1 }, s.show_mascot != b.show_mascot) {
                         s.show_mascot = k == 0;
-                        ch = true;
                     }
-                    if let Some(k) = hub::chip_row(ui, "Reduce motion", &["ON", "OFF"], if s.reduce_motion { 0 } else { 1 }) {
+                    if let Some(k) = hub::chip_row(ui, "Reduce motion", &["ON", "OFF"], if s.reduce_motion { 0 } else { 1 }, s.reduce_motion != b.reduce_motion) {
                         s.reduce_motion = k == 0;
-                        ch = true;
                     }
                 });
             }
             5 => self.libraries_card(ui),
             6 => {
-                hub::card(ui, 6, "Privacy", |ui| {
-                    let s = &mut self.settings;
-                    if let Some(k) = hub::chip_row(ui, "Ask AI troubleshooting", &["OFF", "ON"], if s.ai_enabled { 1 } else { 0 }) {
+                hub::card_with(ui, 6, "Privacy", "Nothing is sent on its own", |ui| {
+                    let (s, b) = (&mut self.settings, &self.hub.saved);
+                    if let Some(k) = hub::chip_row(ui, "Ask AI troubleshooting", &["OFF", "ON"], if s.ai_enabled { 1 } else { 0 }, s.ai_enabled != b.ai_enabled) {
                         s.ai_enabled = k == 1;
-                        ch = true;
                     }
-                    ui.label(RichText::new("When on and you press ASK AI, the netlist and live state are sent to Anthropic with the key you enter. Nothing is sent otherwise.").size(11.5).color(dim()));
+                    hub::note(ui, "When on and you press ASK AI, the netlist and live state are sent to Anthropic with the key you enter. Nothing is sent otherwise.");
                     let mins = [1u32, 2, 5, 10, 15];
                     let cur = if !s.autosave { 0 } else { mins.iter().position(|m| *m == s.autosave_min).map_or(3, |k| k + 1) };
-                    if let Some(k) = hub::chip_row(ui, "Autosave", &["OFF", "1 MIN", "2 MIN", "5 MIN", "10 MIN", "15 MIN"], cur) {
+                    if let Some(k) = hub::chip_row(ui, "Autosave", &["OFF", "1 MIN", "2 MIN", "5 MIN", "10 MIN", "15 MIN"], cur, (s.autosave, s.autosave_min) != (b.autosave, b.autosave_min)) {
                         s.autosave = k > 0;
                         if k > 0 {
                             s.autosave_min = mins[k - 1];
                         }
-                        ch = true;
                     }
                     ui.horizontal(|ui| {
-                        hub::caption(ui, "Recent files");
+                        hub::caption(ui, "Recent files", s.recent != b.recent);
                         ui.label(RichText::new(format!("{} remembered", s.recent.len())).monospace());
-                        if hub::pill(ui, "CLEAR", !s.recent.is_empty()).clicked() {
+                        if hub::pill_why(ui, "CLEAR", s.recent.is_empty().then_some("The list is already empty")).clicked() {
                             s.recent.clear();
-                            ch = true;
                         }
                     });
                     ui.horizontal(|ui| {
-                        hub::caption(ui, "Feedback folder");
+                        hub::caption(ui, "Feedback folder", false);
                         if hub::pill(ui, "OPEN FOLDER", true).clicked()
                             && let Some(d) = crate::settings::app_dir().map(|d| d.join("feedback")) {
                                 let _ = std::fs::create_dir_all(&d);
                                 crate::platform::get().open_url(&d.to_string_lossy());
                             }
                     });
-                    ui.label(RichText::new("VoltCAD doesn't check for updates or contact any server on its own.").size(11.5).color(dim()));
+                    hub::note(ui, "VoltCAD doesn't check for updates or contact any server on its own.");
                 });
             }
             _ => {
-                hub::card(ui, 7, "Shortcuts", |ui| {
-                    let s = &mut self.settings;
+                hub::card_with(ui, 7, "Shortcuts", "Click, then press a key", |ui| {
+                    let (s, b) = (&mut self.settings, &self.hub.saved);
                     if let Some(i) = self.capture_key
-                        && let Some(k) = ui.input(|inp| inp.events.iter().find_map(|e| if let egui::Event::Key { key, pressed: true, .. } = e { Some(*key) } else { None })) {
-                            let id = crate::settings::ACTIONS[i].0.to_string();
-                            s.keys.retain(|x| x.0 != id);
-                            s.keys.push((id, k.name().to_string()));
+                        && let Some(k) = ui.input(|inp| inp.events.iter().find_map(|e| if let egui::Event::Key { key, pressed: true, repeat: false, .. } = e { Some(*key) } else { None })) {
+                            // Esc keeps the old key.
+                            let id = crate::settings::ACTIONS[i].0;
+                            if k != egui::Key::Escape {
+                                match s.keys.iter_mut().find(|x| x.0 == id) {
+                                    Some(x) => x.1 = k.name().to_string(),
+                                    None => s.keys.push((id.to_string(), k.name().to_string())),
+                                }
+                            }
                             self.capture_key = None;
-                            ch = true;
                         }
-                    egui::Grid::new("keys").num_columns(2).spacing([24.0, 8.0]).show(ui, |ui| {
-                        for (i, (id, label, _)) in crate::settings::ACTIONS.iter().enumerate() {
-                            ui.label(RichText::new(label.to_uppercase()).monospace());
-                            let cur = s.keys.iter().find(|k| k.0 == *id).map(|k| k.1.clone()).unwrap_or_default();
-                            let text = if self.capture_key == Some(i) { "PRESS A KEY…".to_string() } else { format!("[ {cur} ]") };
-                            if ui.add(egui::Label::new(RichText::new(text).monospace()).sense(Sense::click())).clicked() {
+                    for (i, (id, label, _)) in crate::settings::ACTIONS.iter().enumerate() {
+                        let of = |x: &crate::settings::Settings| x.keys.iter().find(|k| k.0 == *id).map(|k| k.1.clone()).unwrap_or_default();
+                        let cur = of(s);
+                        ui.horizontal_wrapped(|ui| {
+                            hub::caption(ui, label, cur != of(b));
+                            let text = if self.capture_key == Some(i) { "PRESS A KEY… ESC CANCELS" } else { cur.as_str() };
+                            if hub::bracket_button(ui, text, &format!("{label}: {cur}. Press to change")).clicked() {
                                 self.capture_key = Some(i);
                             }
-                            ui.end_row();
-                        }
-                    });
-                    ui.label(RichText::new("Menu shortcuts: ⌘N ⌘O ⌘S, ⌘Z ⌘⇧Z, ⌘C ⌘X ⌘V ⌘D ⌘A, ⌘, settings, ⌘L learning, Esc back.").size(11.5).color(dim()));
+                        });
+                    }
+                    hub::note(ui, "Menu shortcuts: ⌘N ⌘O ⌘S, ⌘Z ⌘⇧Z, ⌘C ⌘X ⌘V ⌘D ⌘A, ⌘, settings, ⌘L learning, Esc back.");
                     if hub::pill(ui, "RESTORE SHORTCUTS", true).clicked() {
                         s.keys = crate::settings::Settings::default().keys;
-                        ch = true;
                     }
                 });
             }
-        }
-        if ch {
-            self.hub.settings_dirty = true;
         }
     }
 
@@ -1298,7 +1424,7 @@ impl VoltApp {
     }
 
     pub(crate) fn libraries_card(&mut self, ui: &mut Ui) {
-        hub::card(ui, 5, "Libraries", |ui| {
+        hub::card_with(ui, 5, "Libraries", &format!("{} loaded", crate::library::packs().len()), |ui| {
             let loaded = crate::library::packs();
             let installed = crate::packs::installed();
             ui.horizontal(|ui| {
@@ -1368,7 +1494,7 @@ impl VoltApp {
                     if !off {
                         self.settings.disabled_packs.push(id.clone());
                     }
-                    self.settings.save();
+                    self.save_settings();
                     self.hub.pack_report = vec![format!("{id} {}: takes effect at the next start", if off { "enabled" } else { "disabled" })];
                 }
                 Some(("drop", id)) => {
@@ -1429,20 +1555,20 @@ impl VoltApp {
         });
         ui.add_space(20.0);
         hub::card(ui, 2, "Tell us more", |ui| {
-            if let Some(k) = hub::chip_row(ui, "Category", &CATEGORIES, self.feedback.category) {
+            if let Some(k) = hub::chip_row(ui, "Category", &CATEGORIES, self.feedback.category, false) {
                 self.feedback.category = k;
             }
             ui.add(egui::TextEdit::multiline(&mut self.feedback.text).desired_rows(7).desired_width(f32::INFINITY).char_limit(MAX_TEXT).hint_text("What happened, what you expected, or your idea").font(FontId::monospace(13.0)));
             ui.label(RichText::new(format!("{} / {MAX_TEXT}", self.feedback.text.chars().count())).monospace().size(11.0).color(dim()));
             ui.add_space(6.0);
-            hub::check_row(ui, &mut self.feedback.screenshot, "Attach a screenshot of the current drawing");
+            hub::check_row(ui, &mut self.feedback.screenshot, "Attach a screenshot of the current drawing", None);
             if self.feedback.screenshot {
                 let (rect, _) = ui.allocate_exact_size(vec2(360.0, 200.0), Sense::hover());
                 ui.painter().rect_stroke(rect, 8.0, Stroke::new(1.0, dim()), egui::StrokeKind::Inside);
                 draw_project(&ui.painter_at(rect.shrink(6.0)), rect.shrink(6.0), &self.project, None);
             }
             ui.horizontal(|ui| {
-                hub::caption(ui, "Email (optional)");
+                hub::caption(ui, "Email (optional)", false);
                 ui.add(egui::TextEdit::singleline(&mut self.feedback.email).char_limit(254).hint_text("only if you'd like a reply").desired_width(280.0));
             });
             if let Err(e) = self.feedback.valid() {
@@ -1470,14 +1596,14 @@ impl VoltApp {
     fn feedback_side(&mut self, ui: &mut Ui, now: f64) {
         ui.label(RichText::new("Feedback is saved only on this Mac. Nothing is sent unless you tick the box and press SEND BY EMAIL, which opens a draft in your own mail app. No tracking.").size(12.0).color(dim()));
         ui.add_space(10.0);
-        hub::check_row(ui, &mut self.feedback.consent, "I agree to share this feedback");
+        hub::check_row(ui, &mut self.feedback.consent, "I agree to share this feedback", None);
         ui.add_space(12.0);
         let ok = self.feedback.valid().is_ok();
         let mut save = false;
         let mut send = false;
         ui.horizontal_wrapped(|ui| {
             save |= hub::pill(ui, "SAVE", ok).clicked();
-            send |= hub::pill(ui, "SEND BY EMAIL", ok && self.feedback.consent).on_disabled_hover_text("Rate, write something and tick the consent box first").clicked();
+            send |= hub::pill_why(ui, "SEND BY EMAIL", (!(ok && self.feedback.consent)).then_some("Rate, write something and tick the consent box first")).clicked();
             if hub::pill(ui, "OPEN FOLDER", true).clicked()
                 && let Some(d) = crate::settings::app_dir().map(|d| d.join("feedback")) {
                     let _ = std::fs::create_dir_all(&d);
@@ -1515,7 +1641,7 @@ impl VoltApp {
         let now = ui.input(|i| i.time);
         let li = usize::from(self.hub.indonesian);
         hub::card(ui, 1, "Support VoltCAD", |ui| {
-            if let Some(k) = hub::chip_row(ui, "Language", &["ENGLISH", "BAHASA INDONESIA"], li) {
+            if let Some(k) = hub::chip_row(ui, "Language", &["ENGLISH", "BAHASA INDONESIA"], li, false) {
                 self.hub.indonesian = k == 1;
             }
             ui.add(egui::Label::new(RichText::new(DONATE_TEXT[0][li]).monospace().size(14.0)).wrap());
@@ -1573,7 +1699,7 @@ impl VoltApp {
         ui.add_space(8.0);
         for (name, _, url) in DONATE_LINKS {
             let mut ready = link_ready(url);
-            ui.add_enabled_ui(false, |ui| hub::check_row(ui, &mut ready, &format!("{name}{}", if link_ready(url) { "" } else { " · soon" })));
+            ui.add_enabled_ui(false, |ui| hub::check_row(ui, &mut ready, &format!("{name}{}", if link_ready(url) { "" } else { " · soon" }), None));
         }
         ui.add_space(10.0);
         ui.label(RichText::new("Payments happen on each platform's own site. VoltCAD never sees card data or accounts.").size(12.0).color(dim()));
@@ -1592,8 +1718,159 @@ mod tests {
 
     #[test]
     fn settings_search_index_points_at_real_cards() {
-        for (_, card) in SETTING_INDEX {
+        for (_, _, card) in SETTING_INDEX {
             assert!((0..6).any(|t| settings_cards(t).contains(&card)), "card {card} reachable from a tab");
+        }
+    }
+
+    /// The hub on an imaginary 1470 x 840 screen.
+    struct Screen {
+        ctx: egui::Context,
+        time: f64,
+        app: VoltApp,
+        shapes: Vec<egui::epaint::ClippedShape>,
+    }
+
+    impl Screen {
+        fn settings() -> Self {
+            let mut app = VoltApp::new(None);
+            app.settings = Default::default();
+            app.open_hub(HubKind::Settings);
+            let mut s = Self { ctx: egui::Context::default(), time: 0.0, app, shapes: Vec::new() };
+            (0..3).for_each(|_| s.frame(Vec::new()));
+            s
+        }
+
+        fn frame(&mut self, events: Vec<egui::Event>) {
+            self.time += 1.0 / 60.0;
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1470.0, 840.0))), time: Some(self.time), events, ..Default::default() };
+            let app = &mut self.app;
+            let mut out = self.ctx.run_ui(input, |ui| {
+                app.shortcuts(&ui.ctx().clone());
+                if let Some(k) = app.hub.open {
+                    app.hub_screen(ui, k);
+                }
+            });
+            out.textures_delta.clear();
+            self.shapes = out.shapes;
+        }
+
+        fn wait(&mut self, seconds: f64) {
+            (0..(seconds * 60.0) as usize).for_each(|_| self.frame(Vec::new()));
+        }
+
+        /// Where a text is drawn (the last one with it, so the bar wins over the panel's own button).
+        fn find(&self, text: &str) -> Option<Rect> {
+            self.shapes.iter().rev().find_map(|c| if let egui::Shape::Text(t) = &c.shape && t.galley.text() == text { Some(t.visual_bounding_rect()) } else { None })
+        }
+
+        fn click(&mut self, text: &str) {
+            let at = self.find(text).unwrap_or_else(|| panic!("no \"{text}\" on screen")).center();
+            self.frame(vec![egui::Event::PointerMoved(at)]);
+            for pressed in [true, false] {
+                self.frame(vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }]);
+            }
+            self.frame(Vec::new());
+        }
+
+        fn key(&mut self, key: egui::Key) {
+            self.frame(vec![egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+            self.frame(vec![egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers: Default::default() }]);
+        }
+
+        fn marks(&self) -> usize {
+            self.shapes.iter().filter(|c| matches!(&c.shape, egui::Shape::LineSegment { stroke, .. } if stroke.color == ACCENT)).count()
+        }
+    }
+
+    #[test]
+    fn arrow_keys_move_the_choice_in_a_chip_row() {
+        let mut s = Screen::settings();
+        s.app.hub.tabs[1] = 1;
+        s.frame(Vec::new());
+        s.click("[ 2.50 mm ]");
+        assert_eq!(s.app.settings.grid_mm, 2.5);
+        s.key(egui::Key::ArrowRight);
+        assert_eq!(s.app.settings.grid_mm, 5.0);
+        (0..3).for_each(|_| s.key(egui::Key::ArrowRight));
+        assert_eq!(s.app.settings.grid_mm, 10.0, "stops at the last one");
+        s.key(egui::Key::ArrowLeft);
+        assert_eq!(s.app.settings.grid_mm, 5.0);
+        assert!(s.app.settings.snap, "the other rows are untouched");
+        s.key(egui::Key::Tab);
+        s.key(egui::Key::ArrowRight);
+        assert!(!s.app.settings.snap, "Tab goes to the next row, not the next chip");
+    }
+
+    #[test]
+    fn unsaved_changes_can_be_discarded_or_applied() {
+        let mut s = Screen::settings();
+        assert!(!s.app.settings_dirty() && s.find("UNSAVED CHANGES").is_none());
+        s.click("[ LIGHT ]");
+        s.wait(0.3);
+        assert!(s.app.settings_dirty() && s.find("UNSAVED CHANGES").is_some());
+        // Opening a file saves the recent list, not the pending change.
+        s.app.settings.add_recent("/tmp/a.voltcad");
+        s.app.save_settings();
+        let disk = crate::settings::Settings::load();
+        assert_eq!((disk.theme, disk.recent.len()), (0, 1));
+        s.click("[ DISCARD ]");
+        assert_eq!(s.app.settings.theme, 0);
+        assert!(!s.app.settings_dirty() && s.app.settings.recent.len() == 1);
+        s.wait(2.0);
+        s.click("[ LIGHT ]");
+        s.wait(0.3);
+        s.click("[ APPLY ]");
+        assert!(!s.app.settings_dirty() && s.find("SAVED").is_some());
+        assert_eq!(crate::settings::Settings::load().theme, 1);
+        s.wait(2.0);
+        assert!(s.find("SAVED").is_none(), "the message leaves by itself");
+        set_light(false);
+        // Going to another hub applies too.
+        s.app.settings.snap = false;
+        s.app.open_hub(HubKind::Learning);
+        assert!(!crate::settings::Settings::load().snap);
+    }
+
+    #[test]
+    fn settings_search_marks_jumps_and_clears() {
+        assert_eq!(find_setting("gauge", 0), Some(("Default wire gauge", 1, 1)));
+        assert_eq!(find_setting("mascot", 3).map(|h| h.2), Some(4), "by another word");
+        assert_eq!(find_setting("autosave", 4).map(|h| h.1), Some(4), "the open tab wins");
+        assert_eq!(find_setting("no such thing", 0), None);
+        // Every indexed row is really on its card, under that name.
+        for (name, _, card) in SETTING_INDEX.iter().filter(|x| ![5, 7].contains(&x.2)) {
+            let mut s = Screen::settings();
+            s.app.hub.tabs[1] = (0..6).find(|t| settings_cards(*t).contains(card)).unwrap();
+            s.frame(Vec::new());
+            assert!(s.find(&format!("{}:", name.to_uppercase())).is_some(), "{name}");
+        }
+        let mut s = Screen::settings();
+        let field = s.find("SEARCH SETTINGS...").unwrap().center();
+        for pressed in [true, false] {
+            s.frame(vec![egui::Event::PointerMoved(field), egui::Event::PointerButton { pos: field, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }]);
+        }
+        s.frame(vec![egui::Event::Text("revision".into())]);
+        s.frame(Vec::new());
+        assert_eq!((s.app.hub.search.as_str(), s.marks()), ("revision", 0));
+        s.key(egui::Key::Enter);
+        s.frame(Vec::new());
+        assert_eq!(s.app.hub.tabs[1], 1, "opens DRAFTING");
+        assert_eq!(s.marks(), "revision".len(), "one underline per letter");
+        assert!(s.app.hub.scroll_to.is_none() && !hub::jumping(&s.ctx));
+        s.key(egui::Key::Escape);
+        assert!(s.app.hub.search.is_empty() && s.app.hub.open.is_some(), "Esc clears the search first");
+        s.key(egui::Key::Escape);
+        assert!(s.app.hub.open.is_none());
+    }
+
+    #[test]
+    fn time_step_slider_rounds_and_comes_back() {
+        assert_eq!(step_text(1e-4), "0.10 ms");
+        assert_eq!(step_text(step_at(0.0)), "0.0010 ms");
+        assert_eq!(step_text(step_at(1.0)), "1.0 ms");
+        for dt in [1e-6, 2e-5, 1e-4, 2e-4, 1e-3] {
+            assert!((step_at(step_pos(dt)) - dt).abs() < dt * 1e-6, "{dt}");
         }
     }
 }

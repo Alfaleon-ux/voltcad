@@ -11,15 +11,22 @@ Minor release: new features, and files from 1.3.0 still open unchanged.
   - A datasheet card with sources, EXPORT SVG, and an assembled + exploded page in the lesson PDF.
 - **Inspector thumbnail** with OPEN IN LEARNING HUB for parts that have a study.
 - Library packs can carry isometric models (optional `iso` list, checked before install). Built-in pack is now 1.1.0.
+- **Unsaved changes bar** in Settings with DISCARD and APPLY. Changed rows carry a red dot until applied; APPLY answers SAVED, or says when the file could not be written. Leaving Settings still applies the changes.
+- **Search marks** in the hubs: matches are underlined in red, Enter goes to the first one, Esc clears the search before it closes the hub.
 - Command line: `--study <id>`, `--explode 0..1`, `--size WxH` and `--dark`, for screenshots.
 
 ### Changed
 - Learning hub: grey card captions, hover / pressed / focus states, a progress line, stepped sliders with labels, a sliding tab underline, empty states with Voltå, and VoiceOver labels on the new controls.
+- Settings hub: a row of chips is one Tab stop and the arrow keys change the choice; sliders show their value in brackets and double-click resets them; the time step is a slider; disabled buttons say why.
+- RESTORE DEFAULTS also keeps favourite parts.
 - Below 1100 px the hub's rail moves to the top and the side panel becomes a PANEL drawer. The window can now be 960 px wide (was 1100).
 
 ### Fixed
 - With a hub open, arrow keys, Delete, Tab and tool keys no longer edit the hidden drawing.
 - Rows of pill buttons wrap instead of pushing the hub's side panel out of place.
+- A title block text over 60 bytes with accented letters could crash the app when settings were checked.
+- Autosave and opening a file no longer save Settings changes that were not applied yet.
+- While a new shortcut key is being recorded, the key no longer also runs its old action; Esc cancels.
 
 ## 1.3.0: 2026-12-12
 

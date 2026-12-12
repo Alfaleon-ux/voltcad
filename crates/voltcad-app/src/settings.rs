@@ -15,7 +15,7 @@ pub const ACTIONS: [(&str, &str, &str); 8] = [
     ("play", "Play / pause", "Space"),
 ];
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub units_mm: bool,
@@ -158,7 +158,7 @@ impl Settings {
         self.fault_rate = self.fault_rate.min(100);
         self.recent.truncate(10);
         for v in [&mut self.drawn_by, &mut self.drawing_no, &mut self.revision] {
-            v.truncate(60);
+            *v = v.chars().take(60).collect();
         }
         self.keys.retain(|(id, k)| ACTIONS.iter().any(|a| a.0 == id) && egui::Key::from_name(k).is_some());
         self.case_scores.truncate(1000);
@@ -188,10 +188,9 @@ impl Settings {
         Self::path().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
     }
 
-    pub fn save(&self) {
-        if let Some(p) = Self::path() {
-            let _ = write_atomic(&p, serde_json::to_string_pretty(self).unwrap_or_default().as_bytes());
-        }
+    /// False when the file couldn't be written.
+    pub fn save(&self) -> bool {
+        Self::path().is_some_and(|p| write_atomic(&p, serde_json::to_string_pretty(self).unwrap_or_default().as_bytes()).is_ok())
     }
 
     pub fn key(&self, action: &str) -> Option<egui::Key> {
@@ -208,6 +207,10 @@ impl Settings {
 
 /// VoltCAD's own folder in Application Support.
 pub fn app_dir() -> Option<PathBuf> {
+    if cfg!(test) {
+        // Tests never touch the real settings.
+        return Some(std::env::temp_dir().join(format!("voltcad_test_home_{}", std::process::id())));
+    }
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/VoltCAD"))
 }
 

@@ -687,7 +687,7 @@ impl VoltApp {
             Ok(()) => {
                 let s = format!("Saved {}", path.display());
                 self.settings.add_recent(&path.to_string_lossy());
-                self.settings.save();
+                self.save_settings();
                 self.path = Some(path);
                 s
             }
@@ -706,7 +706,7 @@ impl VoltApp {
         match crate::settings::read_limited(&path).and_then(|t| Project::from_text(&t, ron_format)) {
             Ok(p) => {
                 self.settings.add_recent(&path.to_string_lossy());
-                self.settings.save();
+                self.save_settings();
                 self.load(p, Some(path))
             }
             Err(e) => self.status = format!("Open failed: {e}"),
@@ -1030,13 +1030,15 @@ impl VoltApp {
                 ui.visuals_mut().widgets.hovered.corner_radius = CornerRadius::same(255);
                 ui.visuals_mut().widgets.active.corner_radius = CornerRadius::same(255);
                 ui.visuals_mut().selection.stroke = Stroke::new(1.0, bg());
-                let r = ui.add(edit).rect;
+                let resp = ui.add(edit);
+                go = resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                let r = resp.rect;
                 if empty {
                     // Placeholder drawn by hand so it stays readable on the white pill.
                     ui.painter().text(pos2(r.left() + 16.0, r.center().y), Align2::LEFT_CENTER, hint, FontId::monospace(13.0), if is_light() { Color32::from_rgb(175, 172, 165) } else { Color32::from_rgb(96, 96, 96) });
                 }
             });
-            go = ui.add(egui::Button::new(t("SEARCH")).stroke(Stroke::new(1.2, ink())).corner_radius(CornerRadius::same(255)).min_size(vec2(92.0, 34.0))).clicked();
+            go |= ui.add(egui::Button::new(t("SEARCH")).stroke(Stroke::new(1.2, ink())).corner_radius(CornerRadius::same(255)).min_size(vec2(92.0, 34.0))).clicked();
         });
         go
     }
@@ -1624,7 +1626,7 @@ impl VoltApp {
     }
 
     pub(crate) fn shortcuts(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() {
+        if ctx.egui_wants_keyboard_input() || self.capture_key.is_some() {
             return;
         }
         // Rebindable single-key tool shortcuts (Settings → Shortcuts).
@@ -1689,6 +1691,7 @@ impl VoltApp {
                 (Key::W, false) if edit => self.canvas.tool = Tool::Wire,
                 (Key::B, false) if edit => self.canvas.tool = Tool::Bus,
                 (Key::T, false) if edit => self.canvas.tool = Tool::Text,
+                (Key::Escape, _) if self.hub.open.is_some() && !self.hub.search.is_empty() => self.hub.search.clear(),
                 (Key::Escape, _) if self.hub.open.is_some() => self.close_hub(),
                 (Key::Escape, _) => {
                     if self.canvas.has_draft() {

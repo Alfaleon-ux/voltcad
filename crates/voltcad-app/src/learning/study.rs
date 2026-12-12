@@ -141,6 +141,15 @@ impl VoltApp {
         }
     }
 
+    /// Open the first study a search (lower case) names.
+    pub(crate) fn pick_study_named(&mut self, q: &str) -> bool {
+        let hit = iso::models().iter().position(|m| format!("{} {}", m.title, m.datasheet.family).to_lowercase().contains(q));
+        if let Some(k) = hit {
+            self.pick_study(k);
+        }
+        hit.is_some()
+    }
+
     /// COMPONENTS tab: the studies, then the parts of the one on screen.
     pub(crate) fn study_list(&mut self, ui: &mut Ui) {
         let models = iso::models();
@@ -191,7 +200,7 @@ impl VoltApp {
                 ui.horizontal_wrapped(|ui| {
                     self.bookmark_button(ui, &l.id);
                     if !parts.is_empty() {
-                        hub::check_row(ui, &mut self.hub.try_on, "Try it: operate the symbol");
+                        hub::check_row(ui, &mut self.hub.try_on, "Try it: operate the symbol", None);
                     }
                 });
                 ui.add_space(4.0);
@@ -294,8 +303,8 @@ impl VoltApp {
                 (s.t, s.target) = (v, v);
             }
             ui.label(RichText::new(format!("[ {:>3.0} % ]", s.t * 100.0)).monospace().size(T_BODY));
-            hub::check_row(ui, &mut s.callouts, "Callouts");
-            hub::check_row(ui, &mut s.axes, "Axes");
+            hub::check_row(ui, &mut s.callouts, "Callouts", None);
+            hub::check_row(ui, &mut s.axes, "Axes", None);
             if hub::pill(ui, "EXPORT SVG", true).clicked() {
                 self.export_study_svg(m);
             }
