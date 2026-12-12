@@ -1,0 +1,78 @@
+[package]
+name = "voltcad-app"
+description = "VoltCAD electrical CAD, wiring and simulation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+default-run = "voltcad"
+
+[lib]
+name = "voltcad_app"
+path = "src/lib.rs"
+
+[[bin]]
+# Lower-case binary name; the bundle is named "VoltCAD" by cargo-packager (product-name below).
+name = "voltcad"
+path = "src/main.rs"
+
+[dependencies]
+voltcad-core = { workspace = true, features = ["egui"] }
+eframe.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+png.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rfd.workspace = true
+
+# HTTPS for the opt-in "Ask AI": rustls on macOS/Linux; the system TLS (schannel) on Windows, which needs no
+# C toolchain to cross-compile. Not in the web build.
+[target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "windows")))'.dependencies]
+ureq = { version = "3", features = ["json"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["json", "native-tls"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+muda.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement"] }
+
+# `cargo packager --release -p voltcad-app` (see scripts/release-macos.sh): VoltCAD.app + .dmg now,
+# NSIS/MSI on Windows later. Paths are relative to this Cargo.toml.
+[package.metadata.packager]
+product-name = "VoltCAD"
+identifier = "com.voltcad.app"
+publisher = "VoltCAD"
+category = "DeveloperTool"
+copyright = "© 2026 VoltCAD"
+description = "Electrical CAD, wiring and simulation"
+out-dir = "../../target/packager"
+binaries-dir = "../../target/release"
+binaries = [{ path = "voltcad", main = true }]
+icons = ["../../assets/VoltCAD.icns", "../../assets/icon/icon_256.png", "../../assets/icon/icon_32.png"]
+formats = ["app", "dmg"]
+resources = ["../../packaging/PrivacyInfo.xcprivacy"]
+
+[[package.metadata.packager.file-associations]]
+extensions = ["voltcad"]
+name = "VoltCAD Project"
+description = "VoltCAD electrical drawing"
+mime-type = "application/x-voltcad"
+role = "editor"
+
+[package.metadata.packager.macos]
+minimum-system-version = "12.0"
+entitlements = "../../packaging/VoltCAD.entitlements"
+info-plist-path = "../../packaging/Info.plist"
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"

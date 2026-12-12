@@ -1,0 +1,1848 @@
+//! Application shell in the monochrome "technical blueprint" style: title row, PLAY/PAUSE/STOP toolbar with
+//! speed stops and menus, left tool rail, canvas, right SCHEMATIC / COMPONENTS / LAYERS panel, and a
+//! collapsible diagnostics panel (scope, netlist, rules check, troubleshooting).
+
+use crate::canvas::{fmt_si, paint_prims, Canvas, Sel, Tool};
+use crate::components::{all_kinds, classification, device_type, normal_closed, symbol, Category, Component, Kind};
+use crate::settings::{Settings, ACTIONS};
+use crate::menubar::{Cmd, MenuBar};
+use crate::netlist::{self, Level, Netlist};
+use crate::phase::{self, Phase, Scheme};
+use crate::scope::Scope;
+use crate::project::Project;
+use crate::solver::Runtime;
+use crate::theme::*;
+use crate::troubleshoot::{self, Severity};
+use crate::hubs::HubKind;
+use crate::{examples, export};
+use egui::{pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Key, Layout, Pos2, Rect, RichText, Sense, Stroke, Ui};
+use std::path::PathBuf;
+use std::sync::mpsc::Receiver;
+
+#[derive(PartialEq, Clone, Copy)]
+pub(crate) enum Mode {
+    Schematic,
+    Simulation,
+}
+
+#[derive(PartialEq, Clone, Copy)]
+pub(crate) enum Tab {
+    Scope,
+    Netlist,
+    Drc,
+    Trouble,
+}
+
+const GAUGES: [f32; 9] = [0.5, 0.75, 1.0, 1.5, 2.5, 4.0, 6.0, 10.0, 16.0];
+const SNAPS_MM: [f32; 4] = [1.25, 2.5, 5.0, 10.0];
+pub(crate) const SPEEDS: [f64; 4] = [0.5, 1.0, 2.0, 5.0];
+
+pub struct VoltApp {
+    pub(crate) project: Project,
+    pub(crate) path: Option<PathBuf>,
+    pub(crate) canvas: Canvas,
+    pub(crate) mode: Mode,
+    pub(crate) nl: Netlist,
+    pub(crate) rt: Option<Runtime>,
+    pub(crate) running: bool,
+    pub(crate) sim_debt: f64,
+    pub(crate) speed_mul: f64,
+    pub(crate) search: String,
+    pub(crate) lib_search: String,
+    pub(crate) tab: Tab,
+    pub(crate) show_diag: bool,
+    pub(crate) show_panel: bool,
+    pub(crate) show_help: bool,
+    pub(crate) status: String,
+    pub(crate) probes: Vec<String>,
+    pub(crate) last_kind: Option<Kind>,
+    pub(crate) ai_question: String,
+    pub(crate) ai_key: String,
+    pub(crate) ai_answer: String,
+    pub(crate) ai_job: Option<Receiver<Result<String, String>>>,
+    pub(crate) screenshot: Option<PathBuf>,
+    pub(crate) frame: u64,
+    pub(crate) scope: Scope,
+    pub(crate) menubar: Option<MenuBar>,
+    /// Undo / redo as snapshots of the saved document.
+    pub(crate) undo: Vec<String>,
+    pub(crate) redo: Vec<String>,
+    pub(crate) last_json: String,
+    pub(crate) clip: Option<crate::canvas::Clip>,
+    pub(crate) phases: Vec<Phase>,
+    pub(crate) scheme: Scheme,
+    pub(crate) settings: Settings,
+    pub(crate) capture_key: Option<usize>,
+    pub(crate) lib_view: u8,
+    /// Component library filter by pack id ("" = every pack).
+    pub(crate) lib_pack: String,
+    /// Fingerprint of the drawing the netlist was built from.
+    pub(crate) nl_hash: u64,
+    pub(crate) last_autosave: f64,
+    pub(crate) feedback: crate::feedback::Feedback,
+    pub(crate) last_input: f64,
+    pub(crate) hub: crate::hubs::HubState,
+    pub(crate) fault_run: Option<crate::hubs::FaultRun>,
+    /// The egui context, kept so settings can be applied from anywhere.
+    pub(crate) ctx: Option<egui::Context>,
+}
+
+
+/// Uppercase monospace label with a little letter-spacing.
+pub(crate) fn t(s: impl AsRef<str>) -> RichText {
+    RichText::new(s.as_ref().to_uppercase()).monospace().extra_letter_spacing(0.8)
+}
+
+/// Outlined (or filled when `on`) button; `round` makes it a full pill (slightly smaller text).
+pub(crate) fn button(ui: &mut Ui, text: &str, on: bool, round: bool) -> egui::Response {
+    let label = t(text).size(if round { 11.5 } else { 13.0 }).color(if on { bg() } else { ink() });
+    ui.add(
+        egui::Button::new(label)
+            .fill(if on { ink() } else { Color32::TRANSPARENT })
+            .stroke(Stroke::new(1.0, if on { ink() } else { dim() }))
+            .corner_radius(if round { CornerRadius::same(255) } else { CornerRadius::same(5) })
+            .min_size(vec2(0.0, 26.0)),
+    )
+}
+
+#[derive(Clone, Copy)]
+enum Icon {
+    Learn,
+    Feedback,
+    Theme,
+    Heart,
+}
+
+/// Small outlined toolbar icon button, drawn with lines so it follows the theme. `tip` is also its
+/// accessible name for VoiceOver.
+fn icon_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(32.0, 26.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+    let p = ui.painter();
+    let fg = if on { bg() } else { ink() };
+    if on {
+        p.rect_filled(rect, 5.0, ink());
+    } else if resp.hovered() {
+        p.rect_filled(rect, 5.0, hover());
+    }
+    p.rect_stroke(rect, 5.0, Stroke::new(1.0, if on { ink() } else { dim() }), egui::StrokeKind::Inside);
+    if resp.has_focus() {
+        p.rect_stroke(rect.expand(2.0), 6.0, Stroke::new(2.0, ink()), egui::StrokeKind::Outside);
+    }
+    let c = rect.center();
+    let st = Stroke::new(1.4, fg);
+    match icon {
+        Icon::Learn => {
+            // Mortarboard: diamond top, cap band, tassel.
+            let top = [c + vec2(0.0, -7.0), c + vec2(10.0, -2.5), c + vec2(0.0, 2.0), c + vec2(-10.0, -2.5)];
+            p.add(egui::Shape::convex_polygon(top.to_vec(), fg, Stroke::NONE));
+            p.line_segment([c + vec2(-6.0, 0.0), c + vec2(-6.0, 4.5)], st);
+            p.line_segment([c + vec2(6.0, 0.0), c + vec2(6.0, 4.5)], st);
+            p.line_segment([c + vec2(-6.0, 4.5), c + vec2(6.0, 4.5)], st);
+            p.line_segment([c + vec2(10.0, -2.5), c + vec2(10.0, 5.0)], st);
+            p.circle_filled(c + vec2(10.0, 6.0), 1.4, fg);
+        }
+        Icon::Heart => crate::hub::rail_icon(p, crate::hub::RailIcon::Heart, c, fg),
+        Icon::Feedback => {
+            // Speech bubble with a star.
+            let b = Rect::from_center_size(c + vec2(0.0, -1.5), vec2(18.0, 12.0));
+            p.rect_stroke(b, 3.0, st, egui::StrokeKind::Middle);
+            p.line_segment([b.left_bottom() + vec2(4.0, 0.0), b.left_bottom() + vec2(3.0, 4.0)], st);
+            p.line_segment([b.left_bottom() + vec2(3.0, 4.0), b.left_bottom() + vec2(8.0, 0.0)], st);
+            let pts: Vec<Pos2> = (0..10).map(|k| {
+                let a = std::f32::consts::PI * (k as f32 / 5.0) - std::f32::consts::FRAC_PI_2;
+                let r = if k % 2 == 0 { 4.2 } else { 1.8 };
+                b.center() + vec2(a.cos() * r, a.sin() * r)
+            }).collect();
+            p.add(egui::Shape::closed_line(pts, Stroke::new(1.1, fg)));
+        }
+        Icon::Theme => {
+            // Half-filled circle: light/dark.
+            p.circle_stroke(c, 7.0, st);
+            let half: Vec<Pos2> = (0..=16).map(|k| {
+                let a = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * k as f32 / 16.0;
+                c + vec2(a.cos() * 7.0, a.sin() * 7.0)
+            }).collect();
+            p.add(egui::Shape::convex_polygon(half, fg, Stroke::NONE));
+        }
+    }
+    resp.on_hover_text(tip)
+}
+
+/// Square checkbox: white fill with a dark tick when on.
+pub(crate) fn check(ui: &mut Ui, on: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+    let p = ui.painter();
+    if on {
+        p.rect_filled(rect, 3.0, ink());
+        p.line_segment([rect.min + vec2(4.0, 9.5), rect.min + vec2(8.0, 13.5)], Stroke::new(2.0, bg()));
+        p.line_segment([rect.min + vec2(8.0, 13.5), rect.min + vec2(14.5, 5.0)], Stroke::new(2.0, bg()));
+    } else {
+        p.rect_stroke(rect, 3.0, Stroke::new(1.0, ink()), egui::StrokeKind::Inside);
+    }
+    resp
+}
+
+/// Horizontal pill slider over discrete steps; returns true when the step changed.
+pub(crate) fn pill_slider(ui: &mut Ui, idx: &mut usize, steps: usize, width: f32) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click_and_drag());
+    let p = ui.painter();
+    p.rect_stroke(rect, 12.0, Stroke::new(1.2, ink()), egui::StrokeKind::Inside);
+    let frac = (*idx as f32 + 1.0) / steps as f32;
+    let fill = Rect::from_min_size(rect.min + vec2(3.0, 3.0), vec2((rect.width() - 6.0) * frac, rect.height() - 6.0));
+    p.rect_filled(fill, 9.0, ink());
+    if let Some(pos) = resp.interact_pointer_pos() {
+        let k = (((pos.x - rect.left()) / rect.width() * steps as f32).ceil() as usize).clamp(1, steps) - 1;
+        if k != *idx {
+            *idx = k;
+            return true;
+        }
+    }
+    false
+}
+
+/// Small line icons for the tool rail, drawn around `c`.
+pub(crate) fn tool_icon(p: &egui::Painter, tool: usize, c: Pos2, col: Color32) {
+    let s = Stroke::new(1.6, col);
+    let v = |x: f32, y: f32| c + vec2(x, y);
+    match tool {
+        0 => {
+            let pts = vec![v(-6.0, -10.0), v(-6.0, 8.0), v(-1.5, 3.5), v(2.0, 11.0), v(5.0, 9.6), v(1.5, 2.5), v(7.5, 2.5)];
+            p.add(egui::Shape::closed_line(pts, s));
+        }
+        1 => {
+            let pts: Vec<Pos2> = (0..=14)
+                .map(|k| {
+                    let t = k as f32 / 14.0;
+                    let a = v(-8.0, 8.0);
+                    let (b1, b2, d) = (v(2.0, 8.0), v(-2.0, -8.0), v(8.0, -8.0));
+                    let u = 1.0 - t;
+                    (a.to_vec2() * u * u * u + b1.to_vec2() * 3.0 * u * u * t + b2.to_vec2() * 3.0 * u * t * t + d.to_vec2() * t * t * t).to_pos2()
+                })
+                .collect();
+            p.add(egui::Shape::line(pts, s));
+            p.circle_filled(v(-8.0, 8.0), 2.5, col);
+            p.circle_filled(v(8.0, -8.0), 2.5, col);
+        }
+        2 => {
+            p.rect_stroke(Rect::from_center_size(c, vec2(12.0, 12.0)), 0.0, s, egui::StrokeKind::Middle);
+            for (a, b) in [((0.0, -11.0), (0.0, -6.0)), ((0.0, 6.0), (0.0, 11.0)), ((-11.0, 0.0), (-6.0, 0.0)), ((6.0, 0.0), (11.0, 0.0))] {
+                p.line_segment([v(a.0, a.1), v(b.0, b.1)], s);
+            }
+        }
+        3 => {
+            for y in [-6.0, 0.0, 6.0] {
+                p.line_segment([v(-10.0, y), v(10.0, y)], s);
+            }
+        }
+        4 => {
+            p.circle_stroke(c, 7.0, s);
+            p.circle_filled(c, 2.5, col);
+            p.line_segment([v(-12.0, 0.0), v(-7.0, 0.0)], s);
+            p.line_segment([v(7.0, 0.0), v(12.0, 0.0)], s);
+        }
+        5 => {
+            p.text(c, Align2::CENTER_CENTER, "T", FontId::monospace(22.0), col);
+        }
+        6 => {
+            let (dx, dy) = (vec2(0.707, -0.707), vec2(0.707, 0.707));
+            let corner = |a: f32, b: f32| c + dx * a + dy * b;
+            p.add(egui::Shape::closed_line(vec![corner(-12.0, -4.5), corner(12.0, -4.5), corner(12.0, 4.5), corner(-12.0, 4.5)], s));
+            for k in -2..=2 {
+                let x = k as f32 * 4.5;
+                p.line_segment([corner(x, -4.5), corner(x, if k % 2 == 0 { -0.5 } else { -2.0 })], s);
+            }
+        }
+        _ => {
+            p.circle_stroke(c, 6.0, s);
+            p.circle_stroke(c, 2.2, s);
+            for k in 0..8 {
+                let a = k as f32 * std::f32::consts::TAU / 8.0;
+                let d = vec2(a.cos(), a.sin());
+                p.line_segment([c + d * 7.5, c + d * 10.5], Stroke::new(2.6, col));
+            }
+        }
+    }
+}
+
+/// Short list description: "BREAKER", "CONTACTOR", ...
+pub(crate) fn short_name(k: Kind) -> &'static str {
+    match k {
+        Kind::Mcb | Kind::Mccb => "BREAKER",
+        Kind::ContactorCoil | Kind::MainContacts => "CONTACTOR",
+        Kind::AuxNO | Kind::AuxNC => "AUX CONTACT",
+        Kind::Overload | Kind::OverloadNC | Kind::OverloadNO => "OVERLOAD RELAY",
+        Kind::Motor3Ph => "3~ MOTOR",
+        Kind::PushNO => "START (NO)",
+        Kind::PushNC => "STOP (NC)",
+        Kind::EStop => "E-STOP (NC)",
+        Kind::PilotLamp => "PILOT LAMP",
+        Kind::Terminal => "TERMINAL STRIP",
+        Kind::AcSource3Ph => "3~ SUPPLY",
+        Kind::Transformer => "CONTROL TRANSFORMER",
+        Kind::Fuse => "FUSE",
+        Kind::TimerCoil | Kind::TimerNO | Kind::TimerNC => "TIMER RELAY",
+        Kind::Voltmeter => "VOLTMETER",
+        Kind::Ammeter => "AMMETER",
+        _ => "",
+    }
+}
+
+/// Global style: SF Mono everywhere, near-black panels, thin white outlines, rounded controls.
+pub fn apply_style(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    if let Ok(bytes) = std::fs::read("/System/Library/Fonts/SFNSMono.ttf") {
+        fonts.font_data.insert("sfmono".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+        for fam in [egui::FontFamily::Monospace, egui::FontFamily::Proportional] {
+            fonts.families.entry(fam).or_default().insert(0, "sfmono".into());
+        }
+    }
+    // "ui": the system font, for the Settings window's standard macOS look.
+    let mut ui_fam: Vec<String> = Vec::new();
+    if let Ok(bytes) = std::fs::read("/System/Library/Fonts/SFNS.ttf") {
+        fonts.font_data.insert("sfui".into(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+        ui_fam.push("sfui".into());
+    }
+    ui_fam.extend(fonts.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default().into_iter().filter(|f| f != "sfmono"));
+    fonts.families.insert(egui::FontFamily::Name("ui".into()), ui_fam);
+    ctx.set_fonts(fonts);
+    ctx.set_theme(if is_light() { egui::Theme::Light } else { egui::Theme::Dark });
+    let mut v = if is_light() { egui::Visuals::light() } else { egui::Visuals::dark() };
+    v.panel_fill = bg();
+    v.window_fill = bg();
+    v.extreme_bg_color = deep();
+    v.faint_bg_color = hover();
+    v.override_text_color = Some(ink());
+    v.selection.bg_fill = if is_light() { Color32::from_rgb(200, 196, 186) } else { Color32::from_rgb(90, 90, 90) };
+    v.selection.stroke = Stroke::new(1.0, ink());
+    v.window_stroke = Stroke::new(1.0, ink());
+    v.window_corner_radius = CornerRadius::same(8);
+    v.menu_corner_radius = CornerRadius::same(6);
+    for (w, fill) in [(&mut v.widgets.noninteractive, bg()), (&mut v.widgets.inactive, bg()), (&mut v.widgets.hovered, hover()), (&mut v.widgets.active, faint()), (&mut v.widgets.open, hover())] {
+        w.bg_fill = fill;
+        w.weak_bg_fill = fill;
+        w.corner_radius = CornerRadius::same(5);
+        w.fg_stroke = Stroke::new(1.2, ink());
+    }
+    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, sep());
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0, faint());
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0, ink());
+    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, ink());
+    ctx.set_visuals(v);
+    ctx.all_styles_mut(|s| {
+        s.spacing.item_spacing = vec2(8.0, 7.0);
+        s.spacing.button_padding = vec2(12.0, 4.0);
+        for (ts, size) in [(egui::TextStyle::Body, 13.0), (egui::TextStyle::Button, 13.0), (egui::TextStyle::Monospace, 13.0), (egui::TextStyle::Heading, 16.0), (egui::TextStyle::Small, 10.5)] {
+            s.text_styles.insert(ts, FontId::monospace(size));
+        }
+    });
+}
+
+impl VoltApp {
+    pub fn new(screenshot: Option<PathBuf>) -> Self {
+        let settings = Settings::load();
+        crate::packs::startup(&settings);
+        let project = examples::dol_starter();
+        let nl = netlist::build(&project);
+        Self {
+            project,
+            path: None,
+            canvas: Canvas::default(),
+            mode: Mode::Schematic,
+            nl,
+            rt: None,
+            running: false,
+            sim_debt: 0.0,
+            speed_mul: 1.0,
+            search: String::new(),
+            lib_search: String::new(),
+            tab: Tab::Scope,
+            show_diag: false,
+            show_panel: true,
+            show_help: false,
+            status: "Loaded example: DOL 3-phase motor starter".into(),
+            probes: Vec::new(),
+            last_kind: None,
+            ai_question: String::new(),
+            ai_key: std::env::var("ANTHROPIC_API_KEY").unwrap_or_default(),
+            ai_answer: String::new(),
+            ai_job: None,
+            screenshot,
+            frame: 0,
+            scope: Scope::default(),
+            menubar: None,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            last_json: String::new(),
+            clip: None,
+            phases: Vec::new(),
+            scheme: Scheme::Iec,
+            settings,
+            capture_key: None,
+            lib_view: 0,
+            lib_pack: String::new(),
+            nl_hash: 0,
+            last_autosave: 0.0,
+            feedback: Default::default(),
+            last_input: 0.0,
+            hub: Default::default(),
+            fault_run: None,
+            ctx: None,
+        }
+    }
+
+    /// Push saved preferences into the canvas, scope and window.
+    pub fn apply_settings(&mut self, ctx: &egui::Context) {
+        let s = &self.settings;
+        self.canvas.grid = s.grid_mm * UNITS_PER_MM;
+        self.canvas.snap = s.snap;
+        self.canvas.wire_gauge = s.wire_gauge;
+        self.canvas.ortho = s.ortho;
+        self.canvas.layers.junctions = s.junctions;
+        self.canvas.scroll_zooms = s.scroll_zooms;
+        self.scheme = [Scheme::Iec, Scheme::UsId, Scheme::ColorBlind][s.scheme.min(2) as usize];
+        self.scope.rate = s.scope_rate.min(3);
+        ctx.set_zoom_factor(s.ui_scale.clamp(0.7, 1.6));
+        let light = match s.theme {
+            1 => true,
+            2 => ctx.system_theme() == Some(egui::Theme::Light),
+            _ => false,
+        };
+        set_light(light);
+        apply_style(ctx);
+    }
+
+    pub(crate) fn export_opts(&self) -> export::ExportOpts {
+        let s = &self.settings;
+        export::ExportOpts { a4: s.page_a4, drawn_by: s.drawn_by.clone(), drawing_no: s.drawing_no.clone(), revision: s.revision.clone(), bom_cols: s.bom_cols, sheet: self.canvas.sheet }
+    }
+
+    /// Put File / Edit / View / Insert / Tools / Window / Help into the macOS menu bar.
+    pub fn install_menu(&mut self) {
+        self.menubar = Some(MenuBar::install());
+    }
+
+    pub(crate) fn undo_step(&mut self, back: bool) {
+        let (from, to) = if back { (&mut self.undo, &mut self.redo) } else { (&mut self.redo, &mut self.undo) };
+        let Some(prev) = from.pop() else { return };
+        to.push(std::mem::replace(&mut self.last_json, prev.clone()));
+        if let Ok(p) = Project::from_text(&prev, false) {
+            self.project = p;
+            self.canvas.sel = Sel::None;
+            self.canvas.highlight.clear();
+        }
+    }
+
+    /// Copy (or cut) the whole selection, including the wires between selected parts.
+    pub(crate) fn copy(&mut self, cut: bool) {
+        self.canvas.sync_selection();
+        if let Some(clip) = self.canvas.copy_set(&self.project) {
+            self.status = format!("{} {} item(s)", if cut { "Cut" } else { "Copied" }, clip.comps.len() + clip.wires.len() + clip.notes.len());
+            self.clip = Some(clip);
+            if cut {
+                self.canvas.delete_set(&mut self.project);
+            }
+        }
+    }
+
+    /// Paste the clipboard one grid step down-right of the last paste, renumbering taken designators.
+    pub(crate) fn paste(&mut self) {
+        let Some(clip) = self.clip.clone() else { return };
+        let step = (self.canvas.grid * 2.0).max(20.0);
+        self.canvas.paste_clip(&mut self.project, &clip, vec2(step, step));
+        // The next paste lands one more step away.
+        let mut next = clip;
+        next.comps.iter_mut().for_each(|c| c.pos = [c.pos[0] + step, c.pos[1] + step]);
+        next.wires.iter_mut().for_each(|w| w.points.iter_mut().for_each(|q| *q = [q[0] + step, q[1] + step]));
+        next.notes.iter_mut().for_each(|n| n.pos = [n.pos[0] + step, n.pos[1] + step]);
+        self.clip = Some(next);
+    }
+
+    pub(crate) fn run_cmd(&mut self, ctx: &egui::Context, cmd: Cmd) {
+        let edit = self.mode == Mode::Schematic;
+        // While typing in a field, clipboard commands go to the field.
+        if ctx.egui_wants_keyboard_input() {
+            match cmd {
+                Cmd::Copy => return ctx.send_viewport_cmd(egui::ViewportCommand::RequestCopy),
+                Cmd::Cut => return ctx.send_viewport_cmd(egui::ViewportCommand::RequestCut),
+                Cmd::Paste => return ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaste),
+                Cmd::SelectAll | Cmd::Undo | Cmd::Redo | Cmd::Delete => return,
+                _ => {}
+            }
+        }
+        match cmd {
+            Cmd::New => self.load(Project { name: "Untitled".into(), ..Default::default() }, None),
+            Cmd::Open => self.open(),
+            Cmd::Save => self.save(),
+            Cmd::SaveAs => self.save_as(false),
+            Cmd::SaveRon => self.save_as(true),
+            Cmd::ExportPdf => self.export("pdf"),
+            Cmd::ExportSvg => self.export("svg"),
+            Cmd::ExportBom => self.export("csv"),
+            Cmd::ExampleDol => self.load(examples::dol_starter(), None),
+            Cmd::ExampleRc => self.load(examples::rc_filter(), None),
+            Cmd::ExampleStarDelta => self.load(examples::star_delta(), None),
+            Cmd::ExampleFwdRev => self.load(examples::forward_reverse(), None),
+            Cmd::ExampleTimer => self.load(examples::timer_delay(), None),
+            Cmd::Undo if edit => self.undo_step(true),
+            Cmd::Redo if edit => self.undo_step(false),
+            Cmd::Cut if edit => self.copy(true),
+            Cmd::Copy => self.copy(false),
+            Cmd::Paste if edit => self.paste(),
+            Cmd::Duplicate if edit => {
+                self.copy(false);
+                self.paste();
+            }
+            Cmd::SelectAll => self.canvas.select_all(&self.project),
+            Cmd::Delete if edit => {
+                self.canvas.delete_selection(&mut self.project);
+            }
+            Cmd::Rotate if edit => self.canvas.rotate(&mut self.project),
+            Cmd::MirrorX if edit => self.canvas.mirror(&mut self.project, true),
+            Cmd::MirrorY if edit => self.canvas.mirror(&mut self.project, false),
+            Cmd::ZoomIn => self.canvas.zoom_by(1.25),
+            Cmd::ZoomOut => self.canvas.zoom_by(0.8),
+            Cmd::Fit => self.canvas.fit_request = true,
+            Cmd::Grid => self.canvas.layers.grid = !self.canvas.layers.grid,
+            Cmd::Scope => {
+                self.show_diag = !(self.show_diag && self.tab == Tab::Scope);
+                self.tab = Tab::Scope;
+            }
+            Cmd::Inspector => self.show_panel = !self.show_panel,
+            Cmd::Phases => self.canvas.layers.phases = !self.canvas.layers.phases,
+            Cmd::Insert(kind) => self.place(kind),
+            Cmd::Text if edit => self.canvas.tool = Tool::Text,
+            Cmd::AutoWire => self.auto_wire(),
+            Cmd::Drc => self.drc(),
+            Cmd::Simulate => self.play(),
+            Cmd::Stop => self.stop_sim(),
+            Cmd::DcOp => self.dc_op(),
+            Cmd::Transient => self.batch_transient(),
+            Cmd::Netlist => {
+                self.show_diag = true;
+                self.tab = Tab::Netlist;
+            }
+            Cmd::Troubleshoot => {
+                self.show_diag = true;
+                self.tab = Tab::Trouble;
+            }
+            Cmd::Settings => self.open_hub(HubKind::Settings),
+            Cmd::LearningHub => self.toggle_hub(HubKind::Learning),
+            Cmd::Donate => self.open_hub(HubKind::Donate),
+            Cmd::FeedbackHub => self.open_hub(HubKind::Feedback),
+            Cmd::Section(k) => self.set_section(ctx, k as usize, None),
+            Cmd::Shortcuts => self.show_help = true,
+            _ => {}
+        }
+    }
+
+    pub(crate) fn file_title(&self) -> String {
+        let stem = self.path.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| self.project.name.replace(['/', ' '], "_"));
+        format!("VOLTCAD // {}.voltcad // v{}", stem.to_uppercase(), env!("CARGO_PKG_VERSION"))
+    }
+
+    pub(crate) fn load(&mut self, p: Project, path: Option<PathBuf>) {
+        self.stop_sim();
+        self.status = format!("Opened {}", p.name);
+        self.project = p;
+        self.path = path;
+        self.canvas.sel = Sel::None;
+        self.canvas.sheet = 0;
+        self.canvas.highlight.clear();
+        self.canvas.cancel();
+        self.canvas.fit_request = true;
+        self.probes.clear();
+        self.undo.clear();
+        self.redo.clear();
+        self.last_json.clear();
+    }
+
+    // ---------- simulation control
+    pub(crate) fn start_sim(&mut self) {
+        self.canvas.cancel();
+        if !matches!(self.canvas.tool, Tool::Probe | Tool::Ruler) {
+            self.canvas.tool = Tool::Select;
+        }
+        self.nl = netlist::build(&self.project);
+        let probes: Vec<usize> = self.probes.iter().filter_map(|n| self.nl.nets.iter().position(|x| &x.name == n)).collect();
+        self.rt = Some(Runtime::new(&self.project, &self.nl, &probes));
+        self.mode = Mode::Simulation;
+        self.running = true;
+        self.sim_debt = 0.0;
+        self.show_diag = true;
+        self.tab = Tab::Scope;
+    }
+
+    pub(crate) fn stop_sim(&mut self) {
+        self.rt = None;
+        self.running = false;
+        self.mode = Mode::Schematic;
+        for c in &mut self.project.components {
+            if matches!(c.kind, Kind::PushNO | Kind::PushNC) {
+                c.actuated = false;
+            }
+        }
+    }
+
+    pub(crate) fn play(&mut self) {
+        if self.rt.is_some() {
+            self.running = true;
+        } else {
+            self.start_sim();
+        }
+    }
+
+    pub(crate) fn dc_op(&mut self) {
+        self.start_sim();
+        self.running = false;
+        if let Some(rt) = &mut self.rt {
+            rt.dc_op(&self.project);
+            self.status = rt.error.clone().unwrap_or_else(|| "DC operating point solved (capacitors open, inductors shorted)".into());
+        }
+    }
+
+    pub(crate) fn batch_transient(&mut self) {
+        self.start_sim();
+        self.running = false;
+        let stop = self.project.sim.stop_time;
+        if let Some(rt) = &mut self.rt {
+            let mut n = 0;
+            while rt.sim.t < stop && n < 500_000 && rt.step(&self.project) {
+                n += 1;
+            }
+            self.status = rt.error.clone().unwrap_or_else(|| format!("Transient: {} steps to {}", n, fmt_si(rt.sim.t, "s")));
+        }
+    }
+
+    pub(crate) fn advance(&mut self, dt_real: f64) {
+        let (Some(rt), true) = (&mut self.rt, self.running) else { return };
+        self.sim_debt += dt_real * self.project.sim.speed * self.speed_mul;
+        let h = rt.sim.h;
+        let mut steps = 0;
+        while self.sim_debt >= h && steps < 3000 {
+            if !rt.step(&self.project) {
+                self.running = false;
+                self.status = rt.error.clone().unwrap_or_default();
+                break;
+            }
+            self.sim_debt -= h;
+            steps += 1;
+        }
+        if steps == 3000 {
+            self.sim_debt = 0.0; // can't keep up: slow down rather than freeze
+        }
+    }
+
+    /// Mascot mood from what the app is doing.
+    pub(crate) fn mood(&self, now: f64) -> crate::mascot::Mood {
+        use crate::mascot::Mood;
+        if let Some((m, _, until)) = &self.hub.react
+            && now < *until {
+                return *m;
+            }
+        if self.ai_job.is_some() {
+            Mood::Thinking
+        } else if self.sim_status() == "FAULT" {
+            Mood::Worried
+        } else if self.running {
+            Mood::Happy
+        } else if now - self.last_input > 60.0 {
+            Mood::Sleepy
+        } else {
+            Mood::Idle
+        }
+    }
+
+    pub(crate) fn sim_status(&self) -> &'static str {
+        match &self.rt {
+            None => "READY",
+            Some(r) if r.error.is_some() || r.state.iter().any(|s| s.tripped) => "FAULT",
+            Some(_) if self.running => "RUNNING",
+            Some(_) => "PAUSED",
+        }
+    }
+
+    // ---------- files
+    pub(crate) fn save_as(&mut self, ron_format: bool) {
+        let (ext, desc) = if ron_format { ("ron", "RON project") } else { ("voltcad", "VoltCAD project (JSON)") };
+        if let Some(path) = crate::platform::get().pick_save(desc, &[ext], &format!("{}.{ext}", self.project.name)) {
+            self.write_project(path);
+        }
+    }
+
+    pub(crate) fn save(&mut self) {
+        match self.path.clone() {
+            Some(p) => self.write_project(p),
+            None => self.save_as(false),
+        }
+    }
+
+    pub(crate) fn write_project(&mut self, path: PathBuf) {
+        let ron_format = path.extension().is_some_and(|e| e == "ron");
+        self.project.record_packs();
+        let text = if ron_format { self.project.to_ron() } else { self.project.to_json() };
+        self.status = match crate::settings::write_atomic(&path, text.as_bytes()) {
+            Ok(()) => {
+                let s = format!("Saved {}", path.display());
+                self.settings.add_recent(&path.to_string_lossy());
+                self.settings.save();
+                self.path = Some(path);
+                s
+            }
+            Err(e) => format!("Save failed: {e}"),
+        };
+    }
+
+    pub(crate) fn open(&mut self) {
+        let Some(path) = crate::platform::get().pick_open("Project", &["voltcad", "json", "ron"]) else { return };
+        self.open_file(path);
+    }
+
+    /// Open a project file (from the dialog, the command line or a file dropped on the window).
+    pub fn open_file(&mut self, path: PathBuf) {
+        let ron_format = path.extension().is_some_and(|e| e == "ron");
+        match crate::settings::read_limited(&path).and_then(|t| Project::from_text(&t, ron_format)) {
+            Ok(p) => {
+                self.settings.add_recent(&path.to_string_lossy());
+                self.settings.save();
+                self.load(p, Some(path))
+            }
+            Err(e) => self.status = format!("Open failed: {e}"),
+        }
+    }
+
+    pub(crate) fn export(&mut self, ext: &str) {
+        let Some(path) = crate::platform::get().pick_save(&ext.to_uppercase(), &[ext], &format!("{}.{ext}", self.project.name)) else { return };
+        let nl = netlist::build(&self.project);
+        let bytes = match ext {
+            "pdf" => export::pdf_with(&self.project, &nl, &self.export_opts()),
+            "svg" => export::svg_with(&self.project, &nl, &self.export_opts()).into_bytes(),
+            _ => export::bom_csv_with(&self.project, self.settings.bom_cols).into_bytes(),
+        };
+        self.status = match std::fs::write(&path, bytes) {
+            Ok(()) => format!("Exported {}", path.display()),
+            Err(e) => format!("Export failed: {e}"),
+        };
+    }
+
+    /// Rules-check issues, minus the alert kinds switched off in Settings.
+    pub(crate) fn erc_issues(&self) -> Vec<netlist::Issue> {
+        self.nl.erc(&self.project).into_iter().filter(|i| !self.settings.erc_off.iter().any(|k| k == crate::settings::erc_kind(&i.msg))).collect()
+    }
+
+    pub(crate) fn drc(&mut self) {
+        let issues = self.erc_issues();
+        let n = issues.iter().filter(|i| i.level != Level::Info).count();
+        self.status = if n == 0 { "DRC check passed".into() } else { format!("DRC check: {n} issue(s)") };
+        self.show_diag = true;
+        self.tab = Tab::Drc;
+    }
+
+    // ---------- title row and toolbar
+    pub(crate) fn title_row(&mut self, ui: &mut Ui) {
+        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click_and_drag());
+        if resp.drag_started() {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        }
+        let title = self.hub_title().unwrap_or_else(|| self.file_title());
+        ui.painter().text(rect.center(), Align2::CENTER_CENTER, title, FontId::monospace(14.0), ink());
+    }
+
+    pub(crate) fn toolbar(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.add_space(14.0);
+            let state = self.sim_status();
+            if button(ui, "▶ PLAY", self.running, false).clicked() {
+                self.play();
+            }
+            if button(ui, "|| PAUSE", self.rt.is_some() && !self.running, false).clicked() && self.rt.is_some() {
+                self.running = false;
+            }
+            if button(ui, "■ STOP", false, false).clicked() {
+                self.stop_sim();
+            }
+            ui.add_space(6.0);
+            ui.add(egui::Separator::default().vertical().spacing(14.0));
+            ui.label(t("SIMULATION SPEED").color(dim()));
+            self.speed_stops(ui);
+            ui.add(egui::Separator::default().vertical().spacing(14.0));
+            ui.label(t("SIMULATION:").color(dim()));
+            ui.label(t(state));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(14.0);
+                let hub = self.hub.open;
+                if icon_button(ui, Icon::Learn, hub == Some(HubKind::Learning), "Learning hub (⌘L)").clicked() {
+                    self.toggle_hub(HubKind::Learning);
+                }
+                if icon_button(ui, Icon::Heart, hub == Some(HubKind::Donate), "Support VoltCAD").clicked() {
+                    self.toggle_hub(HubKind::Donate);
+                }
+                if icon_button(ui, Icon::Feedback, hub == Some(HubKind::Feedback), "Rate VoltCAD and send feedback").clicked() {
+                    self.toggle_hub(HubKind::Feedback);
+                }
+                let names = ["Dark", "Light", "System"];
+                let th = self.settings.theme.min(2) as usize;
+                if icon_button(ui, Icon::Theme, false, &format!("Theme: {} (click for {})", names[th], names[(th + 1) % 3])).clicked() {
+                    self.settings.theme = ((th + 1) % 3) as u8;
+                    self.settings.save();
+                    self.apply_settings(ui.ctx());
+                    self.status = format!("Theme: {}", names[self.settings.theme as usize]);
+                }
+            });
+        });
+    }
+
+    /// 1x / 2x / 5x speed stops: bracketed when selected, joined by a line with a thumb.
+    pub(crate) fn speed_stops(&mut self, ui: &mut Ui) {
+        let n = SPEEDS.len();
+        let (rect, resp) = ui.allocate_exact_size(vec2(290.0, 28.0), Sense::click_and_drag());
+        let p = ui.painter();
+        let xs: Vec<f32> = (0..n).map(|k| rect.left() + 24.0 + k as f32 * (rect.width() - 48.0) / (n - 1) as f32).collect();
+        let y = rect.center().y;
+        let sel = SPEEDS.iter().position(|s| (*s - self.speed_mul).abs() < 1e-9).unwrap_or(1);
+        for k in 0..n - 1 {
+            let (a, b) = (xs[k] + 22.0, xs[k + 1] - 22.0);
+            let col = if k < sel { ink() } else { faint() };
+            p.line_segment([pos2(a, y), pos2(b, y)], Stroke::new(1.5, col));
+        }
+        if sel + 1 < n {
+            p.circle_filled(pos2(xs[sel] + 28.0, y), 5.0, ink());
+        }
+        for (k, x) in xs.iter().enumerate() {
+            let on = k == sel;
+            let label = if SPEEDS[k] < 1.0 { format!("{}x", SPEEDS[k]) } else { format!("{}x", SPEEDS[k] as u32) };
+            p.text(pos2(*x, y), Align2::CENTER_CENTER, &label, FontId::monospace(13.0), if on { ink() } else { dim() });
+            if on {
+                let r = Rect::from_center_size(pos2(*x, y), vec2(if SPEEDS[k] < 1.0 { 46.0 } else { 34.0 }, 22.0));
+                for (side, dir) in [(r.left(), 1.0), (r.right(), -1.0)] {
+                    p.line_segment([pos2(side, r.top()), pos2(side, r.bottom())], Stroke::new(1.2, ink()));
+                    p.line_segment([pos2(side, r.top()), pos2(side + 4.0 * dir, r.top())], Stroke::new(1.2, ink()));
+                    p.line_segment([pos2(side, r.bottom()), pos2(side + 4.0 * dir, r.bottom())], Stroke::new(1.2, ink()));
+                }
+            }
+        }
+        if let Some(pos) = resp.interact_pointer_pos() {
+            let k = xs.iter().enumerate().min_by(|a, b| (a.1 - pos.x).abs().total_cmp(&(b.1 - pos.x).abs())).map(|(k, _)| k).unwrap_or(0);
+            self.speed_mul = SPEEDS[k];
+        }
+        resp.on_hover_text(format!("Simulated time runs at {}× the project speed ({}× real time)", self.speed_mul, self.project.sim.speed * self.speed_mul));
+    }
+
+    /// Scope channel colour: the phase of the net it measures, else a grey shade.
+    pub(crate) fn trace_color(&self, net: Option<usize>, k: usize) -> Color32 {
+        let ph = net.and_then(|n| self.phases.get(n)).copied().unwrap_or(Phase::None);
+        match crate::theme::phase_color(ph, self.scheme).filter(|_| self.canvas.layers.phases) {
+            Some(c) if !is_light() && (c.r() as u32 + c.g() as u32 + c.b() as u32) < 150 => Color32::from_rgb(150, 150, 150),
+            Some(c) => c,
+            None => [ink(), Color32::from_rgb(170, 170, 170), Color32::from_rgb(110, 110, 110)][k % 3],
+        }
+    }
+
+    /// Phase colour legend (swatch + name), for the right panel.
+    pub(crate) fn legend(&self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            const TEXT: f32 = 10.5;
+            for ph in Phase::LEGEND {
+                let Some(col) = crate::theme::phase_color(ph, self.scheme) else { continue };
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 5.0;
+                    // Square swatch a little taller than the label's cap height, centred on its line.
+                    let side = (TEXT * 1.15).round();
+                    let (r, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
+                    let lum = col.r() as u32 + col.g() as u32 + col.b() as u32;
+                    if (!is_light() && lum < 150) || (is_light() && lum > 600) {
+                        ui.painter().rect_stroke(r, 1.5, Stroke::new(1.0, dim()), egui::StrokeKind::Outside);
+                    }
+                    ui.painter().rect_filled(r, 1.5, col);
+                    if ph == Phase::PE {
+                        let band = Rect::from_min_size(r.min + vec2(0.0, side * 0.38), vec2(side, side * 0.24));
+                        ui.painter().rect_filled(band, 0.0, crate::theme::pe_stripe(self.scheme));
+                    }
+                    ui.label(RichText::new(ph.name()).monospace().size(TEXT).color(dim()));
+                });
+            }
+        });
+    }
+
+    pub(crate) fn place(&mut self, kind: Kind) {
+        if self.mode == Mode::Schematic {
+            self.canvas.tool = Tool::Place(kind);
+            self.canvas.sel = Sel::None;
+            self.last_kind = Some(kind);
+            let key = serde_json::to_string(&kind).unwrap_or_default();
+            self.settings.recent_parts.retain(|r| r != &key);
+            self.settings.recent_parts.insert(0, key);
+            self.settings.recent_parts.truncate(8);
+            self.settings.save();
+            self.status = format!("Placing {}: click the sheet (R rotates, Esc stops)", kind.info().name);
+        }
+    }
+
+    pub(crate) fn auto_wire(&mut self) {
+        if self.mode != Mode::Schematic {
+            return;
+        }
+        let n = Canvas::auto_wire(&mut self.project, &self.nl);
+        self.status = format!("Auto-wire: {n} connection(s) added");
+    }
+
+    // ---------- left tool rail
+    pub(crate) fn tool_rail(&mut self, ui: &mut Ui) {
+        ui.add_space(18.0);
+        let tools: [(Option<Tool>, &str); 8] = [
+            (Some(Tool::Select), "Select (Esc)"),
+            (Some(Tool::Wire), "Wire (W)"),
+            (None, "Place component"),
+            (Some(Tool::Bus), "Bus / lines (B)"),
+            (Some(Tool::Probe), "Measure probe: click a wire to add it to the scope"),
+            (Some(Tool::Text), "Text note (T)"),
+            (Some(Tool::Ruler), "Ruler: drag to measure"),
+            (None, "Settings"),
+        ];
+        for (k, (tool, tip)) in tools.iter().enumerate() {
+            let active = match (k, tool) {
+                (2, _) => matches!(self.canvas.tool, Tool::Place(_)),
+                (7, _) => self.hub.open == Some(HubKind::Settings),
+                (_, Some(tl)) => self.canvas.tool == *tl,
+                _ => false,
+            };
+            let (outer, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 62.0), Sense::click());
+            let r = Rect::from_center_size(outer.center(), vec2(44.0, 44.0));
+            let p = ui.painter();
+            if active {
+                p.rect_filled(r, 5.0, ink());
+            } else {
+                p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { Color32::from_rgb(190, 190, 190) }), egui::StrokeKind::Inside);
+            }
+            // corner brackets
+            let b = r.expand(6.0);
+            for (c, dx, dy) in [(b.left_top(), 5.0, 5.0), (b.right_top(), -5.0, 5.0), (b.left_bottom(), 5.0, -5.0), (b.right_bottom(), -5.0, -5.0)] {
+                p.line_segment([c, c + vec2(dx, 0.0)], Stroke::new(1.0, dim()));
+                p.line_segment([c, c + vec2(0.0, dy)], Stroke::new(1.0, dim()));
+            }
+            tool_icon(p, k, r.center(), if active { bg() } else { ink() });
+            if resp.on_hover_text(*tip).clicked() {
+                match (k, tool) {
+                    (2, _) => {
+                        self.set_section(ui.ctx(), 1, Some(true));
+                        self.show_panel = true;
+                        if let Some(kind) = self.last_kind {
+                            self.place(kind);
+                        }
+                    }
+                    (7, _) => self.toggle_hub(HubKind::Settings),
+                    (_, Some(tl)) => {
+                        self.canvas.cancel();
+                        self.canvas.tool = *tl;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    // ---------- right panel
+    pub(crate) fn right_panel(&mut self, ui: &mut Ui) {
+        ui.add_space(10.0);
+        let full = ui.available_width();
+        // Bottom block (sliders, legend, buttons, footer) is pinned; the sections share what's left.
+        let content_h = (ui.available_height() - 318.0).max(140.0);
+        ui.allocate_ui(vec2(full, content_h), |ui| {
+            ui.set_min_height(content_h);
+            egui::ScrollArea::vertical().id_salt("sections").auto_shrink([false, false]).show(ui, |ui| {
+                if self.project.components.is_empty() {
+                    self.empty_state(ui);
+                }
+                for (k, title) in ["SCHEMATIC", "COMPONENTS", "LAYERS"].into_iter().enumerate() {
+                    self.section(ui, k, title);
+                }
+            });
+        });
+        self.sliders(ui);
+        ui.add_space(6.0);
+        self.legend(ui);
+        ui.add_space(8.0);
+        ui.separator();
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.spacing_mut().button_padding = vec2(7.0, 4.0);
+            if button(ui, "AUTO-WIRE", false, true).clicked() {
+                self.auto_wire();
+            }
+            if button(ui, "DRC CHECK", false, true).clicked() {
+                self.drc();
+            }
+            if button(ui, "SIMULATE", self.running, true).clicked() {
+                self.play();
+            }
+            if button(ui, "EXPORT BOM", false, true).clicked() {
+                self.export("csv");
+            }
+        });
+        ui.add_space(8.0);
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.label(t("VOLTCAD // ELECTRICAL INDUSTRIES STANDARD CAD").size(10.5).color(dim()));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.label(t("© 2026").size(10.5).color(dim())));
+        });
+    }
+
+    /// Shown in the inspector while the drawing is empty: what to do first.
+    pub(crate) fn empty_state(&mut self, ui: &mut Ui) {
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if self.settings.show_mascot {
+                let (r, _) = ui.allocate_exact_size(crate::mascot::size(2.5), Sense::hover());
+                crate::mascot::draw(ui.painter(), r.min, 2.5, crate::mascot::Mood::Idle, ui.input(|i| i.time), !self.settings.reduce_motion);
+                ui.add_space(8.0);
+            }
+            ui.vertical(|ui| {
+                ui.label(RichText::new("Empty drawing").strong().color(ink()));
+                ui.label(RichText::new("Pick a part from COMPONENTS and click on the sheet, or open a lesson to load an example.").size(12.0).color(dim()));
+                if ui.link("Open Learning").clicked() {
+                    self.open_hub(HubKind::Learning);
+                }
+            });
+        });
+        ui.add_space(10.0);
+    }
+
+    pub(crate) fn search_row(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
+        let mut go = false;
+        ui.horizontal(|ui| {
+            let w = ui.available_width() - 104.0;
+            let empty = text.is_empty();
+            let edit = egui::TextEdit::singleline(text)
+                .text_color(bg())
+                .background_color(ink())
+                .font(FontId::monospace(13.0))
+                .margin(vec2(14.0, 8.0))
+                .desired_width(w);
+            ui.scope(|ui| {
+                ui.visuals_mut().widgets.inactive.corner_radius = CornerRadius::same(255);
+                ui.visuals_mut().widgets.hovered.corner_radius = CornerRadius::same(255);
+                ui.visuals_mut().widgets.active.corner_radius = CornerRadius::same(255);
+                ui.visuals_mut().selection.stroke = Stroke::new(1.0, bg());
+                let r = ui.add(edit).rect;
+                if empty {
+                    // Placeholder drawn by hand so it stays readable on the white pill.
+                    ui.painter().text(pos2(r.left() + 16.0, r.center().y), Align2::LEFT_CENTER, hint, FontId::monospace(13.0), if is_light() { Color32::from_rgb(175, 172, 165) } else { Color32::from_rgb(96, 96, 96) });
+                }
+            });
+            go = ui.add(egui::Button::new(t("SEARCH")).stroke(Stroke::new(1.2, ink())).corner_radius(CornerRadius::same(255)).min_size(vec2(92.0, 34.0))).clicked();
+        });
+        go
+    }
+
+    /// Sheet tabs: pick the sheet shown on the canvas, add one, rename the current one.
+    pub(crate) fn sheet_tabs(&mut self, ui: &mut Ui) {
+        if self.project.sheets.is_empty() {
+            self.project.sheets.push(crate::project::Sheet { name: "Sheet 1".into() });
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.label(t("SHEETS").size(11.0).color(dim()));
+            for k in 0..self.project.sheets.len() {
+                let on = self.canvas.sheet as usize == k;
+                if ui.selectable_label(on, t(format!("{}", k + 1)).size(11.5)).on_hover_text(&self.project.sheets[k].name).clicked() && !on {
+                    self.canvas.sheet = k as u16;
+                    self.canvas.sel = Sel::None;
+                    self.canvas.fit_request = true;
+                }
+            }
+            if ui.selectable_label(false, t("+").size(11.5)).on_hover_text("Add a sheet (parts on different sheets connect through equal net names)").clicked() && self.project.sheets.len() < 99 {
+                let n = self.project.sheets.len() + 1;
+                self.project.sheets.push(crate::project::Sheet { name: format!("Sheet {n}") });
+                self.canvas.sheet = (n - 1) as u16;
+                self.canvas.sel = Sel::None;
+                self.status = format!("Sheet {n} added");
+            }
+        });
+        let k = (self.canvas.sheet as usize).min(self.project.sheets.len() - 1);
+        ui.add(egui::TextEdit::singleline(&mut self.project.sheets[k].name).char_limit(60).desired_width(f32::INFINITY).hint_text("Sheet name"));
+        ui.add_space(8.0);
+    }
+
+    pub(crate) fn schematic_tab(&mut self, ui: &mut Ui) {
+        self.sheet_tabs(ui);
+        Self::search_row(ui, &mut self.search, "SEARCH COMPONENTS...");
+        ui.add_space(10.0);
+        // One row per device tag; a coil (or relay) stands for its contacts, a strip for its terminals.
+        let q = self.search.to_uppercase();
+        let mut rows: Vec<(String, usize, String)> = Vec::new();
+        for (ci, c) in self.project.components.iter().enumerate() {
+            if c.kind == Kind::Ground {
+                continue;
+            }
+            if let Some(r) = rows.iter_mut().find(|r| r.0 == c.designator) {
+                if matches!(c.kind, Kind::ContactorCoil | Kind::Overload | Kind::TimerCoil) {
+                    r.1 = ci;
+                }
+                continue;
+            }
+            rows.push((c.designator.clone(), ci, String::new()));
+        }
+        for r in &mut rows {
+            let c = &self.project.components[r.1];
+            let n = self.project.components.iter().filter(|k| k.kind == Kind::Terminal && k.designator == c.designator).count();
+            let name = if short_name(c.kind).is_empty() { c.kind.info().name.to_uppercase() } else { short_name(c.kind).to_string() };
+            let value = c.value.to_uppercase();
+            r.2 = if c.kind == Kind::Terminal {
+                format!("{name} ({n}P)")
+            } else if value.is_empty() || name.contains(&value) {
+                name
+            } else {
+                format!("{name} ({value})")
+            };
+        }
+        let list_h = 260.0;
+        egui::ScrollArea::vertical().id_salt("devlist").max_height(list_h).auto_shrink([false, true]).show(ui, |ui| {
+            for (tag, ci, desc) in rows.iter().filter(|r| q.is_empty() || r.0.to_uppercase().contains(&q) || r.2.contains(&q)) {
+                let members: Vec<usize> = self.project.components.iter().enumerate().filter(|(_, k)| &k.designator == tag && k.kind != Kind::Ground).map(|(i, _)| i).collect();
+                let on = members.iter().all(|m| self.canvas.highlight.contains(m));
+                ui.horizontal(|ui| {
+                    if check(ui, on).clicked() {
+                        for m in &members {
+                            if on {
+                                self.canvas.highlight.remove(m);
+                            } else {
+                                self.canvas.highlight.insert(*m);
+                            }
+                        }
+                    }
+                    ui.add_space(4.0);
+                    let selected = self.canvas.sel == Sel::Comp(*ci);
+                    let text = format!("{:<5} {}", tag.to_uppercase(), desc);
+                    let resp = ui.add(egui::Label::new(RichText::new(text).monospace().size(13.5).color(ink()).extra_letter_spacing(0.5)).sense(Sense::click()).truncate());
+                    if selected {
+                        let r = resp.rect;
+                        ui.painter().line_segment([pos2(r.left(), r.bottom() + 1.0), pos2(r.right(), r.bottom() + 1.0)], Stroke::new(1.0, ink()));
+                    }
+                    if resp.clicked() {
+                        self.canvas.sel = Sel::Comp(*ci);
+                        self.canvas.highlight.extend(members.iter().copied());
+                    }
+                });
+                ui.add_space(4.0);
+            }
+        });
+        if !matches!(self.canvas.sel, Sel::None) {
+            ui.add_space(6.0);
+            ui.separator();
+            egui::ScrollArea::vertical().id_salt("props").show(ui, |ui| self.properties(ui));
+        }
+    }
+
+    pub(crate) fn toggle_hub(&mut self, k: HubKind) {
+        if self.hub.open == Some(k) {
+            self.close_hub();
+        } else {
+            self.open_hub(k);
+        }
+    }
+
+    /// Inspector for a multi-selection: the count and the fields the items have in common.
+    pub(crate) fn group_properties(&mut self, ui: &mut Ui) {
+        let set = self.canvas.set.clone();
+        ui.label(t(format!("{} items selected", set.len())).size(12.0));
+        ui.label(RichText::new(format!("{} parts · {} wires · {} notes", set.comps.len(), set.wires.len(), set.notes.len())).size(11.5).color(dim()));
+        ui.add_space(6.0);
+        let wires: Vec<usize> = set.wires.iter().copied().filter(|&i| i < self.project.wires.len()).collect();
+        if !wires.is_empty() {
+            let g = self.project.wires[wires[0]].gauge;
+            ui.horizontal(|ui| {
+                ui.label(t("WIRE GAUGE").size(11.0).color(dim()));
+                for v in [1.5, 2.5, 4.0, 6.0] {
+                    if ui.selectable_label((g - v).abs() < 1e-3, format!("{v} mm²")).clicked() {
+                        wires.iter().for_each(|&i| self.project.wires[i].gauge = v);
+                    }
+                }
+            });
+        }
+        let comps: Vec<usize> = set.comps.iter().copied().filter(|&i| i < self.project.components.len()).collect();
+        if let Some(&first) = comps.first() {
+            let kind = self.project.components[first].kind;
+            if comps.iter().all(|&i| self.project.components[i].kind == kind) {
+                let mut v = self.project.components[first].value.clone();
+                ui.horizontal(|ui| {
+                    ui.label(t(format!("{} RATING", short_name(kind))).size(11.0).color(dim()));
+                    if ui.add(egui::TextEdit::singleline(&mut v).desired_width(140.0)).changed() {
+                        comps.iter().for_each(|&i| self.project.components[i].value = v.clone());
+                    }
+                });
+            }
+        }
+        ui.label(RichText::new("Drag to move · arrows nudge · R rotate · X/Y mirror · ⌘C/⌘X/⌘V/⌘D · Delete").size(11.0).color(dim()));
+    }
+
+    pub(crate) fn properties(&mut self, ui: &mut Ui) {
+        if let (Some(run), Sel::Comp(ci)) = (self.fault_run.clone(), self.canvas.sel)
+            && let Some(des) = self.project.components.get(ci).map(|c| c.designator.clone()) {
+                ui.horizontal(|ui| {
+                    ui.label(t(format!("FAULT CASE {}", run.case)).size(11.5));
+                    if button(ui, &format!("THIS IS THE FAULT: {des}"), false, true).on_hover_text("Name this part as the faulty one").clicked() {
+                        let now = ui.input(|i| i.time);
+                        self.judge_fault(&des, now);
+                    }
+                });
+                ui.add_space(6.0);
+            }
+        if self.canvas.set.len() > 1 {
+            self.group_properties(ui);
+            return;
+        }
+        let edit = self.mode == Mode::Schematic;
+        match self.canvas.sel {
+            Sel::Comp(ci) if ci < self.project.components.len() => {
+                let kind = self.project.components[ci].kind;
+                ui.label(t(format!("PROPERTIES // {}", kind.info().name)).size(11.5).color(dim()));
+                egui::Grid::new("props").num_columns(2).spacing([10.0, 5.0]).show(ui, |ui| {
+                    let c = &mut self.project.components[ci];
+                    ui.label(t("TAG").color(dim()));
+                    ui.add_enabled(edit, egui::TextEdit::singleline(&mut c.designator).desired_width(150.0));
+                    ui.end_row();
+                    ui.label(t("RATING").color(dim()));
+                    ui.add_enabled(edit, egui::TextEdit::singleline(&mut c.value).desired_width(150.0));
+                    ui.end_row();
+                    ui.label(t("ROTATE").color(dim()));
+                    ui.horizontal(|ui| {
+                        for r in 0..4u8 {
+                            if ui.add_enabled(edit, egui::Button::selectable(c.rot == r, t(format!("{}°", r as u32 * 90)))).clicked() {
+                                c.rot = r;
+                            }
+                        }
+                    });
+                    ui.end_row();
+                    ui.label(t("MIRROR").color(dim()));
+                    ui.horizontal(|ui| {
+                        ui.add_enabled(edit, egui::Checkbox::new(&mut c.mirror_x, t("X")));
+                        ui.add_enabled(edit, egui::Checkbox::new(&mut c.mirror_y, t("Y")));
+                    });
+                    ui.end_row();
+                    for i in 0..c.pin_count() {
+                        if c.pins.len() <= i {
+                            c.pins.resize(i + 1, String::new());
+                        }
+                        ui.label(t(format!("PIN {}", kind.info().pins[i].0)).color(dim()));
+                        ui.horizontal(|ui| {
+                            ui.add_enabled(edit, egui::TextEdit::singleline(&mut c.pins[i]).desired_width(44.0));
+                            ui.label(t(format!("NET {}", self.nl.pin_net_name(ci, i))).color(dim()));
+                        });
+                        ui.end_row();
+                    }
+                });
+                if let Some(rt) = &self.rt {
+                    let s = &rt.state[ci];
+                    let c = &self.project.components[ci];
+                    let mut line = format!("LIVE // I = {}", fmt_si(rt.comp_current(ci), "A"));
+                    if c.pin_count() >= 2 {
+                        line += &format!("   V = {}", fmt_si(rt.pin_v(ci, 0) - rt.pin_v(ci, 1), "V"));
+                    }
+                    if kind == Kind::Motor3Ph {
+                        line += &format!("   SPEED {:.0} %", s.speed * 100.0);
+                    }
+                    ui.label(t(line));
+                }
+                if edit && button(ui, "DELETE", false, true).clicked() {
+                    self.canvas.delete_selection(&mut self.project);
+                }
+            }
+            Sel::Wire(wi) if wi < self.project.wires.len() => {
+                ui.label(t("PROPERTIES // WIRE").size(11.5).color(dim()));
+                let net = self.nl.wire_net(wi);
+                let mut name = net.map(|n| self.nl.nets[n].name.clone()).unwrap_or_default();
+                ui.horizontal(|ui| {
+                    ui.label(t("NET").color(dim()));
+                    if ui.add_enabled(edit, egui::TextEdit::singleline(&mut name).desired_width(150.0)).changed() {
+                        match net {
+                            Some(n) => self.nl.nets[n].wires.iter().for_each(|&w| self.project.wires[w].net = name.clone()),
+                            None => self.project.wires[wi].net = name.clone(),
+                        }
+                    }
+                });
+                let w = &mut self.project.wires[wi];
+                ui.add_enabled(edit, egui::Checkbox::new(&mut w.bus, t("Draw as bus")));
+                ui.label(t(format!("GAUGE {} MM²", w.gauge)).color(dim()));
+                if let Some(n) = net {
+                    let nm = self.nl.nets[n].name.clone();
+                    if !self.probes.contains(&nm) && button(ui, "PROBE ON SCOPE", false, true).clicked() {
+                        self.probes.push(nm);
+                        self.status = "Probe added: it shows on the scope when the simulation starts".into();
+                    }
+                }
+                if edit && button(ui, "DELETE", false, true).clicked() {
+                    self.canvas.delete_selection(&mut self.project);
+                }
+            }
+            Sel::Note(ni) if ni < self.project.notes.len() => {
+                ui.label(t("PROPERTIES // TEXT NOTE").size(11.5).color(dim()));
+                ui.add_enabled(edit, egui::TextEdit::singleline(&mut self.project.notes[ni].text).desired_width(260.0));
+                if edit && button(ui, "DELETE", false, true).clicked() {
+                    self.canvas.delete_selection(&mut self.project);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn sliders(&mut self, ui: &mut Ui) {
+        ui.separator();
+        ui.add_space(8.0);
+        let w = ui.available_width() - 48.0;
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(w);
+                let sel_wire = match self.canvas.sel {
+                    Sel::Wire(i) if i < self.project.wires.len() => Some(i),
+                    _ => None,
+                };
+                let gauge = sel_wire.map_or(self.canvas.wire_gauge, |i| self.project.wires[i].gauge);
+                ui.label(RichText::new(format!("WIRE GAUGE: {gauge} mm²")).monospace().extra_letter_spacing(0.8));
+                let mut gi = GAUGES.iter().position(|g| (*g - gauge).abs() < 1e-3).unwrap_or(4);
+                if pill_slider(ui, &mut gi, GAUGES.len(), w) {
+                    match sel_wire {
+                        Some(i) => self.project.wires[i].gauge = GAUGES[gi],
+                        None => self.canvas.wire_gauge = GAUGES[gi],
+                    }
+                }
+                ui.add_space(10.0);
+                let mm = self.canvas.grid / UNITS_PER_MM;
+                ui.label(RichText::new(format!("SNAP grid(): {mm:.1} mm")).monospace().extra_letter_spacing(0.8));
+                let mut si = SNAPS_MM.iter().position(|s| (*s - mm).abs() < 1e-3).unwrap_or(2);
+                if pill_slider(ui, &mut si, SNAPS_MM.len(), w) {
+                    self.canvas.grid = SNAPS_MM[si] * UNITS_PER_MM;
+                    self.settings.grid_mm = SNAPS_MM[si];
+                    self.settings.save();
+                }
+            });
+            // Vertical zoom slider.
+            let (rect, resp) = ui.allocate_exact_size(vec2(30.0, 120.0), Sense::click_and_drag());
+            let p = ui.painter();
+            p.rect_stroke(rect, 15.0, Stroke::new(1.2, ink()), egui::StrokeKind::Inside);
+            let (lo, hi) = (0.2f32.ln(), 4.0f32.ln());
+            let frac = ((self.canvas.zoom.ln() - lo) / (hi - lo)).clamp(0.0, 1.0);
+            let y = rect.bottom() - 15.0 - frac * (rect.height() - 30.0);
+            p.circle_filled(pos2(rect.center().x, y), 10.0, ink());
+            if let Some(pos) = resp.interact_pointer_pos() {
+                let f = ((rect.bottom() - 15.0 - pos.y) / (rect.height() - 30.0)).clamp(0.0, 1.0);
+                self.canvas.zoom = (lo + f * (hi - lo)).exp();
+            }
+            resp.on_hover_text(format!("Zoom {:.0} %", self.canvas.zoom * 100.0));
+        });
+    }
+
+    /// Collapsible right-panel section: chevron or double-click on the title toggles; state persists.
+    pub(crate) fn section(&mut self, ui: &mut Ui, k: usize, title: &str) {
+        let id = egui::Id::unique(("vc_section", k));
+        let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, self.settings.panels[k]);
+        let openness = state.openness(ui.ctx());
+        let toggle = ui
+            .horizontal(|ui| {
+                let (r, chev) = ui.allocate_exact_size(vec2(18.0, 20.0), Sense::click());
+                let (c, a) = (r.center(), openness * std::f32::consts::FRAC_PI_2);
+                let rot = |x: f32, y: f32| c + vec2(x * a.cos() - y * a.sin(), x * a.sin() + y * a.cos());
+                ui.painter().add(egui::Shape::line(vec![rot(-3.0, -5.0), rot(3.0, 0.0), rot(-3.0, 5.0)], Stroke::new(1.6, ink())));
+                let lab = ui.add(egui::Label::new(t(title).size(14.0).color(if state.is_open() { ink() } else { dim() })).sense(Sense::click()));
+                chev.on_hover_text(format!("Collapse / expand (⌘{})", k + 1)).clicked() || lab.double_clicked()
+            })
+            .inner;
+        if toggle {
+            state.toggle(ui);
+            self.settings.panels[k] = state.is_open();
+            self.settings.save();
+        }
+        let y = ui.cursor().top() + 2.0;
+        ui.painter().line_segment([pos2(ui.cursor().left(), y), pos2(ui.cursor().left() + ui.available_width(), y)], Stroke::new(1.0, faint()));
+        ui.add_space(8.0);
+        state.show_body_unindented(ui, |ui| match k {
+            0 => self.schematic_tab(ui),
+            1 => self.components_tab(ui),
+            _ => self.layers_tab(ui),
+        });
+        ui.add_space(8.0);
+    }
+
+    /// Open, close or toggle (None) a right-panel section from a shortcut or the tool rail.
+    pub(crate) fn set_section(&mut self, ctx: &egui::Context, k: usize, open: Option<bool>) {
+        let id = egui::Id::unique(("vc_section", k));
+        let mut s = egui::collapsing_header::CollapsingState::load_with_default_open(ctx, id, self.settings.panels[k]);
+        s.set_open(open.unwrap_or(!s.is_open()));
+        s.store(ctx);
+        self.settings.panels[k] = s.is_open();
+        self.settings.save();
+    }
+
+    pub(crate) fn components_tab(&mut self, ui: &mut Ui) {
+        Self::search_row(ui, &mut self.lib_search, "SEARCH PARTS...");
+        ui.horizontal(|ui| {
+            ui.label(t("VIEW BY").size(11.0).color(dim()));
+            for (v, s) in [(0u8, "DEFAULT"), (1, "CLASSIFICATION"), (2, "TYPE")] {
+                if ui.selectable_label(self.lib_view == v, t(s).size(11.0)).clicked() {
+                    self.lib_view = v;
+                }
+            }
+        });
+        let packs = crate::library::packs();
+        if packs.len() > 1 {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(t("PACK").size(11.0).color(dim()));
+                if ui.selectable_label(self.lib_pack.is_empty(), t("ALL").size(11.0)).clicked() {
+                    self.lib_pack.clear();
+                }
+                for p in &packs {
+                    if ui.selectable_label(self.lib_pack == p.id, t(&p.id).size(11.0)).on_hover_text(format!("{} {}", p.name, p.version)).clicked() {
+                        self.lib_pack = p.id.clone();
+                    }
+                }
+            });
+        }
+        ui.add_space(4.0);
+        let q = self.lib_search.to_lowercase();
+        let edit = self.mode == Mode::Schematic;
+        let key = |k: Kind| serde_json::to_string(&k).unwrap_or_default();
+        let pack_of = |k: Kind| k.lib().map_or(crate::library::BUILTIN, |d| d.pack);
+        let kinds: Vec<Kind> = all_kinds()
+            .into_iter()
+            .filter(|k| !k.lib().is_some_and(|d| d.missing))
+            .filter(|k| self.lib_pack.is_empty() || pack_of(*k) == self.lib_pack)
+            .filter(|k| q.is_empty() || k.info().name.to_lowercase().contains(&q) || classification(*k).to_lowercase().contains(&q) || device_type(*k).to_lowercase().contains(&q))
+            .collect();
+        let mut groups: Vec<(String, Vec<Kind>)> = Vec::new();
+        let favs: Vec<Kind> = kinds.iter().copied().filter(|k| self.settings.favorites.contains(&key(*k))).collect();
+        if !favs.is_empty() {
+            groups.push(("★ FAVORITES".into(), favs));
+        }
+        let recent: Vec<Kind> = self.settings.recent_parts.iter().filter_map(|s| serde_json::from_str::<Kind>(s).ok()).filter(|k| kinds.contains(k)).collect();
+        if !recent.is_empty() {
+            groups.push(("RECENTLY USED".into(), recent));
+        }
+        let by = |f: fn(Kind) -> &'static str, groups: &mut Vec<(String, Vec<Kind>)>| {
+            let mut names: Vec<&str> = kinds.iter().map(|k| f(*k)).collect();
+            names.sort();
+            names.dedup();
+            for n in names {
+                groups.push((n.to_string(), kinds.iter().copied().filter(|k| f(*k) == n).collect()));
+            }
+        };
+        match self.lib_view {
+            0 => {
+                for (cat, title) in Category::ALL {
+                    let v: Vec<Kind> = kinds.iter().copied().filter(|k| k.info().category == cat).collect();
+                    if !v.is_empty() {
+                        groups.push((title.to_string(), v));
+                    }
+                }
+            }
+            1 => by(classification, &mut groups),
+            _ => by(device_type, &mut groups),
+        }
+        egui::ScrollArea::vertical().id_salt("library").max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
+            for (gi, (title, ks)) in groups.iter().enumerate() {
+                let open = gi == 0 || !q.is_empty() || title.starts_with("INDUSTRIAL");
+                egui::CollapsingHeader::new(t(title).size(12.0).color(dim())).id_salt((self.lib_view, title.as_str())).default_open(open).show(ui, |ui| {
+                    for &kind in ks {
+                        let on = self.canvas.tool == Tool::Place(kind);
+                        let fav = self.settings.favorites.contains(&key(kind));
+                        let (star, resp) = ui
+                            .horizontal(|ui| {
+                                let star = ui.add(egui::Button::new(RichText::new(if fav { "★" } else { "☆" }).size(12.0)).frame(false)).on_hover_text("Favorite");
+                                let (rect, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
+                                let c = Component::new(kind, crate::geom::Pos2::ZERO, String::new());
+                                let s = 28.0 / 120.0;
+                                let center = rect.center();
+                                paint_prims(ui.painter(), &symbol(&c, normal_closed(&c), -1.57), &|v| center + v * s, Stroke::new(1.0, ink()), s);
+                                (star, ui.add(egui::Button::selectable(on, t(match kind.lib().map(|d| d.pack).filter(|p| *p != crate::library::BUILTIN) {
+                                    Some(p) => format!("{}  [{}]", kind.info().name, p),
+                                    None => kind.info().name.to_string(),
+                                }).size(12.0)).frame(false)).on_hover_text(format!("{} // {} // pack {}", classification(kind), device_type(kind), pack_of(kind))))
+                            })
+                            .inner;
+                        if star.clicked() {
+                            if fav {
+                                self.settings.favorites.retain(|f| f != &key(kind));
+                            } else {
+                                self.settings.favorites.push(key(kind));
+                            }
+                            self.settings.save();
+                        }
+                        if resp.clicked() && edit {
+                            self.place(kind);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    pub(crate) fn layers_tab(&mut self, ui: &mut Ui) {
+        let l = &mut self.canvas.layers;
+        ui.label(t("VISIBLE LAYERS").size(11.5).color(dim()));
+        ui.add_space(4.0);
+        for (on, name) in [(&mut l.grid, "Grid"), (&mut l.wires, "Wires & buses"), (&mut l.junctions, "Junction dots"), (&mut l.parts, "Components"), (&mut l.labels, "Tags & ratings"), (&mut l.pins, "Terminal numbers"), (&mut l.nets, "Net labels"), (&mut l.notes, "Text notes"), (&mut l.phases, "Phase colours")] {
+            ui.horizontal(|ui| {
+                if check(ui, *on).clicked() {
+                    *on = !*on;
+                }
+                ui.label(t(name));
+            });
+        }
+        ui.add_space(12.0);
+        ui.label(t("EDITING").size(11.5).color(dim()));
+        ui.add_space(4.0);
+        for (on, name) in [(&mut self.canvas.snap, "Snap to grid"), (&mut self.canvas.ortho, "Orthogonal wire routing")] {
+            ui.horizontal(|ui| {
+                if check(ui, *on).clicked() {
+                    *on = !*on;
+                }
+                ui.label(t(name));
+            });
+        }
+    }
+
+    // ---------- diagnostics panel
+    pub(crate) fn diagnostics(&mut self, ui: &mut Ui) {
+        let issues = self.erc_issues();
+        let errs = issues.iter().filter(|i| i.level != Level::Info).count();
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            for (tab, label) in [(Tab::Scope, "OSCILLOSCOPE".to_string()), (Tab::Netlist, "NETLIST".into()), (Tab::Drc, format!("DRC ({errs})")), (Tab::Trouble, "TROUBLESHOOT".into())] {
+                if button(ui, &label, self.tab == tab, true).clicked() {
+                    self.tab = tab;
+                }
+            }
+            ui.add_space(10.0);
+            ui.label(t(&self.status).color(dim()));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if button(ui, "✕", false, true).on_hover_text("Hide").clicked() {
+                    self.show_diag = false;
+                }
+            });
+        });
+        ui.add_space(6.0);
+        match self.tab {
+            Tab::Scope => {
+                let colors: Vec<Color32> = self.rt.as_ref().map(|rt| rt.traces.iter().enumerate().map(|(k, tr)| self.trace_color(tr.net, k)).collect()).unwrap_or_default();
+                self.scope.ui(ui, self.rt.as_ref(), &colors);
+            }
+            Tab::Netlist => {
+                let text = self.nl.report(&self.project, &self.phases);
+                egui::ScrollArea::both().show(ui, |ui| ui.label(RichText::new(text).monospace().size(12.0)));
+            }
+            Tab::Drc => {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    if let Some(e) = self.rt.as_ref().and_then(|r| r.error.clone()) {
+                        ui.label(t(format!("✖ {e}")));
+                    }
+                    for i in &issues {
+                        let icon = match i.level {
+                            Level::Error => "✖",
+                            Level::Warning => "▲",
+                            Level::Info => "✔",
+                        };
+                        let r = ui.add(egui::Label::new(t(format!("{icon} {}", i.msg)).color(if i.level == Level::Info { dim() } else { ink() })).sense(Sense::click()));
+                        if let (true, Some(c)) = (r.clicked(), i.comp) {
+                            self.canvas.sel = Sel::Comp(c);
+                        }
+                    }
+                });
+            }
+            Tab::Trouble => self.troubleshoot(ui),
+        }
+    }
+
+    pub(crate) fn troubleshoot(&mut self, ui: &mut Ui) {
+        if let Some(rx) = &self.ai_job
+            && let Ok(res) = rx.try_recv() {
+                self.ai_answer = res.unwrap_or_else(|e| format!("AI request failed: {e}"));
+                self.ai_job = None;
+            }
+        let findings = troubleshoot::diagnose(&self.project, &self.nl, self.rt.as_ref());
+        let half = ui.available_width() / 2.0 - 8.0;
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(half);
+                ui.label(t("DIAGNOSIS").size(11.5).color(dim()));
+                egui::ScrollArea::vertical().id_salt("diag").show(ui, |ui| {
+                    for f in &findings {
+                        let icon = match f.severity {
+                            Severity::Problem => "✖",
+                            Severity::Warning => "▲",
+                            Severity::Info => "●",
+                            Severity::Ok => "✔",
+                        };
+                        ui.label(t(format!("{icon} {}", f.title)));
+                        ui.label(RichText::new(format!("   {}", f.fix)).monospace().size(12.0).color(dim()));
+                        ui.add_space(4.0);
+                    }
+                });
+            });
+            ui.separator();
+            ui.vertical(|ui| {
+                ui.set_width(half);
+                ui.label(t("ASK THE AI ASSISTANT").size(11.5).color(dim()));
+                ui.add(egui::TextEdit::multiline(&mut self.ai_question).hint_text("e.g. Why does the motor stop when I release START?").desired_rows(2).desired_width(half));
+                ui.horizontal(|ui| {
+                    if self.ai_key.is_empty() {
+                        ui.add(egui::TextEdit::singleline(&mut self.ai_key).password(true).hint_text("Anthropic API key").desired_width(200.0));
+                    }
+                    let busy = self.ai_job.is_some();
+                    if ui.add_enabled(!busy && !self.ai_key.is_empty() && self.settings.ai_enabled, egui::Button::new(t(if busy { "ASKING…" } else { "ASK AI" })).corner_radius(CornerRadius::same(255)).stroke(Stroke::new(1.0, ink()))).clicked() {
+                        let q = if self.ai_question.trim().is_empty() { "What is wrong with this circuit and how do I fix it?".to_string() } else { self.ai_question.clone() };
+                        let ctx = troubleshoot::context(&self.project, &self.nl, self.rt.as_ref(), &findings);
+                        self.ai_job = Some(troubleshoot::ask_ai(self.ai_key.clone(), q, ctx));
+                        self.ai_answer.clear();
+                    }
+                    if busy {
+                        ui.spinner();
+                        ui.ctx().request_repaint();
+                    }
+                });
+                ui.label(RichText::new("Sends this circuit's netlist and live state to Anthropic's Claude only when you press ASK AI. The key is kept for this session only.").size(10.5).color(dim()));
+                egui::ScrollArea::vertical().id_salt("ai").show(ui, |ui| ui.label(RichText::new(&self.ai_answer).monospace().size(12.5)));
+            });
+        });
+    }
+
+    /// One settings page. Returns true when a preference changed.
+    /// The shortcuts overview (Help › VoltCAD Shortcuts).
+    pub(crate) fn help_window(&mut self, ctx: &egui::Context) {
+        let mut help = self.show_help;
+        egui::Window::new(t("SHORTCUTS")).open(&mut help).resizable(false).collapsible(false).show(ctx, |ui| {
+            for line in ["W wire · B bus · T text · Esc select", "R rotate · X / Y mirror · ⌫ delete · F fit", "⌘S save · ⌘O open · ⌘N new · Space play/pause", "Scroll or right-drag pans · pinch or ⌘-scroll zooms", "Simulation: hold push buttons; click breakers, E-stop,", "switches, a tripped 95-96 contact or a blown fuse"] {
+                ui.label(t(line).size(12.0));
+            }
+        });
+        self.show_help = help;
+    }
+
+    pub(crate) fn shortcuts(&mut self, ctx: &egui::Context) {
+        if ctx.egui_wants_keyboard_input() {
+            return;
+        }
+        // Rebindable single-key tool shortcuts (Settings → Shortcuts).
+        if !ctx.input(|i| i.modifiers.command) {
+            let edit = self.mode == Mode::Schematic;
+            let hit: Vec<&str> = ACTIONS.iter().map(|a| a.0).filter(|a| self.settings.key(a).is_some_and(|k| ctx.input(|i| i.key_pressed(k)))).collect();
+            for a in hit {
+                match a {
+                    "wire" if edit => self.canvas.tool = Tool::Wire,
+                    "bus" if edit => self.canvas.tool = Tool::Bus,
+                    "text" if edit => self.canvas.tool = Tool::Text,
+                    "rotate" if edit => self.canvas.rotate(&mut self.project),
+                    "mirror_x" if edit => self.canvas.mirror(&mut self.project, true),
+                    "mirror_y" if edit => self.canvas.mirror(&mut self.project, false),
+                    "fit" => self.canvas.fit_request = true,
+                    "play" => {
+                        if self.running {
+                            self.running = false;
+                        } else {
+                            self.play();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let (cmd, keys): (bool, Vec<Key>) = ctx.input(|i| (i.modifiers.command, [Key::Escape, Key::Delete, Key::Backspace, Key::S, Key::O, Key::N].into_iter().filter(|k| i.key_pressed(*k)).collect()));
+        let edit = self.mode == Mode::Schematic;
+        // Keyboard editing on the canvas: arrows nudge the selection (Shift = 5 steps), Tab cycles parts.
+        if edit && !cmd {
+            let (shift, arrows, tab) = ctx.input(|i| {
+                let a = [(Key::ArrowLeft, -1.0, 0.0), (Key::ArrowRight, 1.0, 0.0), (Key::ArrowUp, 0.0, -1.0), (Key::ArrowDown, 0.0, 1.0)].into_iter().filter(|(k, _, _)| i.key_pressed(*k)).map(|(_, x, y)| vec2(x, y)).fold(egui::Vec2::ZERO, |a, b| a + b);
+                (i.modifiers.shift, a, i.key_pressed(Key::Tab))
+            });
+            if arrows != egui::Vec2::ZERO {
+                self.canvas.sync_selection();
+                let step = self.canvas.grid.max(1.0) * if shift { 5.0 } else { 1.0 };
+                if self.canvas.nudge(&mut self.project, arrows * step) {
+                    self.canvas.keyboard_focus = true;
+                }
+            }
+            if tab {
+                self.canvas.cycle_focus(&self.project, shift);
+            }
+        }
+        for k in keys {
+            match (k, cmd) {
+                (Key::S, true) => self.save(),
+                (Key::O, true) => self.open(),
+                (Key::N, true) => self.load(Project { name: "Untitled".into(), ..Default::default() }, None),
+                (Key::Space, false) => {
+                    if self.running {
+                        self.running = false;
+                    } else {
+                        self.play();
+                    }
+                }
+                (Key::F, false) => self.canvas.fit_request = true,
+                (Key::R, false) if edit => self.canvas.rotate(&mut self.project),
+                (Key::X, false) if edit => self.canvas.mirror(&mut self.project, true),
+                (Key::Y, false) if edit => self.canvas.mirror(&mut self.project, false),
+                (Key::W, false) if edit => self.canvas.tool = Tool::Wire,
+                (Key::B, false) if edit => self.canvas.tool = Tool::Bus,
+                (Key::T, false) if edit => self.canvas.tool = Tool::Text,
+                (Key::Escape, _) if self.hub.open.is_some() => self.close_hub(),
+                (Key::Escape, _) => {
+                    if self.canvas.has_draft() {
+                        self.canvas.cancel();
+                    } else {
+                        self.canvas.tool = Tool::Select;
+                        self.canvas.set_selection(crate::canvas::SelSet::default());
+                        self.canvas.keyboard_focus = false;
+                    }
+                }
+                (Key::Delete | Key::Backspace, false) if edit => {
+                    self.canvas.delete_selection(&mut self.project);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+impl eframe::App for VoltApp {
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.ctx = Some(ctx.clone());
+        self.frame += 1;
+        if let Some(path) = self.screenshot.clone() {
+            ctx.request_repaint();
+            if self.frame == 120 {
+                ctx.request_screenshot(move |img| {
+                    let ok = save_png(&path, &img);
+                    std::process::exit(if ok { 0 } else { 1 });
+                });
+            }
+            if self.frame > 900 {
+                std::process::exit(2);
+            }
+        }
+        self.shortcuts(&ctx);
+        if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())) {
+            if path.extension().is_some_and(|e| e == "voltlib") {
+                self.install_pack(path, false);
+                self.open_hub(HubKind::Settings);
+                self.hub.tabs[1] = 3;
+            } else {
+                self.open_file(path);
+            }
+        }
+        let cmds = self.menubar.as_ref().map(|m| m.poll()).unwrap_or_default();
+        for cmd in cmds {
+            self.run_cmd(&ctx, cmd);
+        }
+        let dt = ctx.input(|i| i.stable_dt).min(0.1) as f64;
+        self.advance(dt);
+        if self.mode == Mode::Schematic {
+            // Rebuild the netlist only when the drawing changed (large drawings stay responsive).
+            let cur = self.project.to_json();
+            let h = {
+                use std::hash::{Hash, Hasher};
+                let mut hs = std::collections::hash_map::DefaultHasher::new();
+                cur.hash(&mut hs);
+                hs.finish()
+            };
+            if h != self.nl_hash {
+                self.nl = netlist::build(&self.project);
+                self.nl_hash = h;
+            }
+            // Undo snapshot once an edit settles (no button held).
+            if !ctx.input(|i| i.pointer.any_down()) && cur != self.last_json {
+                if !self.last_json.is_empty() {
+                    self.undo.push(std::mem::replace(&mut self.last_json, cur));
+                    self.redo.clear();
+                    if self.undo.len() > 200 {
+                        self.undo.remove(0);
+                    }
+                } else {
+                    self.last_json = cur;
+                }
+            }
+        }
+        if self.settings.autosave && self.path.is_some() && ctx.input(|i| i.time) - self.last_autosave > self.settings.autosave_min as f64 * 60.0 {
+            self.last_autosave = ctx.input(|i| i.time);
+            if let Some(p) = self.path.clone() {
+                self.write_project(p);
+            }
+        }
+        self.canvas.units_mm = self.settings.units_mm;
+        let now = ctx.input(|i| i.time);
+        if ctx.input(|i| !i.events.is_empty()) {
+            self.last_input = now;
+        }
+        if self.settings.theme == 2 && (ctx.system_theme() == Some(egui::Theme::Light)) != is_light() {
+            self.apply_settings(&ctx);
+        }
+        self.canvas.motion = !self.settings.reduce_motion;
+        self.canvas.mascot = self.settings.show_mascot.then(|| self.mood(now));
+        self.phases = phase::analyze(&self.project, &self.nl);
+        self.canvas.phases = self.phases.clone();
+        self.canvas.scheme = self.scheme;
+        if self.mode == Mode::Schematic {
+        } else {
+            ctx.request_repaint();
+        }
+        if let Some(net) = self.canvas.probe_request.take()
+            && !self.probes.contains(&net) {
+                self.probes.push(net.clone());
+                self.status = format!("Probe on net {net}: shown on the scope from the next PLAY");
+                if self.rt.is_some() {
+                    self.start_sim();
+                }
+            }
+        let line = Stroke::new(1.0, sep());
+        let hub = self.hub.open;
+        egui::Panel::top("chrome").frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| {
+            self.title_row(ui);
+            let r = ui.cursor();
+            ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], line);
+            if hub.is_none() {
+                ui.add_space(9.0);
+                self.toolbar(ui);
+                ui.add_space(9.0);
+            }
+        });
+        if let Some(k) = hub {
+            // A hub replaces the drawing area; the project and the simulation stay as they are.
+            self.hub_screen(ui, k);
+            self.help_window(&ctx);
+            return;
+        }
+        if self.show_diag {
+            egui::Panel::bottom("diagnostics").resizable(true).default_size(300.0).min_size(160.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(10)).show(ui, |ui| self.diagnostics(ui));
+        }
+        egui::Panel::left("rail").exact_size(86.0).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.tool_rail(ui));
+        if self.show_panel {
+            egui::Panel::right("inspector").exact_size(420.0).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 22, right: 22, top: 0, bottom: 10 })).show(ui, |ui| self.right_panel(ui));
+        }
+        egui::CentralPanel::no_frame().show(ui, |ui| {
+            let rt = self.rt.as_mut();
+            self.canvas.show(ui, &mut self.project, &self.nl, rt);
+        });
+        self.help_window(&ctx);
+        if self.mode == Mode::Schematic && self.canvas.tool != Tool::Select {
+            ctx.request_repaint();
+        }
+    }
+}
+
+/// PNG with the image's alpha kept (icons).
+pub fn save_png_rgba(path: &std::path::Path, img: &egui::ColorImage) -> bool {
+    let Ok(file) = std::fs::File::create(path) else { return false };
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), img.width() as u32, img.height() as u32);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    let data: Vec<u8> = img.pixels().iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+    enc.write_header().and_then(|mut w| w.write_image_data(&data)).is_ok()
+}
+
+pub(crate) fn save_png(path: &std::path::Path, img: &egui::ColorImage) -> bool {
+    let Ok(file) = std::fs::File::create(path) else { return false };
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), img.resolution()[0] as u32, img.resolution()[1] as u32);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    let data: Vec<u8> = img.pixels().iter().flat_map(|c| [c.r(), c.g(), c.b(), 255]).collect();
+    enc.write_header().and_then(|mut w| w.write_image_data(&data)).is_ok()
+}

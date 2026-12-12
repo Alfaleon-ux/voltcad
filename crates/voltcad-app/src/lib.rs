@@ -1,0 +1,45 @@
+//! VoltCAD's egui application, shared by the desktop binary and (later) the web build.
+
+pub mod app;
+pub mod canvas;
+pub mod feedback;
+pub mod hub;
+pub mod hubs;
+pub mod learning;
+pub mod mascot;
+pub mod packs;
+pub mod platform;
+pub use platform::menu as menubar;
+pub mod scope;
+pub mod settings;
+pub mod theme;
+pub mod troubleshoot;
+
+// The UI-free parts live in voltcad-core; re-exported so `crate::project` etc. read naturally here.
+pub use voltcad_core::{components, examples, export, geom, library, netlist, phase, project, sim, solver};
+
+/// Browser entry (eframe::WebRunner on the `voltcad_canvas` element). File open/save are stubs for now.
+#[cfg(target_arch = "wasm32")]
+pub mod web {
+    use wasm_bindgen::JsCast;
+
+    pub fn start() {
+        wasm_bindgen_futures::spawn_local(async {
+            let Some(canvas) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("voltcad_canvas")).and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok()) else {
+                return;
+            };
+            let _ = eframe::WebRunner::new()
+                .start(
+                    canvas,
+                    eframe::WebOptions::default(),
+                    Box::new(|cc| {
+                        crate::app::apply_style(&cc.egui_ctx);
+                        let mut a = crate::app::VoltApp::new(None);
+                        a.apply_settings(&cc.egui_ctx);
+                        Ok(Box::new(a))
+                    }),
+                )
+                .await;
+        });
+    }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "voltcad-core"
+description = "VoltCAD model, symbols, netlist, simulation and export. No UI; builds for native and wasm32."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# From/Into conversions between voltcad_core::geom and egui types (for the UI crate).
+egui = ["dep:egui"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ron.workspace = true
+petgraph.workspace = true
+nalgebra.workspace = true
+egui = { workspace = true, optional = true, default-features = false }

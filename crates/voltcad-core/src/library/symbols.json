@@ -1,0 +1,5152 @@
+{
+ "id": "voltcad.builtin",
+ "name": "VoltCAD built-in library",
+ "version": "1.0.0",
+ "min_app": "1.3.0",
+ "author": "VoltCAD",
+ "description": "IEC 60617 symbols, industrial sensors and devices shipped with VoltCAD.",
+ "symbols": [
+  {
+   "id": "spst_no",
+   "name": "SPST Switch NO",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "ON/OFF",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "toggle",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "spst_nc",
+   "name": "SPST Switch NC",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "ON/OFF",
+   "pins": [
+    [
+     "11",
+     0,
+     -40
+    ],
+    [
+     "12",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "nc",
+     0
+    ],
+    [
+     "toggle",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "spdt",
+   "name": "SPDT Changeover Switch",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "1-2",
+   "pins": [
+    [
+     "11",
+     0,
+     40
+    ],
+    [
+     "12",
+     0,
+     -40
+    ],
+    [
+     "14",
+     20,
+     -40
+    ]
+   ],
+   "draw": [
+    [
+     "co",
+     0
+    ],
+    [
+     "toggle",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ],
+     [
+      0,
+      2,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dpst",
+   "name": "DPST Switch",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "2-POLE",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ],
+    [
+     "3",
+     20,
+     -40
+    ],
+    [
+     "4",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "no",
+     20
+    ],
+    [
+     "link",
+     -6,
+     14
+    ],
+    [
+     "toggle",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ],
+     [
+      2,
+      3,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dpdt",
+   "name": "DPDT Changeover Switch",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "2-POLE",
+   "pins": [
+    [
+     "11",
+     0,
+     40
+    ],
+    [
+     "12",
+     0,
+     -40
+    ],
+    [
+     "14",
+     20,
+     -40
+    ],
+    [
+     "21",
+     40,
+     40
+    ],
+    [
+     "22",
+     40,
+     -40
+    ],
+    [
+     "24",
+     60,
+     -40
+    ]
+   ],
+   "draw": [
+    [
+     "co",
+     0
+    ],
+    [
+     "co",
+     40
+    ],
+    [
+     "link",
+     4,
+     44
+    ],
+    [
+     "toggle",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ],
+     [
+      0,
+      2,
+      "act"
+     ],
+     [
+      3,
+      4,
+      "rest"
+     ],
+     [
+      3,
+      5,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "tpst",
+   "name": "3PST Switch",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "3-POLE",
+   "pins": [
+    [
+     "1",
+     -20,
+     -40
+    ],
+    [
+     "2",
+     -20,
+     40
+    ],
+    [
+     "3",
+     0,
+     -40
+    ],
+    [
+     "4",
+     0,
+     40
+    ],
+    [
+     "5",
+     20,
+     -40
+    ],
+    [
+     "6",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     -20
+    ],
+    [
+     "no",
+     0
+    ],
+    [
+     "no",
+     20
+    ],
+    [
+     "link",
+     -26,
+     14
+    ],
+    [
+     "toggle",
+     -20
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ],
+     [
+      2,
+      3,
+      "act"
+     ],
+     [
+      4,
+      5,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rotary2",
+   "name": "Rotary Selector 2-Position",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "0-1",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0,
+     "pos1"
+    ],
+    [
+     "rotary",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "rotary2",
+    "poles": [
+     [
+      0,
+      1,
+      "pos1"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rotary3",
+   "name": "Rotary Selector 3-Position",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "1-0-2",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ],
+    [
+     "23",
+     20,
+     -40
+    ],
+    [
+     "24",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0,
+     "pos1"
+    ],
+    [
+     "no",
+     20,
+     "pos2"
+    ],
+    [
+     "link",
+     -6,
+     14
+    ],
+    [
+     "rotary",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "rotary3",
+    "poles": [
+     [
+      0,
+      1,
+      "pos1"
+     ],
+     [
+      2,
+      3,
+      "pos2"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "key_switch",
+   "name": "Key Switch",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "KEY",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "key",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "limit_nc",
+   "name": "Limit Switch NC",
+   "cat": "switching",
+   "prefix": "B",
+   "value": "LIMIT",
+   "pins": [
+    [
+     "21",
+     0,
+     -40
+    ],
+    [
+     "22",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "nc",
+     0
+    ],
+    [
+     "roller",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "pressure_sw",
+   "name": "Pressure Switch NO",
+   "cat": "switching",
+   "prefix": "B",
+   "value": "6 BAR",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "P"
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "level_sw",
+   "name": "Level Switch NO",
+   "cat": "switching",
+   "prefix": "B",
+   "value": "HIGH",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "L"
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "temp_sw",
+   "name": "Temperature Switch NC",
+   "cat": "switching",
+   "prefix": "B",
+   "value": "80°C",
+   "pins": [
+    [
+     "21",
+     0,
+     -40
+    ],
+    [
+     "22",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "nc",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "θ"
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "push_nonc",
+   "name": "Push Button NO+NC",
+   "cat": "switching",
+   "prefix": "S",
+   "value": "PUSH",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ],
+    [
+     "21",
+     20,
+     -40
+    ],
+    [
+     "22",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "nc",
+     20
+    ],
+    [
+     "link",
+     -6,
+     20
+    ],
+    [
+     "push",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "momentary",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ],
+     [
+      2,
+      3,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "relay_coil",
+   "name": "Relay Coil",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "24VDC",
+   "pins": [
+    [
+     "A1",
+     0,
+     -40
+    ],
+    [
+     "A2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "coil"
+    ]
+   ],
+   "model": {
+    "type": "coil"
+   }
+  },
+  {
+   "id": "relay_no",
+   "name": "Relay Contact NO",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "13-14",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "coil",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "relay_nc",
+   "name": "Relay Contact NC",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "21-22",
+   "pins": [
+    [
+     "21",
+     0,
+     -40
+    ],
+    [
+     "22",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "nc",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "coil",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "relay_co",
+   "name": "Relay Changeover Contact",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "11-12-14",
+   "pins": [
+    [
+     "11",
+     0,
+     40
+    ],
+    [
+     "12",
+     0,
+     -40
+    ],
+    [
+     "14",
+     20,
+     -40
+    ]
+   ],
+   "draw": [
+    [
+     "co",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "coil",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ],
+     [
+      0,
+      2,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "timer_off",
+   "name": "Timer Relay Coil (off-delay)",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "24VDC 3s",
+   "pins": [
+    [
+     "A1",
+     0,
+     -40
+    ],
+    [
+     "A2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "coil"
+    ],
+    [
+     "box",
+     -16,
+     -10,
+     -6,
+     10
+    ],
+    [
+     "line",
+     -16,
+     -10,
+     -6,
+     10
+    ],
+    [
+     "line",
+     -16,
+     10,
+     -6,
+     -10
+    ]
+   ],
+   "model": {
+    "type": "coil",
+    "timer": "off"
+   }
+  },
+  {
+   "id": "timer_no",
+   "name": "Timed Contact NO",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "17-18",
+   "pins": [
+    [
+     "17",
+     0,
+     -40
+    ],
+    [
+     "18",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "delay",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "timer",
+    "poles": [
+     [
+      0,
+      1,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "timer_nc",
+   "name": "Timed Contact NC",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "15-16",
+   "pins": [
+    [
+     "15",
+     0,
+     -40
+    ],
+    [
+     "16",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "nc",
+     0
+    ],
+    [
+     "delay",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "timer",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "timer_co",
+   "name": "Timed Changeover Contact",
+   "cat": "relays",
+   "prefix": "K",
+   "value": "15-16-18",
+   "pins": [
+    [
+     "15",
+     0,
+     40
+    ],
+    [
+     "16",
+     0,
+     -40
+    ],
+    [
+     "18",
+     20,
+     -40
+    ]
+   ],
+   "draw": [
+    [
+     "co",
+     0
+    ],
+    [
+     "delay",
+     0
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "timer",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ],
+     [
+      0,
+      2,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mcb_2p",
+   "name": "MCB 2-Pole",
+   "cat": "protection",
+   "prefix": "Q",
+   "value": "C10",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ],
+    [
+     "3",
+     20,
+     -40
+    ],
+    [
+     "4",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0,
+     "rest"
+    ],
+    [
+     "no",
+     20,
+     "rest"
+    ],
+    [
+     "xmark",
+     0
+    ],
+    [
+     "xmark",
+     20
+    ],
+    [
+     "link",
+     -22,
+     14
+    ],
+    [
+     "tripbox",
+     -22
+    ]
+   ],
+   "model": {
+    "type": "breaker",
+    "curve": "C",
+    "poles": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mcb_4p",
+   "name": "MCB 4-Pole (3P+N)",
+   "cat": "protection",
+   "prefix": "Q",
+   "value": "C16",
+   "pins": [
+    [
+     "1",
+     -20,
+     -40
+    ],
+    [
+     "2",
+     -20,
+     40
+    ],
+    [
+     "3",
+     0,
+     -40
+    ],
+    [
+     "4",
+     0,
+     40
+    ],
+    [
+     "5",
+     20,
+     -40
+    ],
+    [
+     "6",
+     20,
+     40
+    ],
+    [
+     "N",
+     40,
+     -40
+    ],
+    [
+     "N'",
+     40,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     -20,
+     "rest"
+    ],
+    [
+     "no",
+     0,
+     "rest"
+    ],
+    [
+     "no",
+     20,
+     "rest"
+    ],
+    [
+     "no",
+     40,
+     "rest"
+    ],
+    [
+     "xmark",
+     -20
+    ],
+    [
+     "xmark",
+     0
+    ],
+    [
+     "xmark",
+     20
+    ],
+    [
+     "link",
+     -42,
+     34
+    ],
+    [
+     "tripbox",
+     -42
+    ]
+   ],
+   "model": {
+    "type": "breaker",
+    "curve": "C",
+    "poles": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mpcb",
+   "name": "Motor Protection Breaker (MPCB)",
+   "cat": "protection",
+   "prefix": "Q",
+   "value": "8A",
+   "pins": [
+    [
+     "1/L1",
+     -20,
+     -40
+    ],
+    [
+     "2/T1",
+     -20,
+     40
+    ],
+    [
+     "3/L2",
+     0,
+     -40
+    ],
+    [
+     "4/T2",
+     0,
+     40
+    ],
+    [
+     "5/L3",
+     20,
+     -40
+    ],
+    [
+     "6/T3",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     -20,
+     "rest"
+    ],
+    [
+     "no",
+     0,
+     "rest"
+    ],
+    [
+     "no",
+     20,
+     "rest"
+    ],
+    [
+     "xmark",
+     -20
+    ],
+    [
+     "xmark",
+     0
+    ],
+    [
+     "xmark",
+     20
+    ],
+    [
+     "thermal",
+     -20
+    ],
+    [
+     "thermal",
+     0
+    ],
+    [
+     "thermal",
+     20
+    ],
+    [
+     "link",
+     -42,
+     14
+    ],
+    [
+     "tripbox",
+     -42
+    ]
+   ],
+   "model": {
+    "type": "breaker",
+    "curve": "M",
+    "poles": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   }
+  },
+  {
+   "id": "rccb",
+   "name": "RCD / RCCB 2-Pole",
+   "cat": "protection",
+   "prefix": "Q",
+   "value": "40A 30mA",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ],
+    [
+     "N",
+     20,
+     -40
+    ],
+    [
+     "N'",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0,
+     "rest"
+    ],
+    [
+     "no",
+     20,
+     "rest"
+    ],
+    [
+     "link",
+     -22,
+     14
+    ],
+    [
+     "box",
+     -34,
+     -7,
+     -22,
+     9
+    ],
+    [
+     "text",
+     -28,
+     1,
+     "Δ",
+     9
+    ]
+   ],
+   "model": {
+    "type": "breaker",
+    "curve": "R",
+    "poles": [
+     [
+      0,
+      1
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "fuse_switch",
+   "name": "Fuse Switch-Disconnector",
+   "cat": "protection",
+   "prefix": "Q",
+   "value": "32A gG",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0,
+     "rest"
+    ],
+    [
+     "box",
+     -4,
+     -36,
+     4,
+     -18
+    ],
+    [
+     "toggle",
+     0
+    ]
+   ],
+   "model": {
+    "type": "breaker",
+    "curve": "F",
+    "poles": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "surge",
+   "name": "Surge Protector (SPD)",
+   "cat": "protection",
+   "prefix": "F",
+   "value": "TYPE 2",
+   "pins": [
+    [
+     "L",
+     0,
+     -40
+    ],
+    [
+     "PE",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "box",
+     -8,
+     -16,
+     8,
+     16
+    ],
+    [
+     "line",
+     -12,
+     12,
+     12,
+     -12
+    ],
+    [
+     "line",
+     -16,
+     12,
+     -12,
+     12
+    ]
+   ],
+   "model": {
+    "type": "open"
+   }
+  },
+  {
+   "id": "isolator",
+   "name": "Isolator 3-Pole",
+   "cat": "protection",
+   "prefix": "Q",
+   "value": "63A",
+   "pins": [
+    [
+     "1/L1",
+     -20,
+     -40
+    ],
+    [
+     "2/T1",
+     -20,
+     40
+    ],
+    [
+     "3/L2",
+     0,
+     -40
+    ],
+    [
+     "4/T2",
+     0,
+     40
+    ],
+    [
+     "5/L3",
+     20,
+     -40
+    ],
+    [
+     "6/T3",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     -20,
+     "rest"
+    ],
+    [
+     "no",
+     0,
+     "rest"
+    ],
+    [
+     "no",
+     20,
+     "rest"
+    ],
+    [
+     "isomark",
+     -20
+    ],
+    [
+     "isomark",
+     0
+    ],
+    [
+     "isomark",
+     20
+    ],
+    [
+     "link",
+     -26,
+     14
+    ],
+    [
+     "toggle",
+     -20
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "op": "toggle",
+    "poles": [
+     [
+      0,
+      1,
+      "rest"
+     ],
+     [
+      2,
+      3,
+      "rest"
+     ],
+     [
+      4,
+      5,
+      "rest"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "xfmr_3ph",
+   "name": "3-Phase Transformer",
+   "cat": "power",
+   "prefix": "T",
+   "value": "400/400V",
+   "pins": [
+    [
+     "1U",
+     -20,
+     -40
+    ],
+    [
+     "1V",
+     0,
+     -40
+    ],
+    [
+     "1W",
+     20,
+     -40
+    ],
+    [
+     "2U",
+     -20,
+     40
+    ],
+    [
+     "2V",
+     0,
+     40
+    ],
+    [
+     "2W",
+     20,
+     40
+    ],
+    [
+     "2N",
+     40,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     0,
+     -10,
+     16
+    ],
+    [
+     "circle",
+     0,
+     10,
+     16
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -21
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -26
+    ],
+    [
+     "line",
+     20,
+     -40,
+     20,
+     -21
+    ],
+    [
+     "line",
+     -20,
+     40,
+     -20,
+     21
+    ],
+    [
+     "line",
+     0,
+     40,
+     0,
+     26
+    ],
+    [
+     "line",
+     20,
+     40,
+     20,
+     21
+    ],
+    [
+     "line",
+     40,
+     40,
+     40,
+     24
+    ],
+    [
+     "line",
+     40,
+     24,
+     15,
+     24
+    ],
+    [
+     "text",
+     0,
+     -14,
+     "Y",
+     9
+    ],
+    [
+     "text",
+     0,
+     14,
+     "y",
+     9
+    ]
+   ],
+   "model": {
+    "type": "xfmr3"
+   }
+  },
+  {
+   "id": "rectifier",
+   "name": "Bridge Rectifier",
+   "cat": "power",
+   "prefix": "T",
+   "value": "B40C",
+   "pins": [
+    [
+     "~",
+     -20,
+     -40
+    ],
+    [
+     "~'",
+     20,
+     -40
+    ],
+    [
+     "+",
+     -20,
+     40
+    ],
+    [
+     "-",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -26,
+     -20,
+     26,
+     20
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -20
+    ],
+    [
+     "line",
+     20,
+     -40,
+     20,
+     -20
+    ],
+    [
+     "line",
+     -20,
+     20,
+     -20,
+     40
+    ],
+    [
+     "line",
+     20,
+     20,
+     20,
+     40
+    ],
+    [
+     "poly",
+     [
+      [
+       -8,
+       -7
+      ],
+      [
+       8,
+       -7
+      ],
+      [
+       0,
+       5
+      ]
+     ],
+     true
+    ],
+    [
+     "line",
+     -8,
+     5,
+     8,
+     5
+    ],
+    [
+     "line",
+     0,
+     -14,
+     0,
+     14
+    ]
+   ],
+   "model": {
+    "type": "bridge"
+   }
+  },
+  {
+   "id": "psu24",
+   "name": "24 VDC Power Supply",
+   "cat": "power",
+   "prefix": "T",
+   "value": "24VDC 5A",
+   "pins": [
+    [
+     "L",
+     -20,
+     -40
+    ],
+    [
+     "N",
+     20,
+     -40
+    ],
+    [
+     "+",
+     -20,
+     40
+    ],
+    [
+     "-",
+     20,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -28,
+     -22,
+     28,
+     22
+    ],
+    [
+     "line",
+     -28,
+     22,
+     28,
+     -22
+    ],
+    [
+     "text",
+     -13,
+     -9,
+     "~",
+     13
+    ],
+    [
+     "text",
+     13,
+     9,
+     "=",
+     13
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -22
+    ],
+    [
+     "line",
+     20,
+     -40,
+     20,
+     -22
+    ],
+    [
+     "line",
+     -20,
+     22,
+     -20,
+     40
+    ],
+    [
+     "line",
+     20,
+     22,
+     20,
+     40
+    ]
+   ],
+   "model": {
+    "type": "dc_supply"
+   }
+  },
+  {
+   "id": "vfd",
+   "name": "Variable Frequency Drive (VFD)",
+   "cat": "power",
+   "prefix": "T",
+   "value": "4kW",
+   "pins": [
+    [
+     "L1",
+     -40,
+     -40
+    ],
+    [
+     "L2",
+     -20,
+     -40
+    ],
+    [
+     "L3",
+     0,
+     -40
+    ],
+    [
+     "U",
+     -40,
+     40
+    ],
+    [
+     "V",
+     -20,
+     40
+    ],
+    [
+     "W",
+     0,
+     40
+    ],
+    [
+     "DI1",
+     40,
+     -40
+    ],
+    [
+     "COM",
+     40,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -50,
+     -22,
+     50,
+     22
+    ],
+    [
+     "text",
+     -20,
+     -9,
+     "~",
+     13
+    ],
+    [
+     "text",
+     -20,
+     9,
+     "~",
+     13
+    ],
+    [
+     "line",
+     -34,
+     0,
+     -6,
+     0
+    ],
+    [
+     "text",
+     26,
+     0,
+     "VFD",
+     8
+    ],
+    [
+     "line",
+     -40,
+     -40,
+     -40,
+     -22
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -22
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -22
+    ],
+    [
+     "line",
+     -40,
+     22,
+     -40,
+     40
+    ],
+    [
+     "line",
+     -20,
+     22,
+     -20,
+     40
+    ],
+    [
+     "line",
+     0,
+     22,
+     0,
+     40
+    ],
+    [
+     "line",
+     40,
+     -40,
+     40,
+     -22
+    ],
+    [
+     "line",
+     40,
+     22,
+     40,
+     40
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "own",
+    "coil": [
+     6,
+     7
+    ],
+    "poles": [
+     [
+      0,
+      3,
+      "act"
+     ],
+     [
+      1,
+      4,
+      "act"
+     ],
+     [
+      2,
+      5,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "soft_starter",
+   "name": "Soft Starter",
+   "cat": "power",
+   "prefix": "T",
+   "value": "7.5kW",
+   "pins": [
+    [
+     "L1",
+     -40,
+     -40
+    ],
+    [
+     "L2",
+     -20,
+     -40
+    ],
+    [
+     "L3",
+     0,
+     -40
+    ],
+    [
+     "T1",
+     -40,
+     40
+    ],
+    [
+     "T2",
+     -20,
+     40
+    ],
+    [
+     "T3",
+     0,
+     40
+    ],
+    [
+     "RUN",
+     40,
+     -40
+    ],
+    [
+     "COM",
+     40,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -50,
+     -22,
+     50,
+     22
+    ],
+    [
+     "poly",
+     [
+      [
+       -34,
+       10
+      ],
+      [
+       -20,
+       -10
+      ],
+      [
+       -6,
+       10
+      ]
+     ],
+     false
+    ],
+    [
+     "text",
+     26,
+     0,
+     "SS",
+     9
+    ],
+    [
+     "line",
+     -40,
+     -40,
+     -40,
+     -22
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -22
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -22
+    ],
+    [
+     "line",
+     -40,
+     22,
+     -40,
+     40
+    ],
+    [
+     "line",
+     -20,
+     22,
+     -20,
+     40
+    ],
+    [
+     "line",
+     0,
+     22,
+     0,
+     40
+    ],
+    [
+     "line",
+     40,
+     -40,
+     40,
+     -22
+    ],
+    [
+     "line",
+     40,
+     22,
+     40,
+     40
+    ]
+   ],
+   "model": {
+    "type": "switch",
+    "follow": "own",
+    "coil": [
+     6,
+     7
+    ],
+    "poles": [
+     [
+      0,
+      3,
+      "act"
+     ],
+     [
+      1,
+      4,
+      "act"
+     ],
+     [
+      2,
+      5,
+      "act"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "motor_1ph",
+   "name": "1-Phase Motor",
+   "cat": "motors",
+   "prefix": "M",
+   "value": "0.75kW 230V",
+   "pins": [
+    [
+     "L",
+     -20,
+     -40
+    ],
+    [
+     "N",
+     20,
+     -40
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     0,
+     0,
+     24
+    ],
+    [
+     "text",
+     0,
+     -3,
+     "M",
+     15
+    ],
+    [
+     "text",
+     0,
+     11,
+     "1~",
+     9
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -13.3
+    ],
+    [
+     "line",
+     20,
+     -40,
+     20,
+     -13.3
+    ]
+   ],
+   "model": {
+    "type": "motor",
+    "windings": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "motor_sd",
+   "name": "Star-Delta Motor (6 terminals)",
+   "cat": "motors",
+   "prefix": "M",
+   "value": "7.5kW 400V",
+   "pins": [
+    [
+     "U1",
+     -40,
+     -40
+    ],
+    [
+     "V1",
+     -20,
+     -40
+    ],
+    [
+     "W1",
+     0,
+     -40
+    ],
+    [
+     "U2",
+     -40,
+     40
+    ],
+    [
+     "V2",
+     -20,
+     40
+    ],
+    [
+     "W2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     -20,
+     0,
+     26
+    ],
+    [
+     "text",
+     -20,
+     -4,
+     "M",
+     15
+    ],
+    [
+     "text",
+     -20,
+     10,
+     "3~",
+     9
+    ],
+    [
+     "line",
+     -40,
+     -40,
+     -40,
+     -18
+    ],
+    [
+     "line",
+     -20,
+     -40,
+     -20,
+     -26
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -18
+    ],
+    [
+     "line",
+     -40,
+     40,
+     -40,
+     18
+    ],
+    [
+     "line",
+     -20,
+     40,
+     -20,
+     26
+    ],
+    [
+     "line",
+     0,
+     40,
+     0,
+     18
+    ]
+   ],
+   "model": {
+    "type": "motor",
+    "windings": [
+     [
+      0,
+      3
+     ],
+     [
+      1,
+      4
+     ],
+     [
+      2,
+      5
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ct",
+   "name": "Current Transformer",
+   "cat": "metering",
+   "prefix": "T",
+   "value": "100/5A",
+   "pins": [
+    [
+     "P1",
+     0,
+     -40
+    ],
+    [
+     "P2",
+     0,
+     40
+    ],
+    [
+     "S1",
+     20,
+     -20
+    ],
+    [
+     "S2",
+     20,
+     20
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     40
+    ],
+    [
+     "circle",
+     0,
+     0,
+     9
+    ],
+    [
+     "line",
+     9,
+     -4,
+     20,
+     -4
+    ],
+    [
+     "line",
+     20,
+     -4,
+     20,
+     -20
+    ],
+    [
+     "line",
+     9,
+     4,
+     20,
+     4
+    ],
+    [
+     "line",
+     20,
+     4,
+     20,
+     20
+    ]
+   ],
+   "model": {
+    "type": "meter",
+    "what": "CT",
+    "ipath": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "wattmeter",
+   "name": "Wattmeter",
+   "cat": "metering",
+   "prefix": "P",
+   "value": "W",
+   "pins": [
+    [
+     "I1",
+     0,
+     -40
+    ],
+    [
+     "I2",
+     0,
+     40
+    ],
+    [
+     "N",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     0,
+     0,
+     16
+    ],
+    [
+     "text",
+     0,
+     0,
+     "W",
+     14
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ]
+   ],
+   "model": {
+    "type": "meter",
+    "what": "W",
+    "ipath": [
+     0,
+     1
+    ],
+    "v": [
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "id": "kwh",
+   "name": "kWh Meter",
+   "cat": "metering",
+   "prefix": "P",
+   "value": "kWh",
+   "pins": [
+    [
+     "I1",
+     0,
+     -40
+    ],
+    [
+     "I2",
+     0,
+     40
+    ],
+    [
+     "N",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -14,
+     18,
+     14
+    ],
+    [
+     "text",
+     0,
+     0,
+     "kWh",
+     9
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -14
+    ],
+    [
+     "line",
+     0,
+     14,
+     0,
+     40
+    ],
+    [
+     "line",
+     18,
+     0,
+     40,
+     0
+    ]
+   ],
+   "model": {
+    "type": "meter",
+    "what": "kWh",
+    "ipath": [
+     0,
+     1
+    ],
+    "v": [
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "id": "pf_meter",
+   "name": "cos φ Meter",
+   "cat": "metering",
+   "prefix": "P",
+   "value": "cos φ",
+   "pins": [
+    [
+     "I1",
+     0,
+     -40
+    ],
+    [
+     "I2",
+     0,
+     40
+    ],
+    [
+     "N",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     0,
+     0,
+     16
+    ],
+    [
+     "text",
+     0,
+     0,
+     "cosφ",
+     8
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ]
+   ],
+   "model": {
+    "type": "meter",
+    "what": "PF",
+    "ipath": [
+     0,
+     1
+    ],
+    "v": [
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "id": "freq_meter",
+   "name": "Frequency Meter",
+   "cat": "metering",
+   "prefix": "P",
+   "value": "Hz",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     0,
+     0,
+     16
+    ],
+    [
+     "text",
+     0,
+     0,
+     "Hz",
+     11
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "meter",
+    "what": "Hz",
+    "v": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "n_bus",
+   "name": "N Bus Bar",
+   "cat": "terminals",
+   "prefix": "X",
+   "value": "N",
+   "pins": [
+    [
+     "N",
+     -40,
+     20
+    ],
+    [
+     "N",
+     -20,
+     20
+    ],
+    [
+     "N",
+     0,
+     20
+    ],
+    [
+     "N",
+     20,
+     20
+    ],
+    [
+     "N",
+     40,
+     20
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -50,
+     -4,
+     50,
+     4
+    ],
+    [
+     "line",
+     -40,
+     4,
+     -40,
+     20
+    ],
+    [
+     "line",
+     -20,
+     4,
+     -20,
+     20
+    ],
+    [
+     "line",
+     0,
+     4,
+     0,
+     20
+    ],
+    [
+     "line",
+     20,
+     4,
+     20,
+     20
+    ],
+    [
+     "line",
+     40,
+     4,
+     40,
+     20
+    ],
+    [
+     "text",
+     -60,
+     0,
+     "N",
+     10
+    ]
+   ],
+   "model": {
+    "type": "short"
+   }
+  },
+  {
+   "id": "pe_bus",
+   "name": "PE Bus Bar",
+   "cat": "terminals",
+   "prefix": "X",
+   "value": "PE",
+   "pins": [
+    [
+     "PE",
+     -40,
+     20
+    ],
+    [
+     "PE",
+     -20,
+     20
+    ],
+    [
+     "PE",
+     0,
+     20
+    ],
+    [
+     "PE",
+     20,
+     20
+    ],
+    [
+     "PE",
+     40,
+     20
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -50,
+     -4,
+     50,
+     4
+    ],
+    [
+     "line",
+     -40,
+     4,
+     -40,
+     20
+    ],
+    [
+     "line",
+     -20,
+     4,
+     -20,
+     20
+    ],
+    [
+     "line",
+     0,
+     4,
+     0,
+     20
+    ],
+    [
+     "line",
+     20,
+     4,
+     20,
+     20
+    ],
+    [
+     "line",
+     40,
+     4,
+     40,
+     20
+    ],
+    [
+     "text",
+     -62,
+     0,
+     "PE",
+     10
+    ]
+   ],
+   "model": {
+    "type": "ground"
+   }
+  },
+  {
+   "id": "prox_ind_pnp_no",
+   "name": "Inductive Proximity PNP NO",
+   "cat": "sensors",
+   "type": "PROXIMITY",
+   "prefix": "B",
+   "value": "SN 8mm",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "poly",
+     [
+      [
+       0,
+       -10
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       -10,
+       0
+      ]
+     ],
+     true
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "PNP",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "DISTANCE",
+    "unit": "mm",
+    "min": 0,
+    "max": 20,
+    "def": 15,
+    "set": 8,
+    "out": "pnp",
+    "below": true
+   }
+  },
+  {
+   "id": "prox_ind_pnp_nc",
+   "name": "Inductive Proximity PNP NC",
+   "cat": "sensors",
+   "type": "PROXIMITY",
+   "prefix": "B",
+   "value": "SN 8mm",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "poly",
+     [
+      [
+       0,
+       -10
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       -10,
+       0
+      ]
+     ],
+     true
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "PNP NC",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "DISTANCE",
+    "unit": "mm",
+    "min": 0,
+    "max": 20,
+    "def": 15,
+    "set": 8,
+    "out": "pnp",
+    "below": true,
+    "nc": true
+   }
+  },
+  {
+   "id": "prox_ind_npn_no",
+   "name": "Inductive Proximity NPN NO",
+   "cat": "sensors",
+   "type": "PROXIMITY",
+   "prefix": "B",
+   "value": "SN 8mm",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "poly",
+     [
+      [
+       0,
+       -10
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       -10,
+       0
+      ]
+     ],
+     true
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "NPN",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "DISTANCE",
+    "unit": "mm",
+    "min": 0,
+    "max": 20,
+    "def": 15,
+    "set": 8,
+    "out": "npn",
+    "below": true
+   }
+  },
+  {
+   "id": "prox_ind_npn_nc",
+   "name": "Inductive Proximity NPN NC",
+   "cat": "sensors",
+   "type": "PROXIMITY",
+   "prefix": "B",
+   "value": "SN 8mm",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "poly",
+     [
+      [
+       0,
+       -10
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       0,
+       10
+      ],
+      [
+       -10,
+       0
+      ]
+     ],
+     true
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "NPN NC",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "DISTANCE",
+    "unit": "mm",
+    "min": 0,
+    "max": 20,
+    "def": 15,
+    "set": 8,
+    "out": "npn",
+    "below": true,
+    "nc": true
+   }
+  },
+  {
+   "id": "prox_cap_pnp_no",
+   "name": "Capacitive Proximity PNP NO",
+   "cat": "sensors",
+   "type": "PROXIMITY",
+   "prefix": "B",
+   "value": "SN 15mm",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "line",
+     -6,
+     -8,
+     -6,
+     8
+    ],
+    [
+     "line",
+     6,
+     -8,
+     6,
+     8
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "PNP",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "DISTANCE",
+    "unit": "mm",
+    "min": 0,
+    "max": 30,
+    "def": 25,
+    "set": 15,
+    "out": "pnp",
+    "below": true
+   }
+  },
+  {
+   "id": "prox_mag_pnp_no",
+   "name": "Magnetic Proximity PNP NO",
+   "cat": "sensors",
+   "type": "PROXIMITY",
+   "prefix": "B",
+   "value": "REED",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "text",
+     0,
+     0,
+     "N S",
+     8
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "PNP",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "DISTANCE",
+    "unit": "mm",
+    "min": 0,
+    "max": 40,
+    "def": 30,
+    "set": 10,
+    "out": "pnp",
+    "below": true
+   }
+  },
+  {
+   "id": "photo_through",
+   "name": "Photoelectric Through-Beam PNP",
+   "cat": "sensors",
+   "type": "PHOTOELECTRIC",
+   "prefix": "B",
+   "value": "10m",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "line",
+     -10,
+     -4,
+     10,
+     -4
+    ],
+    [
+     "line",
+     -10,
+     4,
+     10,
+     4
+    ],
+    [
+     "poly",
+     [
+      [
+       6,
+       -7
+      ],
+      [
+       10,
+       -4
+      ],
+      [
+       6,
+       -1
+      ]
+     ],
+     false
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "TB",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "OBJECT",
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "def": 0,
+    "set": 50,
+    "out": "pnp"
+   }
+  },
+  {
+   "id": "photo_retro",
+   "name": "Photoelectric Retro-Reflective PNP",
+   "cat": "sensors",
+   "type": "PHOTOELECTRIC",
+   "prefix": "B",
+   "value": "4m",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "line",
+     -10,
+     -4,
+     10,
+     -4
+    ],
+    [
+     "line",
+     10,
+     4,
+     -10,
+     4
+    ],
+    [
+     "poly",
+     [
+      [
+       -6,
+       1
+      ],
+      [
+       -10,
+       4
+      ],
+      [
+       -6,
+       7
+      ]
+     ],
+     false
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "RR",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "OBJECT",
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "def": 0,
+    "set": 50,
+    "out": "pnp"
+   }
+  },
+  {
+   "id": "photo_diffuse",
+   "name": "Photoelectric Diffuse PNP",
+   "cat": "sensors",
+   "type": "PHOTOELECTRIC",
+   "prefix": "B",
+   "value": "300mm",
+   "pins": [
+    [
+     "BN",
+     0,
+     -40
+    ],
+    [
+     "BU",
+     0,
+     40
+    ],
+    [
+     "BK",
+     40,
+     0
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -16,
+     -16,
+     16,
+     16
+    ],
+    [
+     "line",
+     -10,
+     0,
+     10,
+     0
+    ],
+    [
+     "poly",
+     [
+      [
+       6,
+       -3
+      ],
+      [
+       10,
+       0
+      ],
+      [
+       6,
+       3
+      ]
+     ],
+     false
+    ],
+    [
+     "circle",
+     0,
+     0,
+     6
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ],
+    [
+     "line",
+     16,
+     0,
+     40,
+     0
+    ],
+    [
+     "text",
+     28,
+     -7,
+     "DF",
+     7
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "OBJECT",
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "def": 0,
+    "set": 50,
+    "out": "pnp"
+   }
+  },
+  {
+   "id": "pressure_switch_set",
+   "name": "Pressure Switch (set-point)",
+   "cat": "sensors",
+   "type": "PRESSURE",
+   "prefix": "B",
+   "value": "6 BAR",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "P"
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "PRESSURE",
+    "unit": "bar",
+    "min": 0,
+    "max": 10,
+    "def": 2,
+    "set": 6,
+    "out": "switch"
+   }
+  },
+  {
+   "id": "pressure_tx",
+   "name": "Pressure Transmitter 4-20 mA",
+   "cat": "sensors",
+   "type": "TRANSMITTER",
+   "prefix": "B",
+   "value": "0-10 BAR",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "P",
+     10
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "PRESSURE",
+    "unit": "bar",
+    "min": 0,
+    "max": 10,
+    "def": 4,
+    "out": "ma"
+   }
+  },
+  {
+   "id": "level_float",
+   "name": "Float Level Switch",
+   "cat": "sensors",
+   "type": "LEVEL",
+   "prefix": "B",
+   "value": "HIGH",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "L"
+    ],
+    [
+     "circle",
+     -26,
+     12,
+     3
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "LEVEL",
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "def": 30,
+    "set": 80,
+    "out": "switch"
+   }
+  },
+  {
+   "id": "level_cap",
+   "name": "Capacitive Level Switch",
+   "cat": "sensors",
+   "type": "LEVEL",
+   "prefix": "B",
+   "value": "50%",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "C"
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "LEVEL",
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "def": 30,
+    "set": 50,
+    "out": "switch"
+   }
+  },
+  {
+   "id": "level_ultra",
+   "name": "Ultrasonic Level Transmitter",
+   "cat": "sensors",
+   "type": "TRANSMITTER",
+   "prefix": "B",
+   "value": "0-5 M",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "L ))",
+     9
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "LEVEL",
+    "unit": "%",
+    "min": 0,
+    "max": 100,
+    "def": 40,
+    "out": "ma"
+   }
+  },
+  {
+   "id": "flow_switch",
+   "name": "Flow Switch",
+   "cat": "sensors",
+   "type": "FLOW",
+   "prefix": "B",
+   "value": "5 L/MIN",
+   "pins": [
+    [
+     "13",
+     0,
+     -40
+    ],
+    [
+     "14",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "no",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "F"
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "FLOW",
+    "unit": "l/min",
+    "min": 0,
+    "max": 50,
+    "def": 0,
+    "set": 5,
+    "out": "switch"
+   }
+  },
+  {
+   "id": "flow_tx",
+   "name": "Flow Transmitter 4-20 mA",
+   "cat": "sensors",
+   "type": "TRANSMITTER",
+   "prefix": "B",
+   "value": "0-100 L/MIN",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "F",
+     10
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "FLOW",
+    "unit": "l/min",
+    "min": 0,
+    "max": 100,
+    "def": 20,
+    "out": "ma"
+   }
+  },
+  {
+   "id": "rtd_pt100",
+   "name": "RTD PT100",
+   "cat": "sensors",
+   "type": "TEMPERATURE",
+   "prefix": "B",
+   "value": "PT100",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -20
+    ],
+    [
+     "line",
+     0,
+     20,
+     0,
+     40
+    ],
+    [
+     "box",
+     -7,
+     -20,
+     7,
+     20
+    ],
+    [
+     "line",
+     -13,
+     14,
+     13,
+     -14
+    ],
+    [
+     "text",
+     -16,
+     -12,
+     "θ",
+     9
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "TEMPERATURE",
+    "unit": "°C",
+    "min": -50,
+    "max": 400,
+    "def": 25,
+    "out": "rtd"
+   }
+  },
+  {
+   "id": "tc_k",
+   "name": "Thermocouple Type K",
+   "cat": "sensors",
+   "type": "TEMPERATURE",
+   "prefix": "B",
+   "value": "TYPE K",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -14
+    ],
+    [
+     "line",
+     0,
+     14,
+     0,
+     40
+    ],
+    [
+     "line",
+     -8,
+     -14,
+     8,
+     -14
+    ],
+    [
+     "line",
+     -8,
+     -14,
+     0,
+     8
+    ],
+    [
+     "line",
+     8,
+     -14,
+     0,
+     8
+    ],
+    [
+     "text",
+     16,
+     0,
+     "K",
+     9
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "TEMPERATURE",
+    "unit": "°C",
+    "min": 0,
+    "max": 1000,
+    "def": 25,
+    "out": "tc_k"
+   }
+  },
+  {
+   "id": "tc_j",
+   "name": "Thermocouple Type J",
+   "cat": "sensors",
+   "type": "TEMPERATURE",
+   "prefix": "B",
+   "value": "TYPE J",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -14
+    ],
+    [
+     "line",
+     0,
+     14,
+     0,
+     40
+    ],
+    [
+     "line",
+     -8,
+     -14,
+     8,
+     -14
+    ],
+    [
+     "line",
+     -8,
+     -14,
+     0,
+     8
+    ],
+    [
+     "line",
+     8,
+     -14,
+     0,
+     8
+    ],
+    [
+     "text",
+     16,
+     0,
+     "J",
+     9
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "TEMPERATURE",
+    "unit": "°C",
+    "min": 0,
+    "max": 750,
+    "def": 25,
+    "out": "tc_j"
+   }
+  },
+  {
+   "id": "ntc",
+   "name": "NTC Thermistor",
+   "cat": "sensors",
+   "type": "TEMPERATURE",
+   "prefix": "R",
+   "value": "10k B3950",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -20
+    ],
+    [
+     "line",
+     0,
+     20,
+     0,
+     40
+    ],
+    [
+     "box",
+     -7,
+     -20,
+     7,
+     20
+    ],
+    [
+     "line",
+     -13,
+     14,
+     13,
+     -14
+    ],
+    [
+     "text",
+     -17,
+     -12,
+     "-θ",
+     8
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "TEMPERATURE",
+    "unit": "°C",
+    "min": -20,
+    "max": 120,
+    "def": 25,
+    "out": "ntc"
+   }
+  },
+  {
+   "id": "ptc",
+   "name": "PTC Thermistor",
+   "cat": "sensors",
+   "type": "TEMPERATURE",
+   "prefix": "R",
+   "value": "MOTOR PTC",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -20
+    ],
+    [
+     "line",
+     0,
+     20,
+     0,
+     40
+    ],
+    [
+     "box",
+     -7,
+     -20,
+     7,
+     20
+    ],
+    [
+     "line",
+     -13,
+     14,
+     13,
+     -14
+    ],
+    [
+     "text",
+     -17,
+     -12,
+     "+θ",
+     8
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "TEMPERATURE",
+    "unit": "°C",
+    "min": -20,
+    "max": 180,
+    "def": 25,
+    "out": "ptc"
+   }
+  },
+  {
+   "id": "thermostat",
+   "name": "Thermostat (opens above set-point)",
+   "cat": "sensors",
+   "type": "TEMPERATURE",
+   "prefix": "B",
+   "value": "60°C",
+   "pins": [
+    [
+     "11",
+     0,
+     -40
+    ],
+    [
+     "12",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "nc",
+     0
+    ],
+    [
+     "proc",
+     0,
+     "θ"
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "TEMPERATURE",
+    "unit": "°C",
+    "min": 0,
+    "max": 120,
+    "def": 25,
+    "set": 60,
+    "out": "switch",
+    "below": true
+   }
+  },
+  {
+   "id": "ldr",
+   "name": "LDR (Light-Dependent Resistor)",
+   "cat": "sensors",
+   "type": "LIGHT",
+   "prefix": "R",
+   "value": "GL5528",
+   "pins": [
+    [
+     "1",
+     0,
+     -40
+    ],
+    [
+     "2",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -20
+    ],
+    [
+     "line",
+     0,
+     20,
+     0,
+     40
+    ],
+    [
+     "box",
+     -7,
+     -20,
+     7,
+     20
+    ],
+    [
+     "line",
+     -22,
+     -16,
+     -11,
+     -6
+    ],
+    [
+     "poly",
+     [
+      [
+       -14,
+       -6
+      ],
+      [
+       -11,
+       -6
+      ],
+      [
+       -11,
+       -9
+      ]
+     ],
+     false
+    ],
+    [
+     "line",
+     -22,
+     -6,
+     -11,
+     4
+    ],
+    [
+     "poly",
+     [
+      [
+       -14,
+       4
+      ],
+      [
+       -11,
+       4
+      ],
+      [
+       -11,
+       1
+      ]
+     ],
+     false
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "LIGHT",
+    "unit": "lx",
+    "min": 0,
+    "max": 2000,
+    "def": 300,
+    "out": "ldr"
+   }
+  },
+  {
+   "id": "encoder",
+   "name": "Incremental Encoder",
+   "cat": "sensors",
+   "type": "ENCODER",
+   "prefix": "B",
+   "value": "100 PPR",
+   "pins": [
+    [
+     "A",
+     0,
+     -40
+    ],
+    [
+     "0V",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "circle",
+     0,
+     0,
+     14
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -14
+    ],
+    [
+     "line",
+     0,
+     14,
+     0,
+     40
+    ],
+    [
+     "line",
+     -8,
+     -4,
+     -4,
+     -4
+    ],
+    [
+     "line",
+     -4,
+     -4,
+     -4,
+     4
+    ],
+    [
+     "line",
+     -4,
+     4,
+     0,
+     4
+    ],
+    [
+     "line",
+     0,
+     4,
+     0,
+     -4
+    ],
+    [
+     "line",
+     0,
+     -4,
+     4,
+     -4
+    ],
+    [
+     "line",
+     4,
+     -4,
+     4,
+     4
+    ],
+    [
+     "line",
+     4,
+     4,
+     8,
+     4
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "SPEED",
+    "unit": "rpm",
+    "min": 0,
+    "max": 3000,
+    "def": 0,
+    "out": "encoder"
+   }
+  },
+  {
+   "id": "vibration_tx",
+   "name": "Vibration Transmitter 4-20 mA",
+   "cat": "sensors",
+   "type": "TRANSMITTER",
+   "prefix": "B",
+   "value": "0-25 MM/S",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "≈",
+     11
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "VIBRATION",
+    "unit": "mm/s",
+    "min": 0,
+    "max": 25,
+    "def": 2,
+    "out": "ma"
+   }
+  },
+  {
+   "id": "humidity_tx",
+   "name": "Humidity Transmitter 4-20 mA",
+   "cat": "sensors",
+   "type": "TRANSMITTER",
+   "prefix": "B",
+   "value": "0-100 %RH",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "%RH",
+     8
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "HUMIDITY",
+    "unit": "%RH",
+    "min": 0,
+    "max": 100,
+    "def": 50,
+    "out": "ma"
+   }
+  },
+  {
+   "id": "gas_tx",
+   "name": "Gas Detector 4-20 mA",
+   "cat": "sensors",
+   "type": "TRANSMITTER",
+   "prefix": "B",
+   "value": "0-1000 PPM",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "GAS",
+     8
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "GAS",
+    "unit": "ppm",
+    "min": 0,
+    "max": 1000,
+    "def": 0,
+    "out": "ma"
+   }
+  },
+  {
+   "id": "current_transducer",
+   "name": "Current Transducer 0-10 V",
+   "cat": "sensors",
+   "type": "TRANSDUCER",
+   "prefix": "T",
+   "value": "0-100 A",
+   "pins": [
+    [
+     "OUT",
+     0,
+     -40
+    ],
+    [
+     "0V",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "I/U",
+     8
+    ],
+    [
+     "text",
+     0,
+     7,
+     "0-10V",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "CURRENT",
+    "unit": "A",
+    "min": 0,
+    "max": 100,
+    "def": 10,
+    "out": "v010"
+   }
+  },
+  {
+   "id": "voltage_transducer",
+   "name": "Voltage Transducer 4-20 mA",
+   "cat": "sensors",
+   "type": "TRANSDUCER",
+   "prefix": "T",
+   "value": "0-500 V",
+   "pins": [
+    [
+     "+",
+     0,
+     -40
+    ],
+    [
+     "-",
+     0,
+     40
+    ]
+   ],
+   "draw": [
+    [
+     "box",
+     -18,
+     -16,
+     18,
+     16
+    ],
+    [
+     "text",
+     0,
+     -6,
+     "U/I",
+     8
+    ],
+    [
+     "text",
+     0,
+     7,
+     "4-20",
+     7
+    ],
+    [
+     "line",
+     0,
+     -40,
+     0,
+     -16
+    ],
+    [
+     "line",
+     0,
+     16,
+     0,
+     40
+    ]
+   ],
+   "model": {
+    "type": "sensor",
+    "param": "VOLTAGE",
+    "unit": "V",
+    "min": 0,
+    "max": 500,
+    "def": 230,
+    "out": "ma"
+   }
+  }
+ ]
+}

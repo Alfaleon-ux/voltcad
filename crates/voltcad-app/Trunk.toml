@@ -1,0 +1,4 @@
+# Web build (prepared, not shipped): `trunk build --release` from crates/voltcad-app.
+[build]
+target = "index.html"
+dist = "../../target/web"

@@ -1,0 +1,27 @@
+# cargo deny check: advisories, licences, duplicate/banned crates and sources.
+[graph]
+all-features = false
+
+[advisories]
+# Unmaintained transitive crates (font parsing via egui, D-Bus via rfd on Linux) are reported, not fatal;
+# re-check each release. Vulnerabilities always fail.
+unmaintained = "workspace"
+yanked = "deny"
+
+[licenses]
+allow = [
+  "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib",
+  "Unicode-3.0", "MPL-2.0", "OFL-1.1", "CC0-1.0", "BSL-1.0", "Unlicense", "Ubuntu-font-1.0", "LicenseRef-UFL-1.0", "CDLA-Permissive-2.0", "bzip2-1.0.6",
+]
+confidence-threshold = 0.8
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between our own (unpublished) crates are fine.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
