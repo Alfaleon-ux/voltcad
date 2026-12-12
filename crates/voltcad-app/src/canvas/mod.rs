@@ -353,7 +353,26 @@ impl Canvas {
     pub fn cancel(&mut self) {
         self.draft = None;
         self.drag = None;
+        self.group_drag = None;
+        self.band = None;
         self.ruler = None;
+    }
+
+    /// The project was swapped (open, undo): drop everything that points into the old one.
+    pub fn forget(&mut self, sheets: usize) {
+        self.cancel();
+        self.held = None;
+        self.env_ci = None;
+        self.env_hold = false;
+        self.highlight.clear();
+        self.set_selection(SelSet::default());
+        self.sheet = self.sheet.min(sheets.saturating_sub(1) as u16);
+    }
+
+    /// The push button held with the mouse, if any; it counts as let go from now on.
+    pub fn release(&mut self) -> Option<usize> {
+        self.env_hold = false;
+        self.held.take()
     }
 
     pub fn has_draft(&self) -> bool {
@@ -432,6 +451,8 @@ impl Canvas {
         if self.set.len() > 1 {
             return self.delete_set(p);
         }
+        // A drag in progress points at items by index.
+        self.cancel();
         match self.sel {
             Sel::Comp(i) if i < p.components.len() => {
                 p.components.remove(i);
@@ -867,7 +888,7 @@ impl Canvas {
                         }
                         Model::Switch { op: Op::Rotary(n), .. } => {
                             let c = &mut p.components[ci];
-                            c.position = (c.position + 1) % n;
+                            c.position = c.position.saturating_add(1) % n;
                             c.actuated = c.position != 0;
                         }
                         Model::Switch { op: Op::Toggle, .. } | Model::Breaker { .. } => {
@@ -897,8 +918,8 @@ impl Canvas {
                 self.sel = hovered_comp.map_or(Sel::None, Sel::Comp);
             }
             if released
-                && let Some(ci) = self.held.take() {
-                    p.components[ci].actuated = false;
+                && let Some(c) = self.held.take().and_then(|ci| p.components.get_mut(ci)) {
+                    c.actuated = false;
                 }
             if let (Some(w), Some(h)) = (world, hover)
                 && let Some(k) = nl.segs.iter().position(|s| p.wires[s.wire].sheet == self.sheet && dist_to_seg(w, nl.points[s.a].e(), nl.points[s.b].e()) < 5.0 / zs) {
@@ -1163,6 +1184,8 @@ impl Canvas {
                     simplify(&mut pts);
                     p.wires[wi].points = pts.iter().map(|q| [q.x, q.y]).collect();
                 }
+                // Dropped onto its neighbour: the wire between them has no length left.
+                p.wires.retain(|w| w.points.len() >= 2);
             }
         }
         changed

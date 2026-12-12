@@ -38,6 +38,10 @@ const SNAPS_MM: [f32; 4] = [1.25, 2.5, 5.0, 10.0];
 pub(crate) const SPEEDS: [f64; 4] = [0.5, 1.0, 2.0, 5.0];
 
 pub struct VoltApp {
+    /// `doc_key` of the drawing as it is in its file (or as it was opened).
+    saved_key: u64,
+    /// Asks about unsaved changes; a field so that tests don't open a dialog.
+    ask_unsaved: fn(&str) -> Option<bool>,
     pub(crate) project: Project,
     pub(crate) path: Option<PathBuf>,
     pub(crate) canvas: Canvas,
@@ -345,6 +349,8 @@ impl VoltApp {
         let project = examples::dol_starter();
         let nl = netlist::build(&project);
         Self {
+            saved_key: doc_key(&project),
+            ask_unsaved: |name| crate::platform::get().ask_unsaved(name),
             project,
             path: None,
             canvas: Canvas::default(),
@@ -427,11 +433,13 @@ impl VoltApp {
     pub(crate) fn undo_step(&mut self, back: bool) {
         let (from, to) = if back { (&mut self.undo, &mut self.redo) } else { (&mut self.redo, &mut self.undo) };
         let Some(prev) = from.pop() else { return };
-        to.push(std::mem::replace(&mut self.last_json, prev.clone()));
-        if let Ok(p) = Project::from_text(&prev, false) {
-            self.project = p;
-            self.canvas.sel = Sel::None;
-            self.canvas.highlight.clear();
+        match Project::from_text(&prev, false) {
+            Ok(p) => {
+                to.push(std::mem::replace(&mut self.last_json, prev));
+                self.project = p;
+                self.canvas.forget(self.project.sheets.len());
+            }
+            Err(e) => self.status = format!("Couldn't go back to that step: {e}"),
         }
     }
 
@@ -461,7 +469,8 @@ impl VoltApp {
     }
 
     pub(crate) fn run_cmd(&mut self, ctx: &egui::Context, cmd: Cmd) {
-        let edit = self.mode == Mode::Schematic;
+        // With a hub on screen the drawing is hidden, so no menu command may change it.
+        let edit = self.mode == Mode::Schematic && self.hub.open.is_none();
         // While typing in a field, clipboard commands go to the field.
         if ctx.egui_wants_keyboard_input() {
             match cmd {
@@ -473,7 +482,10 @@ impl VoltApp {
             }
         }
         match cmd {
-            Cmd::New => self.load(Project { name: "Untitled".into(), ..Default::default() }, None),
+            Cmd::New => {
+                self.replace(Project { name: "Untitled".into(), ..Default::default() });
+            },
+            Cmd::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             Cmd::Open => self.open(),
             Cmd::Save => self.save(),
             Cmd::SaveAs => self.save_as(false),
@@ -481,11 +493,21 @@ impl VoltApp {
             Cmd::ExportPdf => self.export("pdf"),
             Cmd::ExportSvg => self.export("svg"),
             Cmd::ExportBom => self.export("csv"),
-            Cmd::ExampleDol => self.load(examples::dol_starter(), None),
-            Cmd::ExampleRc => self.load(examples::rc_filter(), None),
-            Cmd::ExampleStarDelta => self.load(examples::star_delta(), None),
-            Cmd::ExampleFwdRev => self.load(examples::forward_reverse(), None),
-            Cmd::ExampleTimer => self.load(examples::timer_delay(), None),
+            Cmd::ExampleDol => {
+                self.replace(examples::dol_starter());
+            }
+            Cmd::ExampleRc => {
+                self.replace(examples::rc_filter());
+            }
+            Cmd::ExampleStarDelta => {
+                self.replace(examples::star_delta());
+            }
+            Cmd::ExampleFwdRev => {
+                self.replace(examples::forward_reverse());
+            }
+            Cmd::ExampleTimer => {
+                self.replace(examples::timer_delay());
+            }
             Cmd::Undo if edit => self.undo_step(true),
             Cmd::Redo if edit => self.undo_step(false),
             Cmd::Cut if edit => self.copy(true),
@@ -514,7 +536,7 @@ impl VoltApp {
             Cmd::Phases => self.canvas.layers.phases = !self.canvas.layers.phases,
             Cmd::Insert(kind) => self.place(kind),
             Cmd::Text if edit => self.canvas.tool = Tool::Text,
-            Cmd::AutoWire => self.auto_wire(),
+            Cmd::AutoWire if edit => self.auto_wire(),
             Cmd::Drc => self.drc(),
             Cmd::Simulate => self.play(),
             Cmd::Stop => self.stop_sim(),
@@ -543,15 +565,44 @@ impl VoltApp {
         format!("VOLTCAD // {}.voltcad // v{}", stem.to_uppercase(), env!("CARGO_PKG_VERSION"))
     }
 
-    pub(crate) fn load(&mut self, p: Project, path: Option<PathBuf>) {
+    /// Does the drawing hold changes that aren't in its file? Operating switches doesn't count.
+    pub(crate) fn unsaved(&self) -> bool {
+        doc_key(&self.project) != self.saved_key
+    }
+
+    /// Ask about unsaved changes before they would be lost. False: stay with this drawing.
+    pub(crate) fn may_discard(&mut self) -> bool {
+        if !self.unsaved() {
+            return true;
+        }
+        match (self.ask_unsaved)(&self.project.name) {
+            Some(true) => {
+                self.save();
+                !self.unsaved() // still unsaved when the save dialog was cancelled or the write failed
+            }
+            answer => answer == Some(false),
+        }
+    }
+
+    /// Put a new drawing (no file yet) in place of this one. False when the person kept the old one.
+    pub(crate) fn replace(&mut self, p: Project) -> bool {
+        let go = self.may_discard();
+        if go {
+            self.load(p, None);
+        }
+        go
+    }
+
+    /// Take over a drawing without asking; see `replace` and `open_file`.
+    fn load(&mut self, p: Project, path: Option<PathBuf>) {
         self.stop_sim();
         self.status = format!("Opened {}", p.name);
         self.project = p;
+        self.saved_key = doc_key(&self.project);
         self.path = path;
-        self.canvas.sel = Sel::None;
+        self.fault_run = None;
         self.canvas.sheet = 0;
-        self.canvas.highlight.clear();
-        self.canvas.cancel();
+        self.canvas.forget(self.project.sheets.len());
         self.canvas.fit_request = true;
         self.probes.clear();
         self.undo.clear();
@@ -579,6 +630,9 @@ impl VoltApp {
         self.rt = None;
         self.running = false;
         self.mode = Mode::Schematic;
+        if let Some(c) = self.canvas.release().and_then(|ci| self.project.components.get_mut(ci)) {
+            c.actuated = false;
+        }
         for c in &mut self.project.components {
             if matches!(c.kind, Kind::PushNO | Kind::PushNC) {
                 c.actuated = false;
@@ -609,10 +663,12 @@ impl VoltApp {
         let stop = self.project.sim.stop_time;
         if let Some(rt) = &mut self.rt {
             let mut n = 0;
-            while rt.sim.t < stop && n < 500_000 && rt.step(&self.project) {
+            let budget = Budget::new(10.0);
+            while rt.sim.t < stop && n < 500_000 && !budget.spent() && rt.step(&self.project) {
                 n += 1;
             }
-            self.status = rt.error.clone().unwrap_or_else(|| format!("Transient: {} steps to {}", n, fmt_si(rt.sim.t, "s")));
+            let cut = if rt.sim.t < stop { " (stopped early: raise the time step or lower the stop time)" } else { "" };
+            self.status = rt.error.clone().unwrap_or_else(|| format!("Transient: {} steps to {}{cut}", n, fmt_si(rt.sim.t, "s")));
         }
     }
 
@@ -621,7 +677,9 @@ impl VoltApp {
         self.sim_debt += dt_real * self.project.sim.speed * self.speed_mul;
         let h = rt.sim.h;
         let mut steps = 0;
-        while self.sim_debt >= h && steps < 3000 {
+        // A large drawing takes long per step: draw a frame in between so the window stays alive.
+        let budget = Budget::new(0.05);
+        while self.sim_debt >= h && steps < 3000 && !budget.spent() {
             if !rt.step(&self.project) {
                 self.running = false;
                 self.status = rt.error.clone().unwrap_or_default();
@@ -630,7 +688,7 @@ impl VoltApp {
             self.sim_debt -= h;
             steps += 1;
         }
-        if steps == 3000 {
+        if steps == 3000 || budget.spent() {
             self.sim_debt = 0.0; // can't keep up: slow down rather than freeze
         }
     }
@@ -667,7 +725,7 @@ impl VoltApp {
     // ---------- files
     pub(crate) fn save_as(&mut self, ron_format: bool) {
         let (ext, desc) = if ron_format { ("ron", "RON project") } else { ("voltcad", "VoltCAD project (JSON)") };
-        if let Some(path) = crate::platform::get().pick_save(desc, &[ext], &format!("{}.{ext}", self.project.name)) {
+        if let Some(path) = crate::platform::get().pick_save(desc, &[ext], &format!("{}.{ext}", crate::settings::file_stem(&self.project.name))) {
             self.write_project(path);
         }
     }
@@ -680,11 +738,16 @@ impl VoltApp {
     }
 
     pub(crate) fn write_project(&mut self, path: PathBuf) {
-        let ron_format = path.extension().is_some_and(|e| e == "ron");
+        let ron_format = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ron"));
         self.project.record_packs();
         let text = if ron_format { self.project.to_ron() } else { self.project.to_json() };
+        if text.is_empty() {
+            self.status = "Save failed: the drawing couldn't be written out".into();
+            return; // never replace a good file with nothing
+        }
         self.status = match crate::settings::write_atomic(&path, text.as_bytes()) {
             Ok(()) => {
+                self.saved_key = doc_key(&self.project);
                 let s = format!("Saved {}", path.display());
                 self.settings.add_recent(&path.to_string_lossy());
                 self.save_settings();
@@ -702,8 +765,9 @@ impl VoltApp {
 
     /// Open a project file (from the dialog, the command line or a file dropped on the window).
     pub fn open_file(&mut self, path: PathBuf) {
-        let ron_format = path.extension().is_some_and(|e| e == "ron");
+        let ron_format = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ron"));
         match crate::settings::read_limited(&path).and_then(|t| Project::from_text(&t, ron_format)) {
+            Ok(_) if !self.may_discard() => {}
             Ok(p) => {
                 self.settings.add_recent(&path.to_string_lossy());
                 self.save_settings();
@@ -714,14 +778,14 @@ impl VoltApp {
     }
 
     pub(crate) fn export(&mut self, ext: &str) {
-        let Some(path) = crate::platform::get().pick_save(&ext.to_uppercase(), &[ext], &format!("{}.{ext}", self.project.name)) else { return };
+        let Some(path) = crate::platform::get().pick_save(&ext.to_uppercase(), &[ext], &format!("{}.{ext}", crate::settings::file_stem(&self.project.name))) else { return };
         let nl = netlist::build(&self.project);
         let bytes = match ext {
             "pdf" => export::pdf_with(&self.project, &nl, &self.export_opts()),
             "svg" => export::svg_with(&self.project, &nl, &self.export_opts()).into_bytes(),
             _ => export::bom_csv_with(&self.project, self.settings.bom_cols).into_bytes(),
         };
-        self.status = match std::fs::write(&path, bytes) {
+        self.status = match crate::settings::write_atomic(&path, &bytes) {
             Ok(()) => format!("Exported {}", path.display()),
             Err(e) => format!("Export failed: {e}"),
         };
@@ -1561,11 +1625,15 @@ impl VoltApp {
     }
 
     pub(crate) fn troubleshoot(&mut self, ui: &mut Ui) {
-        if let Some(rx) = &self.ai_job
-            && let Ok(res) = rx.try_recv() {
-                self.ai_answer = res.unwrap_or_else(|e| format!("AI request failed: {e}"));
-                self.ai_job = None;
-            }
+        let got = self.ai_job.as_ref().and_then(|rx| match rx.try_recv() {
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Ok(res) => Some(res),
+            Err(_) => Some(Err("the request ended without an answer".into())),
+        });
+        if let Some(res) = got {
+            self.ai_answer = res.unwrap_or_else(|e| format!("AI request failed: {e}"));
+            self.ai_job = None;
+        }
         let findings = troubleshoot::diagnose(&self.project, &self.nl, self.rt.as_ref());
         let half = ui.available_width() / 2.0 - 8.0;
         ui.horizontal_top(|ui| {
@@ -1592,7 +1660,8 @@ impl VoltApp {
                 ui.label(t("ASK THE AI ASSISTANT").size(11.5).color(dim()));
                 ui.add(egui::TextEdit::multiline(&mut self.ai_question).hint_text("e.g. Why does the motor stop when I release START?").desired_rows(2).desired_width(half));
                 ui.horizontal(|ui| {
-                    if self.ai_key.is_empty() {
+                    // Shown while typing too; only a key from the environment hides it.
+                    if std::env::var_os("ANTHROPIC_API_KEY").is_none_or(|k| k.is_empty()) {
                         ui.add(egui::TextEdit::singleline(&mut self.ai_key).password(true).hint_text("Anthropic API key").desired_width(200.0));
                     }
                     let busy = self.ai_job.is_some();
@@ -1623,6 +1692,13 @@ impl VoltApp {
             }
         });
         self.show_help = help;
+    }
+
+    /// The window is about to close: keep it open when unsaved changes should stay.
+    pub(crate) fn on_close(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().close_requested()) && self.screenshot.is_none() && !self.may_discard() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
     }
 
     pub(crate) fn shortcuts(&mut self, ctx: &egui::Context) {
@@ -1676,7 +1752,9 @@ impl VoltApp {
             match (k, cmd) {
                 (Key::S, true) => self.save(),
                 (Key::O, true) => self.open(),
-                (Key::N, true) => self.load(Project { name: "Untitled".into(), ..Default::default() }, None),
+                (Key::N, true) => {
+                self.replace(Project { name: "Untitled".into(), ..Default::default() });
+            },
                 (Key::Space, false) => {
                     if self.running {
                         self.running = false;
@@ -1728,6 +1806,7 @@ impl eframe::App for VoltApp {
                 std::process::exit(2);
             }
         }
+        self.on_close(&ctx);
         self.shortcuts(&ctx);
         if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())) {
             if path.extension().is_some_and(|e| e == "voltlib") {
@@ -1762,7 +1841,8 @@ impl eframe::App for VoltApp {
                 if !self.last_json.is_empty() {
                     self.undo.push(std::mem::replace(&mut self.last_json, cur));
                     self.redo.clear();
-                    if self.undo.len() > 200 {
+                    // At most 200 steps and 256 MB: one step of a 5 000-part drawing is several MB.
+                    while self.undo.len() > 200 || self.undo.len() > 1 && self.undo.iter().map(String::len).sum::<usize>() > 256 << 20 {
                         self.undo.remove(0);
                     }
                 } else {
@@ -1772,9 +1852,11 @@ impl eframe::App for VoltApp {
         }
         if self.settings.autosave && self.path.is_some() && ctx.input(|i| i.time) - self.last_autosave > self.settings.autosave_min as f64 * 60.0 {
             self.last_autosave = ctx.input(|i| i.time);
-            if let Some(p) = self.path.clone() {
-                self.write_project(p);
-            }
+            // Not while simulating: the file would get the switch positions of that moment.
+            if self.mode == Mode::Schematic && self.unsaved()
+                && let Some(p) = self.path.clone() {
+                    self.write_project(p);
+                }
         }
         self.canvas.units_mm = self.settings.units_mm;
         let now = ctx.input(|i| i.time);
@@ -1837,6 +1919,35 @@ impl eframe::App for VoltApp {
     }
 }
 
+/// Fingerprint of what a save would keep, leaving out switch positions (they change while simulating).
+fn doc_key(p: &Project) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut p = p.clone();
+    p.components.iter_mut().for_each(|c| (c.actuated, c.position) = (false, 0));
+    let mut h = DefaultHasher::new();
+    p.to_json().hash(&mut h);
+    h.finish()
+}
+
+/// A wall-clock limit for work done between two frames (no clock in the web build: never spent).
+struct Budget(#[cfg(not(target_arch = "wasm32"))] std::time::Instant, #[cfg_attr(target_arch = "wasm32", allow(dead_code))] f64);
+
+impl Budget {
+    fn new(seconds: f64) -> Self {
+        Self(
+            #[cfg(not(target_arch = "wasm32"))]
+            std::time::Instant::now(),
+            seconds,
+        )
+    }
+    fn spent(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.0.elapsed().as_secs_f64() > self.1;
+        #[cfg(target_arch = "wasm32")]
+        false
+    }
+}
+
 /// PNG with the image's alpha kept (icons).
 pub fn save_png_rgba(path: &std::path::Path, img: &egui::ColorImage) -> bool {
     let Ok(file) = std::fs::File::create(path) else { return false };
@@ -1854,4 +1965,154 @@ pub(crate) fn save_png(path: &std::path::Path, img: &egui::ColorImage) -> bool {
     enc.set_depth(png::BitDepth::Eight);
     let data: Vec<u8> = img.pixels().iter().flat_map(|c| [c.r(), c.g(), c.b(), 255]).collect();
     enc.write_header().and_then(|mut w| w.write_image_data(&data)).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Event, PointerButton};
+
+    /// The whole app, driven without a window.
+    struct Rig {
+        ctx: egui::Context,
+        time: f64,
+        app: VoltApp,
+    }
+
+    impl Rig {
+        fn new() -> Self {
+            let mut app = VoltApp::new(None);
+            app.settings = Default::default();
+            let mut r = Self { ctx: egui::Context::default(), time: 0.0, app };
+            (0..3).for_each(|_| r.frame(Vec::new()));
+            r
+        }
+
+        fn frame(&mut self, events: Vec<Event>) {
+            self.time += 1.0 / 60.0;
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1470.0, 840.0))), time: Some(self.time), events, ..Default::default() };
+            let app = &mut self.app;
+            let mut frame = eframe::Frame::_new_kittest();
+            self.ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame)).textures_delta.clear();
+        }
+
+        fn button(&mut self, pos: Pos2, pressed: bool) {
+            self.frame(vec![Event::PointerMoved(pos), Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Default::default() }]);
+        }
+
+        fn cmd(&mut self, c: Cmd) {
+            let ctx = self.ctx.clone();
+            self.app.run_cmd(&ctx, c);
+        }
+    }
+
+    /// Random clicks, drags, menu commands and keys, in an order nobody would think of.
+    #[test]
+    fn random_use_never_panics() {
+        let mut seed = 11u64;
+        let mut below = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        let n: usize = std::env::var("FUZZ").ok().and_then(|n| n.parse().ok()).unwrap_or(1500);
+        let mut r = Rig::new();
+        let cmds = [Cmd::Undo, Cmd::Undo, Cmd::Redo, Cmd::Cut, Cmd::Copy, Cmd::Paste, Cmd::Duplicate, Cmd::SelectAll, Cmd::Delete, Cmd::Rotate, Cmd::MirrorX, Cmd::AutoWire, Cmd::Simulate, Cmd::Simulate, Cmd::Stop, Cmd::Stop, Cmd::DcOp, Cmd::Fit, Cmd::New, Cmd::ExampleDol, Cmd::ExampleFwdRev, Cmd::ExampleTimer, Cmd::Insert(Kind::Motor3Ph), Cmd::Text, Cmd::Drc, Cmd::LearningHub];
+        let keys = [Key::Escape, Key::Delete, Key::W, Key::B, Key::T, Key::R, Key::X, Key::Tab, Key::ArrowLeft, Key::Space, Key::F];
+        let mut down = false;
+        for _ in 0..n {
+            // Mostly on or near a part, so that drags really hold something.
+            let parts = &r.app.project.components;
+            let at = if parts.is_empty() || below(4) == 0 {
+                pos2(100.0 + below(900) as f32, 100.0 + below(700) as f32)
+            } else {
+                let c = parts[below(parts.len())].pos;
+                r.app.canvas.view_rect.min + r.app.canvas.offset + vec2(c[0], c[1]) * r.app.canvas.zoom
+            };
+            // Only over the drawing: the panels hold buttons that open other things.
+            let at = r.app.canvas.view_rect.shrink(4.0).clamp(at);
+            match below(10) {
+                0..=2 => {
+                    down = !down;
+                    r.button(at, down);
+                }
+                3..=5 => r.frame(vec![Event::PointerMoved(at)]),
+                6 | 7 => r.cmd(cmds[below(cmds.len())]),
+                8 => {
+                    let key = keys[below(keys.len())];
+                    r.frame(vec![Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+                    r.frame(vec![Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers: Default::default() }]);
+                }
+                _ => {
+                    // Back to the select tool, or nearly every click would place a part.
+                    r.app.hub.open = None;
+                    r.app.canvas.tool = Tool::Select;
+                }
+            }
+            r.frame(Vec::new());
+        }
+    }
+
+    #[test]
+    fn undo_and_delete_in_the_middle_of_a_drag() {
+        for what in [Cmd::Undo, Cmd::Delete, Cmd::Cut, Cmd::New] {
+            let mut r = Rig::new();
+            r.cmd(Cmd::SelectAll);
+            r.cmd(Cmd::Duplicate); // the undo step
+            r.frame(Vec::new());
+            r.cmd(Cmd::SelectAll);
+            r.frame(Vec::new());
+            let c = r.app.project.components.last().unwrap().pos;
+            let at = r.app.canvas.view_rect.min + r.app.canvas.offset + vec2(c[0], c[1]) * r.app.canvas.zoom;
+            r.button(at, true);
+            r.frame(vec![Event::PointerMoved(at + vec2(30.0, 30.0))]);
+            r.frame(vec![Event::PointerMoved(at + vec2(40.0, 40.0))]);
+            assert_ne!(r.app.project.components.last().unwrap().pos, c, "the drag moves the parts");
+            let n = r.app.project.components.len();
+            r.cmd(what);
+            assert!(r.app.project.components.len() < n, "{what:?} does its work");
+            r.frame(vec![Event::PointerMoved(at + vec2(60.0, 60.0))]);
+            r.button(at, false);
+        }
+    }
+
+    #[test]
+    fn unsaved_changes_are_asked_about_before_they_are_lost() {
+        let dir = std::env::temp_dir().join(format!("voltcad_test_unsaved_{}", std::process::id()));
+        let file = dir.join("a.voltcad");
+        let mut r = Rig::new();
+        r.app.ask_unsaved = |_| panic!("nothing changed, so nothing to ask");
+        r.app.project.components[0].actuated ^= true; // operating a switch isn't an edit
+        r.cmd(Cmd::ExampleDol);
+        r.app.write_project(file.clone());
+
+        r.app.project.name = "Edited".into();
+        r.app.ask_unsaved = |_| None;
+        r.cmd(Cmd::New);
+        assert_eq!(r.app.project.name, "Edited", "cancel keeps the drawing");
+        r.app.open_file(file.clone());
+        assert_eq!(r.app.project.name, "Edited");
+
+        r.app.ask_unsaved = |_| Some(true);
+        r.cmd(Cmd::New);
+        assert_eq!(r.app.project.name, "Untitled");
+        assert!(std::fs::read_to_string(&file).unwrap().contains("Edited"), "saved before it was replaced");
+
+        r.app.project.name = "Throw away".into();
+        r.app.ask_unsaved = |_| Some(false);
+        r.app.open_file(file.clone());
+        assert_eq!(r.app.project.name, "Edited");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn menu_commands_leave_the_drawing_alone_behind_a_hub() {
+        let mut r = Rig::new();
+        r.cmd(Cmd::SelectAll);
+        r.cmd(Cmd::LearningHub);
+        let before = r.app.project.to_json();
+        for c in [Cmd::Cut, Cmd::Delete, Cmd::Duplicate, Cmd::Rotate, Cmd::AutoWire] {
+            r.cmd(c);
+        }
+        assert_eq!(r.app.project.to_json(), before);
+    }
 }

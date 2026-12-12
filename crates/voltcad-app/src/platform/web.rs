@@ -12,6 +12,9 @@ impl Platform for Web {
     fn pick_save(&self, _desc: &str, _exts: &[&str], _name: &str) -> Option<PathBuf> {
         None // shortcut: no downloads yet; upgrade with a Blob + <a download> bridge.
     }
+    fn ask_unsaved(&self, _name: &str) -> Option<bool> {
+        Some(false) // shortcut: nothing can be saved on the web yet, so there is nothing to ask.
+    }
     fn open_url(&self, url: &str) -> bool {
         web_sys::window().and_then(|w| w.open_with_url_and_target(url, "_blank").ok()).is_some()
     }

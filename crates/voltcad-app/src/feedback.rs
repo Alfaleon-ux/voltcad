@@ -14,7 +14,8 @@ pub struct Feedback {
     pub category: usize,
     pub text: String,
     pub email: String,
-    pub screenshot: bool,
+    /// Put a copy of the drawing (only the drawing, not the window) beside it.
+    pub drawing: bool,
     pub consent: bool,
     pub status: String,
 }
@@ -26,7 +27,7 @@ struct Record<'a> {
     text: &'a str,
     email: Option<&'a str>,
     app_version: &'a str,
-    screenshot: Option<String>,
+    drawing: Option<String>,
 }
 
 /// Empty is fine (email is optional); otherwise a plain local@domain.tld shape, no spaces, sane length.
@@ -78,7 +79,7 @@ impl Feedback {
         out
     }
 
-    /// Write feedback.json into `dir`. The screenshot (if any) is written beside it by the app.
+    /// Write feedback.json into `dir`. The drawing (if wanted) is written beside it by the app.
     pub fn save(&self, dir: &std::path::Path) -> std::io::Result<PathBuf> {
         let rec = Record {
             stars: self.stars,
@@ -86,7 +87,7 @@ impl Feedback {
             text: self.text.trim(),
             email: Some(self.email.trim()).filter(|e| !e.is_empty()),
             app_version: env!("CARGO_PKG_VERSION"),
-            screenshot: self.screenshot.then(|| "screenshot.png".to_string()),
+            drawing: self.drawing.then(|| "drawing.svg".to_string()),
         };
         let path = dir.join("feedback.json");
         crate::settings::write_atomic(&path, serde_json::to_string_pretty(&rec).unwrap_or_default().as_bytes())?;

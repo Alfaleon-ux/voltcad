@@ -13,6 +13,9 @@ impl Platform for Windows {
     fn pick_save(&self, desc: &str, exts: &[&str], name: &str) -> Option<PathBuf> {
         desktop::pick_save(desc, exts, name)
     }
+    fn ask_unsaved(&self, name: &str) -> Option<bool> {
+        desktop::ask_unsaved(name)
+    }
     fn open_url(&self, url: &str) -> bool {
         std::process::Command::new("explorer.exe").arg(url).spawn().is_ok()
     }

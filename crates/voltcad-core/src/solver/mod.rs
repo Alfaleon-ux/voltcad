@@ -9,6 +9,8 @@ use nalgebra::{DMatrix, DVector};
 
 const VT: f64 = 0.025852;
 const GMIN: f64 = 1e-9;
+/// Largest system solved. shortcut: the matrix is dense (memory m², time m³); use a sparse solver to go further.
+const MAX_UNKNOWNS: usize = 3000;
 
 #[derive(Clone, Copy, Debug)]
 pub enum Wave {
@@ -190,6 +192,12 @@ impl Sim {
     fn solve(&mut self, dc: bool) -> Result<(), String> {
         let nn = self.n - 1;
         let m = nn + self.nb;
+        if m == 0 {
+            return Ok(()); // nothing but ground
+        }
+        if m > MAX_UNKNOWNS {
+            return Err(format!("This drawing is too large to simulate ({m} unknowns, the limit is {MAX_UNKNOWNS})"));
+        }
         let nonlinear = self.elems.iter().any(Elem::is_nonlinear);
         let mut x = self.x.clone();
         let t = self.t;

@@ -113,7 +113,7 @@ pub fn install(file: &Path, force: bool) -> Result<Outcome, String> {
 
 /// Remove an installed pack (never the built-in one).
 pub fn remove_from(root: &Path, id: &str) -> Result<(), String> {
-    if id == library::BUILTIN || id.is_empty() || id.contains(['/', '\\']) || id.contains("..") {
+    if id == library::BUILTIN || id.is_empty() || id.starts_with('.') || id.contains(['/', '\\']) {
         return Err("this pack can't be removed".into());
     }
     std::fs::remove_dir_all(root.join(id)).map_err(|e| e.to_string())
@@ -152,6 +152,9 @@ mod tests {
             write_atomic(&p, text.as_bytes()).unwrap();
             p
         };
+        for id in ["", ".", "..", "a/../.."] {
+            assert!(remove_from(&root, id).is_err(), "{id:?} would delete more than one pack");
+        }
         let v1 = file("v1.voltlib", &pack("1.0.0", serde_json::json!([lamp("a")])));
         assert!(matches!(install_into(&root, &v1, false).unwrap(), Outcome::Installed { ref version, .. } if version == "1.0.0"));
         let v2 = file("v2.voltlib", &pack("1.1.0", serde_json::json!([lamp("a"), lamp("b")])));

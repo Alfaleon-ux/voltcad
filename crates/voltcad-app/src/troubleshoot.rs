@@ -106,7 +106,8 @@ pub fn diagnose(p: &Project, nl: &Netlist, rt: Option<&Runtime>) -> Vec<Finding>
 /// Plain-text description of the circuit and its state, for the AI.
 pub fn context(p: &Project, nl: &Netlist, rt: Option<&Runtime>, findings: &[Finding]) -> String {
     let mut s = format!("Project: {}\n\n{}", p.name, nl.report(p, &[]));
-    s.truncate(12_000);
+    // At a character boundary: names and values hold Ω, µ or any script.
+    s.truncate(s.floor_char_boundary(12_000));
     s += "\n* DIAGNOSIS\n";
     for x in findings {
         s += &format!("- {} ({})\n", x.title, x.fix);
@@ -171,6 +172,11 @@ mod tests {
         assert!(f.iter().any(|x| x.title.contains("S0 emergency stop is latched")));
         assert!(!context(&p, &nl, Some(&rt), &f).is_empty());
         let static_only = diagnose(&p, &nl, None);
+        // A long netlist is cut at 12 000 bytes; with two-byte characters that must not land inside one.
+        for pad in ["", "x"] {
+            p.name = format!("{pad}{}", "Ω".repeat(8_000));
+            assert!(context(&p, &nl, None, &[]).len() < 12_100);
+        }
         assert!(static_only.iter().any(|x| x.severity == Severity::Ok), "the example passes the rules check");
     }
 }

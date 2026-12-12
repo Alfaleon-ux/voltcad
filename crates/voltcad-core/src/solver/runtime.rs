@@ -337,6 +337,8 @@ impl Runtime {
                         Model::Coil { .. } => {
                             add(r(pin(0), pin(1), rated / 0.05), &mut elems);
                         }
+                        // A placeholder for a missing pack has no pins; a one-pin symbol has nothing to bridge.
+                        Model::Open if d.pins.len() < 2 => {}
                         Model::Open => {
                             add(r(pin(0), pin(1), 1e9), &mut elems);
                         }
@@ -740,7 +742,7 @@ impl Runtime {
                 s.rms = out;
             }
             Model::Motor { windings } => {
-                let n = windings.len() as f64;
+                let n = windings.len().max(1) as f64;
                 let i2 = self.comp_elems[ci].iter().step_by(2).map(|&e| self.sim.current(e).powi(2)).sum::<f64>() / n;
                 let s = &mut self.state[ci];
                 s.i_rms2 += (i2 - s.i_rms2) * k(0.05);

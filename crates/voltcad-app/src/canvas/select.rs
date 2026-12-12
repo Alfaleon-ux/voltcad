@@ -306,6 +306,7 @@ impl Canvas {
         if self.set.is_empty() {
             return false;
         }
+        self.cancel();
         let n = p.components.len();
         for &i in self.set.comps.iter().rev().filter(|&&i| i < n) {
             p.components.remove(i);

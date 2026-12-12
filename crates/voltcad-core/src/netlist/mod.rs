@@ -104,15 +104,24 @@ pub fn build(p: &Project) -> Netlist {
             let (x0, x1) = (cell(s[0].x.min(s[1].x) - 1.0), cell(s[0].x.max(s[1].x) + 1.0));
             let (y0, y1) = (cell(s[0].y.min(s[1].y) - 1.0), cell(s[0].y.max(s[1].y) + 1.0));
             let mut near: Vec<usize> = Vec::new();
-            for cx in x0..=x1 {
-                for cy in y0..=y1 {
-                    if let Some(v) = grid.get(&(w.sheet, cx, cy)) {
+            if (i64::from(x1 - x0) + 1) * (i64::from(y1 - y0) + 1) > grid.len() as i64 {
+                // A long diagonal covers more cells than are in use: look through the used ones instead.
+                for (&(sh, cx, cy), v) in &grid {
+                    if sh == w.sheet && (x0..=x1).contains(&cx) && (y0..=y1).contains(&cy) {
                         near.extend_from_slice(v);
+                    }
+                }
+            } else {
+                for cx in x0..=x1 {
+                    for cy in y0..=y1 {
+                        if let Some(v) = grid.get(&(w.sheet, cx, cy)) {
+                            near.extend_from_slice(v);
+                        }
                     }
                 }
             }
             let mut on: Vec<(f32, usize)> = near.into_iter().filter_map(|i| on_segment(ps.pts[i], s[0], s[1]).map(|t| (t, i))).collect();
-            on.sort_by(|x, y| x.0.total_cmp(&y.0));
+            on.sort_by(|x, y| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)));
             on.dedup_by_key(|x| x.1);
             for pair in on.windows(2) {
                 if pair[0].1 != pair[1].1 {

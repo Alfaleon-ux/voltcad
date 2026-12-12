@@ -7,6 +7,7 @@ use muda::{AboutMetadata, Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem,
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Cmd {
+    Quit,
     New,
     Open,
     Save,
@@ -90,7 +91,8 @@ impl MenuBar {
         let _ = app.append(&PredefinedMenuItem::hide_others(None));
         let _ = app.append(&PredefinedMenuItem::show_all(None));
         sep(&app);
-        let _ = app.append(&PredefinedMenuItem::quit(None));
+        // Not the predefined item: that one ends the app without asking about unsaved changes.
+        add(&app, "Quit VoltCAD", "CmdOrCtrl+Q", Cmd::Quit);
 
         let file = Submenu::new("File", true);
         add(&file, "New", "CmdOrCtrl+N", Cmd::New);

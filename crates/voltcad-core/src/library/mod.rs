@@ -105,7 +105,7 @@ pub struct LibDef {
     /// Device type for the library's "Type" view (PROXIMITY, TRANSMITTER...); empty = inferred from the name.
     pub typ: &'static str,
     pub pins: Vec<(&'static str, f32, f32)>,
-    pub(crate) draw: Vec<Value>,
+    pub(crate) draw: &'static [Value],
     pub model: Model,
     pub bbox: Rect,
     /// Isometric study of this device (`iso::find`); empty = none.
@@ -186,7 +186,7 @@ pub fn render(def: &LibDef, active: bool, pos: u8, value: &str) -> Vec<Prim> {
             vec2(cx + r * a.cos(), cy + r * a.sin())
         }).collect(), false))
     };
-    for e in &def.draw {
+    for e in def.draw {
         let tag = e.get(0).and_then(Value::as_str).unwrap_or("");
         let x = f(e, 1);
         // Optional trailing condition string on primitives and contact macros.

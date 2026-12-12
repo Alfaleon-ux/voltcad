@@ -722,8 +722,8 @@ impl VoltApp {
                 }
             }
             if hub::pill(ui, "OPEN EXAMPLE", true).clicked()
-                && let Some(p) = lessons().get(self.hub.lesson).and_then(|l| voltcad_core::examples::by_id(&l.example)) {
-                    self.load(p, None);
+                && let Some(p) = lessons().get(self.hub.lesson).and_then(|l| voltcad_core::examples::by_id(&l.example))
+                && self.replace(p) {
                     self.close_hub();
                 }
             if hub::pill(ui, "EXPORT PDF", true).clicked() {
@@ -749,7 +749,9 @@ impl VoltApp {
             }
         }
         p.name = format!("{} (fault case)", c.id);
-        self.load(p, None);
+        if !self.replace(p) {
+            return;
+        }
         self.fault_run = (self.settings.fault_rate > 0).then(|| FaultRun { case: c.id.clone(), target: c.fault.target.clone(), started: now, tries: 0 });
         self.close_hub();
         self.status = format!("{}: {}. Measure with PLAY and the meters, select the faulty part, then press THIS IS THE FAULT in the inspector.", c.id, c.symptom);
@@ -1019,8 +1021,8 @@ impl VoltApp {
             ui.horizontal(|ui| {
                 self.bookmark_button(ui, &l.id);
                 if hub::pill(ui, "OPEN EXAMPLE", true).clicked()
-                    && let Some(p) = voltcad_core::examples::by_id(&l.example) {
-                        self.load(p, None);
+                    && let Some(p) = voltcad_core::examples::by_id(&l.example)
+                    && self.replace(p) {
                         self.close_hub();
                     }
             });
@@ -1150,7 +1152,8 @@ impl VoltApp {
                 && let Some(p) = crate::platform::get().pick_open("VoltCAD settings", &["json"]) {
                     match crate::settings::read_limited(&p).and_then(|t| crate::settings::Settings::from_profile(&t)) {
                         Ok(s) => {
-                            self.settings = s;
+                            // Someone else's profile never switches the online assistant on.
+                            self.settings = crate::settings::Settings { recent: self.settings.recent.clone(), ai_enabled: self.settings.ai_enabled, ..s };
                             self.apply_and_tell(now);
                             self.status = "Settings profile imported".into();
                         }
@@ -1561,8 +1564,8 @@ impl VoltApp {
             ui.add(egui::TextEdit::multiline(&mut self.feedback.text).desired_rows(7).desired_width(f32::INFINITY).char_limit(MAX_TEXT).hint_text("What happened, what you expected, or your idea").font(FontId::monospace(13.0)));
             ui.label(RichText::new(format!("{} / {MAX_TEXT}", self.feedback.text.chars().count())).monospace().size(11.0).color(dim()));
             ui.add_space(6.0);
-            hub::check_row(ui, &mut self.feedback.screenshot, "Attach a screenshot of the current drawing", None);
-            if self.feedback.screenshot {
+            hub::check_row(ui, &mut self.feedback.drawing, "Keep a copy of the current drawing with it", None);
+            if self.feedback.drawing {
                 let (rect, _) = ui.allocate_exact_size(vec2(360.0, 200.0), Sense::hover());
                 ui.painter().rect_stroke(rect, 8.0, Stroke::new(1.0, dim()), egui::StrokeKind::Inside);
                 draw_project(&ui.painter_at(rect.shrink(6.0)), rect.shrink(6.0), &self.project, None);
@@ -1613,16 +1616,22 @@ impl VoltApp {
         if save || send {
             match crate::feedback::Feedback::new_dir().ok_or_else(|| "no home folder".to_string()).and_then(|d| self.feedback.save(&d).map(|_| d).map_err(|e| e.to_string())) {
                 Ok(dir) => {
-                    if self.feedback.screenshot {
-                        let png = dir.join("screenshot.png");
-                        ui.ctx().request_screenshot(move |img| {
-                            crate::app::save_png(&png, &img);
-                        });
-                    }
                     self.feedback.status = format!("Saved in {}", dir.display());
+                    if self.feedback.drawing {
+                        // The drawing itself, without the title block's name: a picture of the window would
+                        // show this form with the email address in it.
+                        let opts = voltcad_core::export::ExportOpts { sheet: self.canvas.sheet, ..Default::default() };
+                        let svg = voltcad_core::export::svg_with(&self.project, &voltcad_core::netlist::build(&self.project), &opts);
+                        if let Err(e) = crate::settings::write_atomic(&dir.join("drawing.svg"), svg.as_bytes()) {
+                            self.feedback.status = format!("Saved, but the drawing couldn't be written: {e}");
+                        }
+                    }
                     if send {
                         crate::platform::get().open_url(&self.feedback.mailto());
                         self.feedback.status += " — mail draft opened";
+                        if self.feedback.drawing {
+                            self.feedback.status += "; drag drawing.svg into it if you want to share the drawing";
+                        }
                     }
                     self.hub.previous_loaded = false;
                     self.react(Mood::Celebrate, "ZUSSSHH! FEEDBACK SAVED", now);

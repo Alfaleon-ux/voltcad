@@ -10,11 +10,30 @@ pub fn pick_save(desc: &str, exts: &[&str], name: &str) -> Option<PathBuf> {
     rfd::FileDialog::new().add_filter(desc, exts).set_file_name(name).save_file()
 }
 
+pub fn ask_unsaved(name: &str) -> Option<bool> {
+    use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
+    let (save, drop) = ("Save", "Don't Save");
+    let r = MessageDialog::new()
+        .set_level(MessageLevel::Warning)
+        .set_title("Save changes?")
+        .set_description(format!("\"{name}\" has changes that are not saved. They are lost if you don't save them."))
+        .set_buttons(MessageButtons::YesNoCancelCustom(save.into(), drop.into(), "Cancel".into()))
+        .show();
+    match r {
+        MessageDialogResult::Yes => Some(true),
+        MessageDialogResult::No => Some(false),
+        MessageDialogResult::Custom(b) if b == save => Some(true),
+        MessageDialogResult::Custom(b) if b == drop => Some(false),
+        _ => None,
+    }
+}
+
 pub fn post_json(url: &str, headers: &[(&str, &str)], body: &serde_json::Value) -> Result<serde_json::Value, String> {
     if !url.starts_with("https://") {
         return Err("only HTTPS is allowed".into());
     }
-    let mut req = ureq::post(url);
+    // No redirects: the API key in the headers must not travel to another host. The limit ends a dead connection.
+    let mut req = ureq::post(url).config().max_redirects(0).timeout_global(Some(std::time::Duration::from_secs(120))).build();
     for (k, v) in headers {
         req = req.header(*k, *v);
     }
@@ -33,6 +52,9 @@ impl super::Platform for Generic {
     }
     fn pick_save(&self, desc: &str, exts: &[&str], name: &str) -> Option<PathBuf> {
         pick_save(desc, exts, name)
+    }
+    fn ask_unsaved(&self, name: &str) -> Option<bool> {
+        ask_unsaved(name)
     }
     fn open_url(&self, url: &str) -> bool {
         std::process::Command::new("xdg-open").arg(url).spawn().is_ok()

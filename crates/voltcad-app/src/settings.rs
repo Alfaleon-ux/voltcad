@@ -164,9 +164,10 @@ impl Settings {
         self.case_scores.truncate(1000);
     }
 
-    /// The settings as a profile file (JSON).
+    /// The settings as a profile file (JSON). Profiles get shared, so the recent files stay out:
+    /// their paths name the person and their projects.
     pub fn to_profile(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_default()
+        serde_json::to_string_pretty(&Settings { recent: Vec::new(), ..self.clone() }).unwrap_or_default()
     }
 
     /// Read a profile file: must be a JSON object; unknown fields are ignored, values are clamped.
@@ -185,7 +186,19 @@ impl Settings {
     }
 
     pub fn load() -> Self {
-        Self::path().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+        Self::path().map(|p| Self::load_from(&p)).unwrap_or_default()
+    }
+
+    /// Read and clamp the settings file. A damaged one is kept as `settings.json.bad`, because the next
+    /// save would otherwise wipe the learning progress in it.
+    fn load_from(path: &std::path::Path) -> Self {
+        if !path.exists() {
+            return Self::default();
+        }
+        read_limited(path).and_then(|t| Self::from_profile(&t)).unwrap_or_else(|_| {
+            let _ = std::fs::copy(path, path.with_extension("json.bad"));
+            Self::default()
+        })
     }
 
     /// False when the file couldn't be written.
@@ -208,8 +221,8 @@ impl Settings {
 /// VoltCAD's own folder in Application Support.
 pub fn app_dir() -> Option<PathBuf> {
     if cfg!(test) {
-        // Tests never touch the real settings.
-        return Some(std::env::temp_dir().join(format!("voltcad_test_home_{}", std::process::id())));
+        // Tests never touch the real settings, nor each other's (each runs on its own thread).
+        return Some(std::env::temp_dir().join(format!("voltcad_test_home_{}_{:?}", std::process::id(), std::thread::current().id())));
     }
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/VoltCAD"))
 }
@@ -221,11 +234,35 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()>
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
+    // Through a link: replace the file it points to, not the link.
+    let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let old = std::fs::metadata(path).map(|m| m.permissions()).ok();
+    if old.as_ref().is_some_and(|p| p.readonly()) {
+        return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "the file is read-only"));
+    }
     let tmp = path.with_extension(format!("{}.tmp", path.extension().and_then(|e| e.to_str()).unwrap_or("")));
-    let mut f = std::fs::File::create(&tmp)?;
-    f.write_all(bytes)?;
-    f.sync_all()?;
-    std::fs::rename(&tmp, path)
+    let mut f = match std::fs::File::create(&tmp) {
+        Ok(f) => f,
+        // shortcut: the App Sandbox grants only the picked file, not a sibling, so this write isn't crash-safe;
+        // use NSFileManager's item replacement folder for the first sandboxed release.
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            let mut f = std::fs::File::create(path)?;
+            f.write_all(bytes)?;
+            return f.sync_all();
+        }
+        Err(e) => return Err(e),
+    };
+    // A private file (0600) stays private.
+    let done = old.map_or(Ok(()), |p| f.set_permissions(p)).and_then(|()| f.write_all(bytes)).and_then(|()| f.sync_all()).and_then(|()| std::fs::rename(&tmp, path));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done
+}
+
+/// A project name as a file name to suggest: no folder separators.
+pub fn file_stem(name: &str) -> String {
+    name.replace(['/', ':', '\\'], "-")
 }
 
 /// Largest project or library file VoltCAD will open (guards against huge or hostile files).
@@ -259,6 +296,51 @@ mod tests {
         assert!(back.ui_scale <= 1.6 && back.grid_mm == 5.0, "imported values are clamped");
         assert!(Settings::from_profile("[1,2]").is_err() && Settings::from_profile("nope").is_err());
         assert!(!Settings::default().ai_enabled, "Ask AI is off by default");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_shared_profile_has_no_file_paths() {
+        let st = Settings { recent: vec!["/Users/someone/Client X/plant.voltcad".into()], ..Settings::default() };
+        assert!(!st.to_profile().contains("someone"));
+    }
+
+    #[test]
+    fn a_damaged_settings_file_is_kept_and_odd_values_are_clamped() {
+        let dir = std::env::temp_dir().join(format!("voltcad_test_bad_{}", std::process::id()));
+        let p = dir.join("settings.json");
+        write_atomic(&p, br#"{"autosave": true, "autosave_min": 0, "ui_scale": 50.0}"#).unwrap();
+        let s = Settings::load_from(&p);
+        assert!(s.autosave && s.autosave_min == 1 && s.ui_scale <= 1.6, "autosave_min 0 would write the file on every frame");
+        write_atomic(&p, b"{\"completed_lessons\": [\"dol\"").unwrap();
+        assert!(Settings::load_from(&p) == Settings::default());
+        assert!(std::fs::read_to_string(dir.join("settings.json.bad")).unwrap().contains("dol"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn saving_keeps_permissions_links_and_works_without_folder_access() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("voltcad_test_perm_{}", std::process::id()));
+        let p = dir.join("a.voltcad");
+        write_atomic(&p, b"one").unwrap();
+        let mode = |m: u32, f: &std::path::Path| std::fs::set_permissions(f, std::fs::Permissions::from_mode(m)).unwrap();
+        mode(0o600, &p);
+        write_atomic(&p, b"two").unwrap();
+        assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600, "a private file stays private");
+        let link = dir.join("link.voltcad");
+        std::os::unix::fs::symlink(&p, &link).unwrap();
+        write_atomic(&link, b"three").unwrap();
+        assert!(link.is_symlink() && std::fs::read(&p).unwrap() == b"three");
+        // Like the App Sandbox: the file may be written, but nothing may be created beside it.
+        mode(0o500, &dir);
+        let r = write_atomic(&p, b"four");
+        mode(0o700, &dir);
+        r.unwrap();
+        assert_eq!(std::fs::read(&p).unwrap(), b"four");
+        mode(0o400, &p);
+        assert!(write_atomic(&p, b"five").is_err(), "a read-only file is not replaced");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

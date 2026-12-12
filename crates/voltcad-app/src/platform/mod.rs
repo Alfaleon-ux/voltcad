@@ -19,6 +19,8 @@ pub trait Platform: Sync {
     fn pick_open(&self, desc: &str, exts: &[&str]) -> Option<PathBuf>;
     /// Ask where to save, suggesting `name`.
     fn pick_save(&self, desc: &str, exts: &[&str], name: &str) -> Option<PathBuf>;
+    /// Ask what to do with unsaved changes to `name`: save (true), drop them (false) or cancel (None).
+    fn ask_unsaved(&self, name: &str) -> Option<bool>;
     /// Open a URL (http, mailto) or a local folder with the system's handler.
     fn open_url(&self, url: &str) -> bool;
     /// POST JSON over HTTPS and return the JSON reply.
@@ -29,6 +31,14 @@ pub trait Platform: Sync {
 
 /// The platform this build runs on.
 pub fn get() -> &'static dyn Platform {
+    #[cfg(test)]
+    return &Inert;
+    #[cfg(not(test))]
+    real()
+}
+
+#[cfg_attr(test, allow(dead_code))]
+fn real() -> &'static dyn Platform {
     #[cfg(target_os = "macos")]
     return &macos::MacOs;
     #[cfg(target_os = "windows")]
@@ -37,4 +47,30 @@ pub fn get() -> &'static dyn Platform {
     return &web::Web;
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_arch = "wasm32")))]
     return &desktop::Generic;
+}
+
+/// Tests never open a dialog, a browser or a connection.
+#[cfg(test)]
+struct Inert;
+
+#[cfg(test)]
+impl Platform for Inert {
+    fn pick_open(&self, _: &str, _: &[&str]) -> Option<PathBuf> {
+        None
+    }
+    fn pick_save(&self, _: &str, _: &[&str], _: &str) -> Option<PathBuf> {
+        None
+    }
+    fn ask_unsaved(&self, _: &str) -> Option<bool> {
+        Some(false)
+    }
+    fn open_url(&self, _: &str) -> bool {
+        true
+    }
+    fn post_json(&self, _: &str, _: &[(&str, &str)], _: &serde_json::Value) -> Result<serde_json::Value, String> {
+        Err("offline".into())
+    }
+    fn native_menu(&self) -> bool {
+        false
+    }
 }

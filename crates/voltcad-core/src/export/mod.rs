@@ -212,7 +212,8 @@ fn drawing(p: &Project, nl: &Netlist, o: &ExportOpts, sheet: u16) -> (Vec<Item>,
 }
 
 fn esc_xml(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    // Control characters are not allowed in XML at all, not even escaped.
+    s.replace(|c: char| c.is_control(), " ").replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 pub fn svg(p: &Project, nl: &Netlist) -> String {
@@ -437,11 +438,15 @@ pub fn pdf_with_study(p: &Project, nl: &Netlist, o: &ExportOpts, study: Option<&
 }
 
 fn csv_field(s: &str) -> String {
-    if s.contains([',', '"', '\n']) {
-        format!("\"{}\"", s.replace('"', "\"\""))
-    } else {
-        s.to_string()
+    // One line per row, whatever the text holds.
+    let mut s = s.replace(|c: char| c.is_control(), " ");
+    // A drawing from someone else must not run a formula when its BOM is opened in a spreadsheet.
+    // Plain signed ratings like "-15V" stay as they are.
+    let signed = s.strip_prefix(['+', '-']).map(|r| r.chars().all(|c| c.is_alphanumeric() || ". ".contains(c)));
+    if s.starts_with(['=', '@']) || signed == Some(false) {
+        s.insert(0, '\'');
     }
+    if s.contains([',', '"']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s }
 }
 
 /// Bill of materials grouped by part type and value. Contacts are part of their coil/overload device.

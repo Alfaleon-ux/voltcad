@@ -75,12 +75,16 @@ impl<'de> Deserialize<'de> for Kind {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let s = String::deserialize(d)?;
         // A symbol from a library that isn't installed opens as a dashed placeholder instead of failing.
-        let lib = |id: &str| Kind::Lib(crate::library::find(id).unwrap_or_else(|| crate::library::placeholder(id)) as u16);
-        if let Some(id) = s.strip_prefix("lib:") {
-            return Ok(lib(id));
+        let lib = |id: &str| match crate::library::find(id) {
+            Some(i) => Ok(Kind::Lib(i as u16)),
+            None if crate::library::can_hold_missing() => Ok(Kind::Lib(crate::library::placeholder(id) as u16)),
+            None => Err(serde::de::Error::custom("too many symbols from missing libraries; install the library packs first")),
+        };
+        if let Some(id) = s.strip_prefix("lib:").filter(|id| id.len() <= 160) {
+            return lib(id);
         }
         if s.contains(':') && s.len() <= 160 {
-            return Ok(lib(&s));
+            return lib(&s);
         }
         ALL.iter().copied().find(|k| format!("{k:?}") == s).ok_or_else(|| serde::de::Error::custom(format!("unknown part kind {s}")))
     }

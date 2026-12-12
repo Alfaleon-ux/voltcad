@@ -27,6 +27,21 @@ Minor release: new features, and files from 1.3.0 still open unchanged.
 - A title block text over 60 bytes with accented letters could crash the app when settings were checked.
 - Autosave and opening a file no longer save Settings changes that were not applied yet.
 - While a new shortcut key is being recorded, the key no longer also runs its old action; Esc cancels.
+- Crashes: ASK AI on a long netlist with Ω or µ in it, PLAY with a symbol from a missing library or on an empty drawing, undo / delete / cut in the middle of a drag, and dragging after opening a file with a one-point wire.
+- Very large drawings no longer freeze the window: PLAY says when a drawing is too large to simulate.
+- Edit menu commands no longer change the hidden drawing while a hub is open.
+- The Ask AI key field stays while you type, and a request ends after 2 minutes at most.
+- A damaged settings file is kept as `settings.json.bad` instead of being overwritten.
+- Autosave waits until the simulation is stopped.
+
+### Security and privacy
+- **Unsaved changes are asked about** (Save / Don't Save / Cancel) before New, Open, examples, lessons, a dropped file or Quit replaces the drawing.
+- Exported settings profiles no longer contain the recent files list, and importing one never switches Ask AI on.
+- Feedback keeps a copy of the drawing (`drawing.svg`) instead of a picture of the window with your email address in it.
+- Saving keeps a file's permissions and links. Exports are written as safely as projects.
+- Ask AI doesn't follow redirects, so the key can't reach another host.
+- Project files and library packs are checked more strictly; BOM values that look like formulas are made harmless.
+- Full list: `docs/AUDIT_1.4.0.md`.
 
 ## 1.3.0: 2026-12-12
 

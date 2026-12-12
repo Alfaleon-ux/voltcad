@@ -156,14 +156,8 @@ impl Project {
 
     /// Next free designator for a prefix: K1, K2, ...
     pub fn next_designator(&self, prefix: &str) -> String {
-        let mut n = 1;
-        loop {
-            let d = format!("{prefix}{n}");
-            if !self.components.iter().any(|c| c.designator == d) {
-                return d;
-            }
-            n += 1;
-        }
+        let taken: std::collections::HashSet<&str> = self.components.iter().map(|c| c.designator.as_str()).collect();
+        (1..).map(|n| format!("{prefix}{n}")).find(|d| !taken.contains(d.as_str())).unwrap_or_default()
     }
 
     pub fn to_json(&self) -> String {
@@ -188,10 +182,14 @@ impl Project {
         const MAX_PARTS: usize = 20_000;
         const MAX_WIRES: usize = 100_000;
         const MAX_TEXT: usize = 4_096;
+        const MAX_SHEETS: usize = 1_000;
         if self.components.len() > MAX_PARTS || self.wires.len() > MAX_WIRES || self.notes.len() > MAX_PARTS {
             return Err(format!("too many items (limit {MAX_PARTS} parts, {MAX_WIRES} wires)"));
         }
-        let fin = |v: f32| v.is_finite() && v.abs() < 1e7;
+        if self.sheets.len() > MAX_SHEETS {
+            return Err(format!("too many sheets (limit {MAX_SHEETS})"));
+        }
+        let fin = |v: f32| v.is_finite() && v.abs() < 1e6;
         for c in &mut self.components {
             if !fin(c.pos[0]) || !fin(c.pos[1]) {
                 return Err(format!("part {} has an invalid position", c.designator));
@@ -203,12 +201,37 @@ impl Project {
             if c.pins.len() != want {
                 c.pins = c.kind.info().pins.iter().map(|p| p.0.to_string()).collect();
             }
+            if c.pins.iter().any(|p| p.len() > MAX_TEXT) {
+                return Err("a pin name is too long".into());
+            }
             c.rot %= 4;
+            c.position = c.position.min(7);
+            c.env = c.env.filter(|x| x.is_finite());
         }
         if self.wires.iter().any(|w| w.points.len() > 10_000 || w.points.iter().any(|q| !fin(q[0]) || !fin(q[1]))) {
             return Err("a wire has invalid points".into());
         }
-        let s = &self.sim;
+        // A wire needs two ends; dragging a part onto its neighbour could leave a one-point wire behind.
+        self.wires.retain(|w| w.points.len() >= 2);
+        for w in &mut self.wires {
+            if !(w.gauge > 0.0 && w.gauge <= 1000.0) {
+                w.gauge = 2.5;
+            }
+        }
+        if self.notes.iter().any(|n| !fin(n.pos[0]) || !fin(n.pos[1])) {
+            return Err("a note has an invalid position".into());
+        }
+        let texts = self.notes.iter().map(|n| &n.text).chain(self.wires.iter().map(|w| &w.net)).chain(self.sheets.iter().map(|s| &s.name)).chain([&self.name]);
+        if texts.into_iter().any(|t| t.len() > MAX_TEXT) {
+            return Err("a text is too long".into());
+        }
+        let d = SimSettings::default();
+        let s = &mut self.sim;
+        for (v, max, or) in [(&mut s.speed, 1e3, d.speed), (&mut s.window, 1e3, d.window), (&mut s.stop_time, 1e5, d.stop_time)] {
+            if !(*v > 0.0 && *v <= max) {
+                *v = or;
+            }
+        }
         if !(s.dt.is_finite() && s.dt > 0.0 && s.dt <= 1.0) {
             return Err("invalid simulation step".into());
         }

@@ -12,6 +12,13 @@ use std::sync::{OnceLock, RwLock};
 
 /// Id of the built-in pack.
 pub const BUILTIN: &str = "voltcad.builtin";
+/// Most symbols in the whole registry: `Kind::Lib` holds a 16-bit index.
+const MAX_REGISTRY: usize = 60_000;
+/// Most missing symbols that get a placeholder while the app runs (each one copies the registry).
+const MAX_MISSING: usize = 300;
+/// Longest text in a symbol, and the farthest a drawing may reach (a dashed line to 1e30 would never finish).
+const MAX_TEXT: usize = 200;
+const MAX_REACH: f64 = 2000.0;
 /// Most symbols one pack may hold.
 pub const MAX_SYMBOLS: usize = 5000;
 const PRIMITIVES: [&str; 23] = ["arc", "box", "circle", "co", "coil", "dash", "delay", "isomark", "key", "line", "link", "nc", "no", "poly", "proc", "push", "roller", "rotary", "text", "thermal", "toggle", "tripbox", "xmark"];
@@ -54,7 +61,7 @@ pub fn semver(v: &str) -> Option<(u32, u32, u32)> {
 
 fn manifest(v: &Value) -> Result<PackInfo, String> {
     let st = |k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
-    let id = st("id").filter(|s| !s.is_empty() && s.len() <= 64 && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))).ok_or("the pack has no valid id (letters, digits, . _ -)")?;
+    let id = st("id").filter(|s| !s.is_empty() && s.len() <= 64 && !s.starts_with('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))).ok_or("the pack has no valid id (letters, digits, . _ -)")?; // also a folder name: never ".."
     let version = st("version").filter(|s| semver(s).is_some()).ok_or("the pack has no valid version (like 1.0.0)")?;
     let min_app = st("min_app").unwrap_or_else(|| "1.3.0".into());
     if semver(&min_app).is_none() {
@@ -64,6 +71,27 @@ fn manifest(v: &Value) -> Result<PackInfo, String> {
     Ok(PackInfo { id, name: st("name").unwrap_or_default(), version, min_app, author: st("author").unwrap_or_default(), description: st("description").unwrap_or_default(), symbols: n })
 }
 
+/// Every number within reach and every text short, at any depth.
+fn sane(v: &Value) -> bool {
+    match v {
+        Value::Number(n) => n.as_f64().is_some_and(|x| x.abs() <= MAX_REACH),
+        Value::String(s) => s.len() <= MAX_TEXT,
+        Value::Array(a) => a.iter().all(sane),
+        _ => true,
+    }
+}
+
+/// Fewest pins the simulation of a model touches by position.
+fn min_pins(model: &str, out: &str) -> usize {
+    match (model, out) {
+        ("xfmr3", _) => 7,
+        ("dc_supply" | "bridge", _) => 4,
+        ("sensor", "pnp" | "npn") => 3,
+        ("coil" | "sensor", _) => 2,
+        _ => 1,
+    }
+}
+
 /// Check one symbol entry: its id when accepted, the reason when refused.
 fn check_symbol(e: &Value) -> Result<String, String> {
     let id = e.get("id").and_then(Value::as_str).filter(|s| !s.is_empty() && !s.contains(':') && s.len() <= 64).ok_or("missing or invalid id")?;
@@ -71,6 +99,9 @@ fn check_symbol(e: &Value) -> Result<String, String> {
         if e.get(k).and_then(Value::as_str).is_none_or(str::is_empty) {
             return Err(format!("{id}: missing {k}"));
         }
+    }
+    if ["name", "prefix", "value", "type", "iso_model", "draw", "pins"].iter().any(|k| !e.get(k).is_none_or(sane)) {
+        return Err(format!("{id}: a number or text is out of range"));
     }
     let cat = e.get("cat").and_then(Value::as_str).unwrap_or("");
     if !CATEGORIES.contains(&cat) {
@@ -122,6 +153,10 @@ fn check_symbol(e: &Value) -> Result<String, String> {
     let model = m.and_then(|m| m.get("type")).and_then(Value::as_str).unwrap_or("");
     if !MODELS.contains(&model) {
         return Err(format!("{id}: unknown model \"{model}\""));
+    }
+    let need = min_pins(model, m.and_then(|m| m.get("out")).and_then(Value::as_str).unwrap_or(""));
+    if pins.len() < need {
+        return Err(format!("{id}: the {model} model needs {need} pins"));
     }
     // Pin numbers used by the model must exist.
     let mut refs = Vec::new();
@@ -214,7 +249,7 @@ pub(super) fn build_def(d: &Value, pack: &'static str) -> LibDef {
         typ: st("type"),
         model: parse_model(&d["model"], pins.len()),
         pins,
-        draw: d["draw"].as_array().cloned().unwrap_or_default(),
+        draw: d["draw"].as_array().cloned().unwrap_or_default().leak(),
         bbox: Rect::NOTHING,
         iso_model: st("iso_model"),
     };
@@ -259,7 +294,7 @@ fn load_all() -> Vec<LibDef> {
     for text in texts {
         let Ok(r) = check_pack(text, env!("CARGO_PKG_VERSION")) else { continue };
         // A pack with refused entries isn't loaded at all; the first copy of an id wins.
-        if !r.rejected.is_empty() || packs.iter().any(|p| p.id == r.info.id) {
+        if !r.rejected.is_empty() || packs.iter().any(|p| p.id == r.info.id) || defs.len() + r.accepted.len() > MAX_REGISTRY {
             continue;
         }
         let pack = leak(&r.info.id);
@@ -313,6 +348,9 @@ pub fn load_pack_now(text: &str) -> Result<usize, String> {
     if packs().iter().any(|p| p.id == r.info.id) {
         return Ok(0);
     }
+    if lib().len() + r.accepted.len() > MAX_REGISTRY {
+        return Err("too many symbols are loaded".into());
+    }
     let pack = leak(&r.info.id);
     let n = r.accepted.len();
     crate::iso::register(r.iso);
@@ -321,6 +359,11 @@ pub fn load_pack_now(text: &str) -> Result<usize, String> {
         p.push(r.info);
     }
     Ok(n)
+}
+
+/// May another missing symbol get a placeholder? (A hostile file could name endless ones.)
+pub(crate) fn can_hold_missing() -> bool {
+    lib().iter().filter(|d| d.missing).count() < MAX_MISSING
 }
 
 /// A dashed placeholder for a symbol whose pack isn't installed, so the drawing still opens.
@@ -355,7 +398,7 @@ pub fn find(id: &str) -> Option<usize> {
 
 impl LibDef {
     fn duplicate(&self) -> LibDef {
-        LibDef { id: self.id, pack: self.pack, missing: self.missing, name: self.name, category: self.category, prefix: self.prefix, value: self.value, typ: self.typ, pins: self.pins.clone(), draw: self.draw.clone(), model: self.model.clone(), bbox: self.bbox, iso_model: self.iso_model }
+        LibDef { id: self.id, pack: self.pack, missing: self.missing, name: self.name, category: self.category, prefix: self.prefix, value: self.value, typ: self.typ, pins: self.pins.clone(), draw: self.draw, model: self.model.clone(), bbox: self.bbox, iso_model: self.iso_model }
     }
 }
 
@@ -394,6 +437,22 @@ mod tests {
         assert!(check_pack(&pack("t.future", "1.0.0", "9.0.0", serde_json::json!([lamp("a")])), "1.3.0").unwrap_err().contains("needs VoltCAD 9.0.0"));
         assert!(check_pack("[1]", "1.3.0").is_err());
         assert!(check_pack(&pack("bad id!", "1.0.0", "1.3.0", serde_json::json!([lamp("a")])), "1.3.0").is_err());
+    }
+
+    #[test]
+    fn hostile_packs_are_refused() {
+        for id in ["..", ".", ".hidden"] {
+            assert!(check_pack(&pack(id, "1.0.0", "1.3.0", serde_json::json!([lamp("a")])), "1.3.0").is_err(), "{id} is a folder name");
+        }
+        let mut far = lamp("far");
+        far["draw"] = serde_json::json!([["dash", 0, 0, 1e30, 0]]);
+        let mut long = lamp("long");
+        long["name"] = serde_json::json!("x".repeat(10_000));
+        let mut coil = lamp("coil");
+        coil["pins"] = serde_json::json!([["A1", 0, -20]]);
+        coil["model"] = serde_json::json!({"type": "coil"});
+        let r = check_pack(&pack("t.hostile", "1.0.0", "1.3.0", serde_json::json!([far, long, coil])), "1.3.0").unwrap();
+        assert_eq!((r.accepted.len(), r.rejected.len()), (0, 3), "{:?}", r.rejected);
     }
 
     #[test]
