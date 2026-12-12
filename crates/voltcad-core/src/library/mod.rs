@@ -108,6 +108,8 @@ pub struct LibDef {
     pub(crate) draw: Vec<Value>,
     pub model: Model,
     pub bbox: Rect,
+    /// Isometric study of this device (`iso::find`); empty = none.
+    pub iso_model: &'static str,
 }
 
 fn leak(s: &str) -> &'static str {

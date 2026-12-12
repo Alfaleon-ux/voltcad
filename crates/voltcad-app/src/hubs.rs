@@ -100,7 +100,14 @@ pub struct HubState {
     pub pack_report: Vec<String>,
     /// A downgrade (or reinstall) waiting for confirmation.
     pub pending_pack: Option<std::path::PathBuf>,
+    /// The isometric component study.
+    pub study: crate::learning::study::Study,
+    /// Below 1100 px: whether the right panel (a drawer then) is open.
+    pub drawer: bool,
 }
+
+/// Narrower hubs move the rail into a row on top and turn the right panel into a drawer.
+pub const NARROW: f32 = 1100.0;
 
 fn kind_index(k: HubKind) -> usize {
     match k {
@@ -155,7 +162,7 @@ fn settings_cards(tab: usize) -> &'static [usize] {
 }
 
 /// The parts a component lesson studies (kind, designator, value, pins).
-fn study_parts(lesson: &str) -> Vec<Component> {
+pub(crate) fn study_parts(lesson: &str) -> Vec<Component> {
     let mk = |k: Kind, d: &str, v: &str, pins: Option<[&str; 2]>| {
         let mut c = Component::new(k, voltcad_core::geom::pos2(0.0, 0.0), d.into());
         c.value = v.into();
@@ -222,16 +229,17 @@ pub fn draw_project(p: &egui::Painter, rect: Rect, proj: &Project, mark: Option<
 }
 
 impl VoltApp {
-    /// Show the light theme for this run without saving it (the `--light` preview flag).
-    pub fn preview_light(&mut self) {
-        self.settings.theme = 1;
-        crate::theme::set_light(true);
+    /// Show a theme for this run without saving it (the `--light` / `--dark` preview flags).
+    pub fn preview_theme(&mut self, light: bool) {
+        self.settings.theme = u8::from(light);
+        crate::theme::set_light(light);
     }
 
     pub fn open_hub(&mut self, k: HubKind) {
         self.hub.open = Some(k);
         self.hub.search.clear();
         self.hub.react = None;
+        self.hub.drawer = false;
         if k == HubKind::Settings {
             self.hub.settings_dirty = false;
         }
@@ -293,8 +301,30 @@ impl VoltApp {
 
     /// The whole hub screen inside the main window (below the title row).
     pub(crate) fn hub_screen(&mut self, ui: &mut Ui, kind: HubKind) {
-        egui::Panel::right("hub_right").exact_size(440.0).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 22, right: 22, top: 14, bottom: 10 })).show(ui, |ui| self.hub_right(ui, kind));
-        egui::Panel::right("hub_rail").exact_size(86.0).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.hub_rail(ui, kind));
+        self.hub.study.next_frame(ui, self.settings.reduce_motion);
+        let narrow = ui.available_width() < NARROW;
+        if narrow {
+            egui::Panel::top("hub_rail_row").frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin::symmetric(16, 0))).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    self.hub_rail(ui, kind);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if hub::pill_on(ui, "PANEL", true, self.hub.drawer).on_hover_text("Show or hide the side panel").clicked() {
+                            self.hub.drawer = !self.hub.drawer;
+                        }
+                    });
+                });
+            });
+        }
+        if !narrow || self.hub.drawer {
+            egui::Panel::right("hub_right").exact_size(if narrow { 380.0 } else { 440.0 }).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 22, right: 22, top: 14, bottom: 10 })).show(ui, |ui| self.hub_right(ui, kind));
+        }
+        if !narrow {
+            egui::Panel::right("hub_rail").exact_size(86.0).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| {
+                ui.add_space(18.0);
+                self.hub_rail(ui, kind);
+            });
+        }
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 34, right: 26, top: 16, bottom: 16 })).show(ui, |ui| {
             egui::ScrollArea::vertical().id_salt(("hub_scroll", kind_index(kind))).auto_shrink([false, false]).show(ui, |ui| match kind {
                 HubKind::Learning => self.learning_cards(ui),
@@ -303,15 +333,9 @@ impl VoltApp {
                 HubKind::Donate => self.donate_cards(ui),
             });
         });
-        // Thin separators like the main window.
-        let r = ui.max_rect();
-        let x = r.right() - 440.0;
-        ui.painter().line_segment([pos2(x, r.top()), pos2(x, r.bottom())], Stroke::new(1.0, sep()));
-        ui.painter().line_segment([pos2(x - 86.0, r.top()), pos2(x - 86.0, r.bottom())], Stroke::new(1.0, sep()));
     }
 
     fn hub_rail(&mut self, ui: &mut Ui, kind: HubKind) {
-        ui.add_space(18.0);
         for (icon, tip) in hub::RAIL {
             let active = match icon {
                 RailIcon::Book => kind == HubKind::Learning && self.hub.view == LearnView::Book,
@@ -427,11 +451,16 @@ impl VoltApp {
     }
 
     fn learning_list(&mut self, ui: &mut Ui, tab: usize) {
-        let h = (ui.available_height() - 330.0).max(120.0);
+        let h = (ui.available_height() - 330.0).max(160.0);
         egui::ScrollArea::vertical().id_salt("learn_list").max_height(h).auto_shrink([false, true]).show(ui, |ui| {
             let done = self.settings.completed_lessons.clone();
             match tab {
                 0 => {
+                    self.study_list(ui);
+                    ui.label(RichText::new("LESSONS").monospace().size(T_CAPTION).color(caption_ink()));
+                    if self.visible_lessons(None).is_empty() {
+                        hub::empty(ui, &format!("No lesson matches \"{}\"", self.hub.search));
+                    }
                     for i in self.visible_lessons(None) {
                         let l = &lessons()[i];
                         let mut on = done.contains(&l.id);
@@ -445,6 +474,9 @@ impl VoltApp {
                     }
                 }
                 1 => {
+                    if self.visible_cases().is_empty() {
+                        hub::empty(ui, &format!("No case matches \"{}\"", self.hub.search));
+                    }
                     for i in self.visible_cases() {
                         let c = &cases()[i];
                         let mut on = done.contains(&c.id);
@@ -461,7 +493,7 @@ impl VoltApp {
                 _ => {
                     let marks = self.settings.bookmarks.clone();
                     if marks.is_empty() {
-                        ui.label(RichText::new("No bookmarks yet: use ☆ BOOKMARK on a lesson or case.").size(12.0).color(dim()));
+                        hub::empty(ui, "No bookmarks yet — press ☆ on any lesson");
                     }
                     for m in marks {
                         let name = lessons().iter().find(|l| l.id == m).map(|l| l.title.clone()).or_else(|| cases().iter().find(|c| c.id == m).map(|c| format!("{}: {}", c.id, c.title))).unwrap_or(m.clone());
@@ -473,6 +505,16 @@ impl VoltApp {
                 }
             }
         });
+        ui.add_space(4.0);
+        // Progress over everything in the tab, whatever the search or difficulty shows.
+        let ids: Vec<&String> = match tab {
+            0 => lessons().iter().map(|l| &l.id).collect(),
+            1 => cases().iter().map(|c| &c.id).collect(),
+            _ => self.settings.bookmarks.iter().collect(),
+        };
+        if !ids.is_empty() {
+            hub::progress(ui, ids.iter().filter(|i| self.settings.completed_lessons.contains(i)).count(), ids.len());
+        }
     }
 
     fn set_done(&mut self, id: &str, on: bool) {
@@ -488,6 +530,7 @@ impl VoltApp {
         self.hub.quiz_q = 0;
         self.hub.quiz_pick = None;
         self.hub.quiz_right = 0;
+        self.hub.study.for_lesson(&lessons()[i].id);
         self.hub.view = if lessons()[i].group == "component" { LearnView::Components } else { LearnView::Circuits };
         if let Some(k) = cases().iter().position(|c| c.lesson == lessons()[i].id) {
             self.hub.case = k;
@@ -496,17 +539,16 @@ impl VoltApp {
 
     fn learning_controls(&mut self, ui: &mut Ui, now: f64) {
         ui.add_space(6.0);
-        let w = ui.available_width();
         let mut d = (self.settings.difficulty.clamp(1, 3) - 1) as usize;
         ui.label(RichText::new(format!("DIFFICULTY: {}", ["JUNIOR L1", "TECHNICIAN L2", "SENIOR L3"][d])).monospace().extra_letter_spacing(0.8));
-        if crate::app::pill_slider(ui, &mut d, 3, w) {
+        if hub::step_slider(ui, &mut d, &["L1", "L2", "L3"], "Difficulty") {
             self.settings.difficulty = d as u8 + 1;
             self.settings.save();
         }
         ui.add_space(8.0);
         let mut f = (self.settings.fault_rate as usize / 25).min(4);
         ui.label(RichText::new(format!("FAULT SIMULATION: {}%", f * 25)).monospace().extra_letter_spacing(0.8));
-        if crate::app::pill_slider(ui, &mut f, 5, w) {
+        if hub::step_slider(ui, &mut f, &["0", "25", "50", "75", "100"], "Fault simulation percent") {
             self.settings.fault_rate = (f * 25) as u8;
             self.settings.save();
         }
@@ -602,7 +644,8 @@ impl VoltApp {
         }
         let Some(path) = crate::platform::get().pick_save("PDF", &["pdf"], &format!("{}.pdf", l.id)) else { return };
         let nl = crate::netlist::build(&p);
-        let bytes = crate::export::pdf_with(&p, &nl, &self.export_opts());
+        let study = self.hub.study.model.filter(|_| l.group == "component").and_then(|k| voltcad_core::iso::models().get(k).copied());
+        let bytes = crate::export::pdf_with_study(&p, &nl, &self.export_opts(), study);
         self.status = match crate::settings::write_atomic(&path, &bytes) {
             Ok(()) => format!("Lesson sheet saved to {}", path.display()),
             Err(e) => format!("Export failed: {e}"),
@@ -614,13 +657,17 @@ impl VoltApp {
         let lesson = lessons().get(self.hub.lesson.min(lessons().len().saturating_sub(1)));
         match self.hub.view {
             LearnView::Components => {
-                if let Some(l) = lesson.filter(|l| l.group == "component") {
+                let mut n = 2;
+                if let Some(k) = self.hub.study.model {
+                    self.iso_study(ui, k, now);
+                    n = 3;
+                } else if let Some(l) = lesson.filter(|l| l.group == "component") {
                     self.component_study(ui, l, now);
                 } else if let Some(i) = self.visible_lessons(Some("component")).first().copied() {
                     self.hub.lesson = i;
                 }
-                ui.add_space(18.0);
-                self.case_card(ui, 2, now);
+                ui.add_space(20.0);
+                self.case_card(ui, n, now);
             }
             LearnView::Circuits => {
                 if lesson.is_none_or(|l| l.group != "circuit")
@@ -640,7 +687,7 @@ impl VoltApp {
             }
             LearnView::Faults => {
                 self.case_card(ui, 1, now);
-                ui.add_space(18.0);
+                ui.add_space(20.0);
                 hub::card(ui, 2, "All fault cases", |ui| {
                     for i in self.visible_cases() {
                         let c = &cases()[i];
@@ -662,7 +709,7 @@ impl VoltApp {
                 hub::card(ui, 1, "Bookmarks", |ui| {
                     let marks = self.settings.bookmarks.clone();
                     if marks.is_empty() {
-                        ui.label(RichText::new("Nothing bookmarked yet. Use ☆ BOOKMARK on a lesson or a case.").monospace().size(13.0).color(dim()));
+                        hub::empty(ui, "No bookmarks yet — press ☆ on any lesson");
                     }
                     for m in marks {
                         ui.horizontal(|ui| {
@@ -686,7 +733,7 @@ impl VoltApp {
         }
     }
 
-    fn bookmark_button(&mut self, ui: &mut Ui, id: &str) {
+    pub(crate) fn bookmark_button(&mut self, ui: &mut Ui, id: &str) {
         let on = self.settings.bookmarks.iter().any(|b| b == id);
         if hub::pill(ui, if on { "★ BOOKMARKED" } else { "☆ BOOKMARK" }, true).clicked() {
             if on {
@@ -1380,7 +1427,7 @@ impl VoltApp {
             });
             ui.label(RichText::new(if self.feedback.stars == 0 { "Choose 1 to 5 stars.".to_string() } else { format!("{} of 5", self.feedback.stars) }).monospace().color(dim()));
         });
-        ui.add_space(18.0);
+        ui.add_space(20.0);
         hub::card(ui, 2, "Tell us more", |ui| {
             if let Some(k) = hub::chip_row(ui, "Category", &CATEGORIES, self.feedback.category) {
                 self.feedback.category = k;
@@ -1402,7 +1449,7 @@ impl VoltApp {
                 ui.label(RichText::new(e).size(12.0).color(dim()));
             }
         });
-        ui.add_space(18.0);
+        ui.add_space(20.0);
         hub::card(ui, 3, "Your previous feedback", |ui| {
             if !self.hub.previous_loaded {
                 self.hub.previous = crate::feedback::Feedback::previous();
@@ -1475,7 +1522,7 @@ impl VoltApp {
             ui.add_space(6.0);
             ui.add(egui::Label::new(RichText::new(DONATE_TEXT[1][li]).monospace().size(12.5).color(dim())).wrap());
         });
-        ui.add_space(18.0);
+        ui.add_space(20.0);
         hub::card(ui, 2, "Ways to support", |ui| {
             for (name, line, url) in DONATE_LINKS {
                 let ready = link_ready(url);
@@ -1499,7 +1546,7 @@ impl VoltApp {
                 ui.add_space(8.0);
             }
         });
-        ui.add_space(18.0);
+        ui.add_space(20.0);
         hub::card(ui, 3, "Other ways to help", |ui| {
             ui.horizontal_wrapped(|ui| {
                 if hub::pill(ui, "STAR THE GITHUB REPO", link_ready(DONATE_LINKS[0].2)).clicked() {

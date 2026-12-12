@@ -410,6 +410,8 @@ impl VoltApp {
         };
         set_light(light);
         apply_style(ctx);
+        let motion = if s.reduce_motion { 0.0 } else { 0.14 };
+        ctx.all_styles_mut(|s| s.animation_time = motion);
     }
 
     pub(crate) fn export_opts(&self) -> export::ExportOpts {
@@ -766,8 +768,11 @@ impl VoltApp {
             ui.label(t("SIMULATION SPEED").color(dim()));
             self.speed_stops(ui);
             ui.add(egui::Separator::default().vertical().spacing(14.0));
-            ui.label(t("SIMULATION:").color(dim()));
-            ui.label(t(state));
+            // Room for the text and the icons at the right; in a narrow window the icons win.
+            if ui.available_width() > 340.0 {
+                ui.label(t("SIMULATION:").color(dim()));
+                ui.label(t(state));
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(14.0);
                 let hub = self.hub.open;
@@ -1245,6 +1250,7 @@ impl VoltApp {
                     }
                     ui.label(t(line));
                 }
+                self.iso_thumbnail(ui, kind);
                 if edit && button(ui, "DELETE", false, true).clicked() {
                     self.canvas.delete_selection(&mut self.project);
                 }
@@ -1622,8 +1628,9 @@ impl VoltApp {
             return;
         }
         // Rebindable single-key tool shortcuts (Settings → Shortcuts).
-        if !ctx.input(|i| i.modifiers.command) {
-            let edit = self.mode == Mode::Schematic;
+        // With a hub on screen the drawing is hidden, so no key may change it.
+        let edit = self.mode == Mode::Schematic && self.hub.open.is_none();
+        if self.hub.open.is_none() && !ctx.input(|i| i.modifiers.command) {
             let hit: Vec<&str> = ACTIONS.iter().map(|a| a.0).filter(|a| self.settings.key(a).is_some_and(|k| ctx.input(|i| i.key_pressed(k)))).collect();
             for a in hit {
                 match a {
@@ -1646,7 +1653,6 @@ impl VoltApp {
             }
         }
         let (cmd, keys): (bool, Vec<Key>) = ctx.input(|i| (i.modifiers.command, [Key::Escape, Key::Delete, Key::Backspace, Key::S, Key::O, Key::N].into_iter().filter(|k| i.key_pressed(*k)).collect()));
-        let edit = self.mode == Mode::Schematic;
         // Keyboard editing on the canvas: arrows nudge the selection (Shift = 5 steps), Tab cycles parts.
         if edit && !cmd {
             let (shift, arrows, tab) = ctx.input(|i| {

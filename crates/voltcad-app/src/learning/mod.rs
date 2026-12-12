@@ -1,4 +1,7 @@
-//! Learning content lives in voltcad-core (lessons.json, cases.json) and is shown by the Learning hub
-//! (`hubs.rs`). Re-exported here for the app's own use.
+//! Learning content lives in voltcad-core (lessons.json, cases.json, isometric models) and is shown by the
+//! Learning hub (`hubs.rs`). Here: the isometric painter and the component study cards.
+
+pub mod iso;
+pub mod study;
 
 pub use voltcad_core::lessons::*;

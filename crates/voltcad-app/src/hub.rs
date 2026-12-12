@@ -6,25 +6,171 @@ use crate::mascot::{self, Mood};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui};
 
-/// Card corner radius and border, matching the main window's panels.
-pub const CARD_RADIUS: u8 = 14;
-
 /// Numbered card: `01 // TITLE`, a hairline rule, then the content.
 pub fn card<R>(ui: &mut Ui, n: usize, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    card_with(ui, n, title, "", add)
+}
+
+/// A card with a grey caption at the right of its header.
+pub fn card_with<R>(ui: &mut Ui, n: usize, title: &str, caption: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::NONE
-        .stroke(Stroke::new(1.0, dim()))
+        .stroke(Stroke::new(HAIRLINE, dim()))
         .corner_radius(CornerRadius::same(CARD_RADIUS))
-        .inner_margin(egui::Margin { left: 22, right: 22, top: 18, bottom: 20 })
+        .inner_margin(egui::Margin { left: 22, right: 22, top: 16, bottom: 20 })
         .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(RichText::new(format!("{n:02} // {}", title.to_uppercase())).monospace().size(17.0).color(ink()).extra_letter_spacing(0.6));
-            ui.add_space(8.0);
+            let w = ui.available_width();
+            ui.set_width(w);
+            let side = ui.painter().layout_no_wrap(caption.to_uppercase(), FontId::monospace(T_CAPTION), caption_ink());
+            let room = if caption.is_empty() { w } else { w - side.size().x - 16.0 };
+            let head = ui.scope(|ui| {
+                ui.set_max_width(room);
+                ui.add(egui::Label::new(RichText::new(format!("{n:02} // {}", title.to_uppercase())).monospace().size(T_HEAD).strong().color(ink()).extra_letter_spacing(0.4)).wrap())
+            });
+            if !caption.is_empty() {
+                let r = head.inner.rect;
+                ui.painter().galley(pos2(r.left() + w - side.size().x, r.center().y - side.size().y / 2.0), side, caption_ink());
+            }
+            ui.add_space(3.0);
             let r = ui.cursor();
-            ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], Stroke::new(1.0, dim()));
-            ui.add_space(14.0);
+            ui.painter().line_segment([r.left_top(), pos2(r.left() + w, r.top())], Stroke::new(HAIRLINE, dim()));
+            ui.add_space(12.0);
             add(ui)
         })
         .inner
+}
+
+/// The 2 px red ring around the focused control.
+fn focus_ring(p: &egui::Painter, resp: &egui::Response, rect: Rect, radius: f32) {
+    if resp.has_focus() {
+        p.rect_stroke(rect.expand(2.0), radius + 2.0, Stroke::new(2.0, ACCENT), egui::StrokeKind::Outside);
+    }
+}
+
+/// Pill track with a white thumb. `steps` > 0 snaps to that many stops and draws their ticks. Drag, arrow
+/// keys (Shift = ten steps) and double-click (back to `reset`). Returns true when the value changed.
+pub fn track(ui: &mut Ui, v: &mut f32, steps: usize, width: f32, label: &str, reset: f32) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click_and_drag());
+    let before = *v;
+    let thumb = vec2(if steps > 0 { ((rect.width() - 8.0) / steps as f32).min(64.0) } else { 30.0 }, 16.0);
+    let (x0, x1) = (rect.left() + 4.0 + thumb.x / 2.0, rect.right() - 4.0 - thumb.x / 2.0);
+    if let Some(q) = resp.interact_pointer_pos() {
+        *v = ((q.x - x0) / (x1 - x0)).clamp(0.0, 1.0);
+    }
+    if resp.double_clicked() {
+        *v = reset;
+    }
+    if resp.clicked() || resp.drag_started() {
+        resp.request_focus();
+    }
+    let step = if steps > 1 { 1.0 / (steps - 1) as f32 } else { 0.01 };
+    if resp.has_focus() {
+        ui.memory_mut(|m| m.set_focus_lock_filter(resp.id, egui::EventFilter { horizontal_arrows: true, ..Default::default() }));
+        let d = ui.input(|i| (i.num_presses(egui::Key::ArrowRight) as f32 - i.num_presses(egui::Key::ArrowLeft) as f32) * if i.modifiers.shift { 10.0 } else { 1.0 });
+        *v = (*v + d * step).clamp(0.0, 1.0);
+    }
+    if steps > 1 {
+        *v = (*v / step).round() * step;
+    }
+    resp.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), f64::from(*v * 100.0), label));
+    let p = ui.painter();
+    if resp.hovered() {
+        p.rect_filled(rect, 12.0, row_hover());
+    }
+    p.rect_stroke(rect, 12.0, Stroke::new(HAIRLINE, ink()), egui::StrokeKind::Inside);
+    for k in 0..steps {
+        let x = egui::lerp(x0..=x1, k as f32 * step);
+        p.line_segment([pos2(x, rect.center().y - 4.0), pos2(x, rect.center().y + 4.0)], Stroke::new(1.0, caption_ink()));
+    }
+    p.rect_filled(Rect::from_center_size(pos2(egui::lerp(x0..=x1, *v), rect.center().y), thumb), 8.0, ink());
+    focus_ring(p, &resp, rect, 12.0);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    *v != before
+}
+
+/// Stepped slider with a tick label under every stop (L1 / L2 / L3).
+pub fn step_slider(ui: &mut Ui, idx: &mut usize, ticks: &[&str], label: &str) -> bool {
+    let w = ui.available_width();
+    let n = ticks.len();
+    let mut v = *idx as f32 / (n - 1) as f32;
+    let changed = track(ui, &mut v, n, w, label, 0.0);
+    *idx = (v * (n - 1) as f32).round() as usize;
+    let (r, _) = ui.allocate_exact_size(vec2(w, 12.0), Sense::hover());
+    let thumb = ((w - 8.0) / n as f32).min(64.0);
+    for (k, t) in ticks.iter().enumerate() {
+        let x = egui::lerp(r.left() + 4.0 + thumb / 2.0..=r.right() - 4.0 - thumb / 2.0, k as f32 / (n - 1) as f32);
+        ui.painter().text(pos2(x, r.center().y), Align2::CENTER_CENTER, t, FontId::monospace(T_CAPTION), if k == *idx { ink() } else { caption_ink() });
+    }
+    changed
+}
+
+/// How a list row is marked at its left edge.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mark {
+    Square,
+    Dot,
+}
+
+/// A selectable list row: marker, caps title, grey second line. `spoken` is its VoiceOver label.
+pub fn row(ui: &mut Ui, mark: Mark, title: &str, sub: &str, on: bool, hot: bool, spoken: &str) -> egui::Response {
+    let w = ui.available_width();
+    let g = ui.painter().layout(title.to_uppercase(), FontId::monospace(T_BODY), ink(), w - 38.0);
+    let h = g.size().y + if sub.is_empty() { 0.0 } else { 14.0 } + 10.0;
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, spoken));
+    let p = ui.painter();
+    let pressed = resp.is_pointer_button_down_on();
+    let (fg, sub_fg) = if pressed { (bg(), bg()) } else { (ink(), caption_ink()) };
+    if pressed {
+        p.rect_filled(rect, 8.0, ink());
+    } else if hot {
+        p.rect_filled(rect, 8.0, iso_mark());
+    } else if resp.hovered() {
+        p.rect_filled(rect, 8.0, row_hover());
+    }
+    let c = pos2(rect.left() + 15.0, rect.top() + 5.0 + 8.0);
+    match mark {
+        Mark::Square => {
+            let b = Rect::from_center_size(c, vec2(16.0, 16.0));
+            p.rect_stroke(b, 4.0, Stroke::new(HAIRLINE, fg), egui::StrokeKind::Inside);
+            if on {
+                p.rect_filled(b.shrink(4.0), 1.0, fg);
+            }
+        }
+        Mark::Dot if hot => {
+            p.circle_filled(c, 5.0, ACCENT);
+        }
+        Mark::Dot => {
+            p.circle_stroke(c, 4.5, Stroke::new(HAIRLINE, fg));
+        }
+    }
+    let at = rect.min + vec2(32.0, 5.0);
+    let below = g.size().y;
+    p.galley_with_override_text_color(at, g, fg);
+    if !sub.is_empty() {
+        p.text(at + vec2(0.0, below + 1.0), Align2::LEFT_TOP, sub, FontId::monospace(T_CAPTION), sub_fg);
+    }
+    focus_ring(p, &resp, rect.shrink(2.0), 6.0);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// `PROGRESS 3/8 · 38 %` with a thin bar.
+pub fn progress(ui: &mut Ui, done: usize, total: usize) {
+    let f = if total == 0 { 0.0 } else { done as f32 / total as f32 };
+    ui.label(RichText::new(format!("PROGRESS {done}/{total} · {:.0} %", f * 100.0)).monospace().size(T_CAPTION).color(caption_ink()));
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 3.0), Sense::hover());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, format!("{done} of {total} complete")));
+    ui.painter().rect_filled(r, 1.5, sep());
+    ui.painter().rect_filled(Rect::from_min_size(r.min, vec2(r.width() * f, r.height())), 1.5, ink());
+}
+
+/// Empty state: Voltå and one line in caps.
+pub fn empty(ui: &mut Ui, text: &str) {
+    ui.add_space(8.0);
+    let cell = 4.0;
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), mascot::size(cell).y + 8.0), Sense::hover());
+    mascot::draw(ui.painter(), pos2(r.center().x - mascot::size(cell).x / 2.0, r.top() + 4.0), cell, Mood::Sleepy, 0.0, false);
+    ui.vertical_centered(|ui| ui.add(egui::Label::new(RichText::new(text.to_uppercase()).monospace().size(T_BODY).color(caption_ink())).wrap()));
+    ui.add_space(8.0);
 }
 
 /// Single-choice chip in the bracket style: `[● 2.50 mm]` when chosen, `[ 2.50 mm ]` otherwise.
@@ -70,6 +216,7 @@ pub fn check_row(ui: &mut Ui, on: &mut bool, label: &str) -> bool {
         }
         let l = ui.add(egui::Label::new(RichText::new(label.to_uppercase()).monospace().size(13.5).color(ink())).sense(Sense::click()));
         let clicked = resp.clicked() || l.clicked();
+        focus_ring(ui.painter(), &resp, rect, 3.0);
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, *on, label));
         if clicked {
             *on = !*on;
@@ -82,6 +229,8 @@ pub fn check_row(ui: &mut Ui, on: &mut bool, label: &str) -> bool {
 /// Underlined text tabs (in rows of four). Returns true when the tab changed.
 pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
     let mut changed = false;
+    let mut line = None;
+    let origin = ui.cursor().min;
     let size = if names.len() > 4 { 13.5 } else { 14.5 };
     for (row, chunk) in names.chunks(4).enumerate() {
         if row > 0 {
@@ -92,10 +241,15 @@ pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
             for (j, n) in chunk.iter().enumerate() {
                 let k = row * 4 + j;
                 let on = *idx == k;
-                let r = ui.add(egui::Label::new(RichText::new(*n).monospace().size(size).color(if on { ink() } else { dim() }).extra_letter_spacing(0.6)).sense(Sense::click()));
-                if on {
-                    ui.painter().line_segment([r.rect.left_bottom() + vec2(0.0, 4.0), r.rect.right_bottom() + vec2(0.0, 4.0)], Stroke::new(2.0, ink()));
+                let slot = ui.painter().add(egui::Shape::Noop);
+                let r = ui.add(egui::Label::new(RichText::new(*n).monospace().size(size).color(if on { ink() } else { caption_ink() }).extra_letter_spacing(0.6)).sense(Sense::click()));
+                if r.hovered() && !on {
+                    ui.painter().set(slot, egui::Shape::rect_filled(r.rect.expand2(vec2(6.0, 3.0)), 6.0, row_hover()));
                 }
+                if on {
+                    line = Some((r.rect.left(), r.rect.right(), r.rect.bottom() + 4.0));
+                }
+                focus_ring(ui.painter(), &r, r.rect.expand(2.0), 4.0);
                 r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, *n));
                 if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && !on {
                     *idx = k;
@@ -104,6 +258,15 @@ pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
             }
         });
     }
+    if let Some((a, b, y)) = line {
+        // The underline slides to the active tab (instantly under Reduce motion: animation_time is 0).
+        let time = ui.style().animation_time;
+        let id = ui.scope_id().with(("tab-line", names.len()));
+        let go = |k: &str, v: f32| ui.ctx().animate_value_with_time(id.with(k), v, time);
+        // Relative to the row, so a window resize moves it at once.
+        let (a, b, y) = (origin.x + go("a", a - origin.x), origin.x + go("b", b - origin.x), origin.y + go("y", y - origin.y));
+        ui.painter().line_segment([pos2(a, y), pos2(b, y)], Stroke::new(2.0, ink()));
+    }
     ui.add_space(10.0);
     let r = ui.cursor();
     ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], Stroke::new(1.0, sep()));
@@ -111,10 +274,31 @@ pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
     changed
 }
 
-/// Outlined pill button (filled when `on`), like the right panel's action buttons.
+/// Outlined pill button, like the right panel's action buttons.
 pub fn pill(ui: &mut Ui, text: &str, enabled: bool) -> egui::Response {
-    let label = RichText::new(text.to_uppercase()).monospace().size(12.5).extra_letter_spacing(0.6).color(if enabled { ink() } else { dim() });
-    ui.add_enabled(enabled, egui::Button::new(label).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, if enabled { ink() } else { faint() })).corner_radius(CornerRadius::same(255)).min_size(vec2(0.0, 30.0)))
+    pill_on(ui, text, enabled, false)
+}
+
+/// A pill that stays filled while `on`.
+pub fn pill_on(ui: &mut Ui, text: &str, enabled: bool, on: bool) -> egui::Response {
+    // Allocated directly, not in a child Ui: rows only wrap widgets.
+    let enabled = enabled && ui.is_enabled();
+    let label = RichText::new(text.to_uppercase()).monospace().size(T_BODY).extra_letter_spacing(0.6);
+    let g = egui::WidgetText::from(label).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
+    let (rect, resp) = ui.allocate_exact_size(vec2(g.size().x + 26.0, 30.0), if enabled { Sense::click() } else { Sense::hover() });
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, on, text));
+    let p = ui.painter();
+    let fg = if enabled { ink() } else { dim() };
+    let solid = on != resp.is_pointer_button_down_on();
+    if solid {
+        p.rect_filled(rect, 15.0, fg);
+    } else if enabled && resp.hovered() {
+        p.rect_filled(rect, 15.0, row_hover());
+    }
+    p.rect_stroke(rect, 15.0, Stroke::new(1.2, fg), egui::StrokeKind::Inside);
+    p.galley_with_override_text_color(rect.center() - g.size() / 2.0, g, if solid { bg() } else { fg });
+    focus_ring(p, &resp, rect, 15.0);
+    resp
 }
 
 /// The footer drawn inside a bottom-up layout (items in reverse order).
@@ -131,7 +315,8 @@ pub fn footer_reversed(ui: &mut Ui) {
 /// Checkbox that toggles plus a label that selects: (toggled, label clicked).
 pub fn check_label(ui: &mut Ui, on: &mut bool, label: &str, current: bool) -> (bool, bool) {
     let mut out = (false, false);
-    ui.horizontal(|ui| {
+    let slot = ui.painter().add(egui::Shape::Noop);
+    let line = ui.horizontal(|ui| {
         let (rect, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
         let p = ui.painter();
         if *on {
@@ -146,9 +331,18 @@ pub fn check_label(ui: &mut Ui, on: &mut bool, label: &str, current: bool) -> (b
             *on = !*on;
             out.0 = true;
         }
-        let l = ui.add(egui::Label::new(RichText::new(label.to_uppercase()).monospace().size(13.5).color(if current { ink() } else { dim() }).strong()).sense(Sense::click()));
+        focus_ring(p, &resp, rect, 3.0);
+        // Finished items turn grey; their checkbox stays filled.
+        let l = ui.add(egui::Label::new(RichText::new(label.to_uppercase()).monospace().size(T_BODY).color(if *on && !current { caption_ink() } else { ink() })).wrap().sense(Sense::click()));
+        l.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, current, label));
+        focus_ring(ui.painter(), &l, l.rect.expand(1.0), 4.0);
+        let down = l.is_pointer_button_down_on();
         out.1 = l.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
+        down
     });
+    let r = Rect::from_min_size(line.response.rect.min, vec2(ui.available_width(), line.response.rect.height())).expand2(vec2(4.0, 2.0));
+    let fill = if line.inner { faint() } else if current || ui.rect_contains_pointer(r) { row_hover() } else { Color32::TRANSPARENT };
+    ui.painter().set(slot, egui::Shape::rect_filled(r, 8.0, fill));
     out
 }
 
@@ -276,7 +470,9 @@ pub fn rail_icon(p: &egui::Painter, icon: RailIcon, c: Pos2, col: Color32) {
 
 /// One rail button: rounded square, corner brackets, filled when active. The tip is its VoiceOver label.
 pub fn rail_button(ui: &mut Ui, icon: RailIcon, active: bool, tip: &str) -> egui::Response {
-    let (outer, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 62.0), Sense::click());
+    // In the collapsed rail (a row) the buttons are only as wide as they need to be.
+    let w = if ui.layout().is_horizontal() { 60.0 } else { ui.available_width() };
+    let (outer, resp) = ui.allocate_exact_size(vec2(w, 62.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, tip));
     let r = Rect::from_center_size(outer.center(), vec2(44.0, 44.0));
     let p = ui.painter();
@@ -285,9 +481,10 @@ pub fn rail_button(ui: &mut Ui, icon: RailIcon, active: bool, tip: &str) -> egui
     } else {
         p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { dim() }), egui::StrokeKind::Inside);
     }
-    if resp.has_focus() {
-        p.rect_stroke(r.expand(3.0), 6.0, Stroke::new(2.0, ink()), egui::StrokeKind::Outside);
+    if resp.hovered() && !active {
+        p.rect_filled(r.shrink(1.0), 5.0, row_hover());
     }
+    focus_ring(p, &resp, r, 5.0);
     let b = r.expand(6.0);
     for (c, dx, dy) in [(b.left_top(), 5.0, 5.0), (b.right_top(), -5.0, 5.0), (b.left_bottom(), 5.0, -5.0), (b.right_bottom(), -5.0, -5.0)] {
         p.line_segment([c, c + vec2(dx, 0.0)], Stroke::new(1.0, dim()));

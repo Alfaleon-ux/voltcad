@@ -1,0 +1,44 @@
+[
+ {
+  "id": "schneider-lc1d09",
+  "title": "TeSys Deca LC1D09 — 3P contactor 9 A",
+  "designator": "KM",
+  "ref": "LC1D09••",
+  "file": "schneider-lc1d09.json"
+ },
+ {
+  "id": "schneider-ic60n-c16",
+  "title": "Acti9 iC60N 1P C16 — miniature circuit breaker",
+  "designator": "Q",
+  "ref": "A9F74116",
+  "file": "schneider-ic60n-c16.json"
+ },
+ {
+  "id": "schneider-lrd10",
+  "title": "TeSys LRD10 — thermal overload relay 4…6 A",
+  "designator": "F",
+  "ref": "LRD10",
+  "file": "schneider-lrd10.json"
+ },
+ {
+  "id": "schneider-gv2me10",
+  "title": "TeSys GV2ME10 — motor circuit breaker 4…6.3 A",
+  "designator": "Q",
+  "ref": "GV2ME10",
+  "file": "schneider-gv2me10.json"
+ },
+ {
+  "id": "schneider-xb5aa31",
+  "title": "Harmony XB5AA31 — Ø22 push-button, green, 1NO",
+  "designator": "S",
+  "ref": "XB5AA31",
+  "file": "schneider-xb5aa31.json"
+ },
+ {
+  "id": "schneider-xb5as8445",
+  "title": "Harmony XB5AS8445 — Ø40 emergency stop, 1NO+1NC",
+  "designator": "S0",
+  "ref": "XB5AS8445",
+  "file": "schneider-xb5as8445.json"
+ }
+]

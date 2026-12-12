@@ -35,6 +35,8 @@ pub struct PackInfo {
 pub struct PackReport {
     pub info: PackInfo,
     pub accepted: Vec<Value>,
+    /// Isometric component studies the pack brings (optional `iso` list).
+    pub iso: Vec<crate::iso::Model>,
     pub rejected: Vec<String>,
 }
 
@@ -165,7 +167,14 @@ pub fn check_pack(text: &str, app_version: &str) -> Result<PackReport, String> {
             Err(why) => rejected.push(format!("#{k} {why}")),
         }
     }
-    Ok(PackReport { info, accepted, rejected })
+    let mut iso = Vec::new();
+    for (k, m) in v.get("iso").and_then(Value::as_array).into_iter().flatten().enumerate() {
+        match crate::iso::parse(&m.to_string()) {
+            Ok(m) => iso.push(m),
+            Err(why) => rejected.push(format!("iso #{k} {why}")),
+        }
+    }
+    Ok(PackReport { info, accepted, iso, rejected })
 }
 
 /// Wrap a VoltCAD 1.2 `user_symbols.json` (a bare array) as pack `user.imported` 1.0.0.
@@ -207,6 +216,7 @@ pub(super) fn build_def(d: &Value, pack: &'static str) -> LibDef {
         pins,
         draw: d["draw"].as_array().cloned().unwrap_or_default(),
         bbox: Rect::NOTHING,
+        iso_model: st("iso_model"),
     };
     let mut b = Rect::NOTHING;
     for p in &def.pins {
@@ -254,6 +264,7 @@ fn load_all() -> Vec<LibDef> {
         }
         let pack = leak(&r.info.id);
         defs.extend(r.accepted.iter().map(|d| build_def(d, pack)));
+        crate::iso::register(r.iso);
         packs.push(r.info);
     }
     if let Ok(mut p) = PACKS.write() {
@@ -304,6 +315,7 @@ pub fn load_pack_now(text: &str) -> Result<usize, String> {
     }
     let pack = leak(&r.info.id);
     let n = r.accepted.len();
+    crate::iso::register(r.iso);
     append(r.accepted.iter().map(|d| build_def(d, pack)).collect());
     if let Ok(mut p) = PACKS.write() {
         p.push(r.info);
@@ -343,7 +355,7 @@ pub fn find(id: &str) -> Option<usize> {
 
 impl LibDef {
     fn duplicate(&self) -> LibDef {
-        LibDef { id: self.id, pack: self.pack, missing: self.missing, name: self.name, category: self.category, prefix: self.prefix, value: self.value, typ: self.typ, pins: self.pins.clone(), draw: self.draw.clone(), model: self.model.clone(), bbox: self.bbox }
+        LibDef { id: self.id, pack: self.pack, missing: self.missing, name: self.name, category: self.category, prefix: self.prefix, value: self.value, typ: self.typ, pins: self.pins.clone(), draw: self.draw.clone(), model: self.model.clone(), bbox: self.bbox, iso_model: self.iso_model }
     }
 }
 
@@ -398,5 +410,17 @@ mod tests {
         assert!(semver("1.2.3.4").is_none());
         let wrapped = wrap_user_symbols(&serde_json::json!([lamp("x")]).to_string()).unwrap();
         assert_eq!(check_pack(&wrapped, "1.3.0").unwrap().info.id, "user.imported");
+    }
+
+    #[test]
+    fn packs_can_bring_component_studies() {
+        let mut study: Value = serde_json::from_str(include_str!("../../../../assets/isometric/models/schneider-xb5aa31.json")).unwrap();
+        study["id"] = "acme-button".into();
+        let mut p: Value = serde_json::from_str(&pack("acme.iso", "1.0.0", "1.3.0", serde_json::json!([lamp("b")]))).unwrap();
+        p["iso"] = serde_json::json!([study, {"id": "broken"}]);
+        assert!(check_pack(&p.to_string(), "1.4.0").unwrap().rejected[0].starts_with("iso #1"));
+        p["iso"] = serde_json::json!([study]);
+        load_pack_now(&p.to_string()).unwrap();
+        assert!(crate::iso::find("acme-button").is_some());
     }
 }

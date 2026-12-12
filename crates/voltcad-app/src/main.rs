@@ -4,10 +4,16 @@
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
     let screenshot = args.iter().position(|a| a == "--screenshot").and_then(|i| args.get(i + 1)).map(std::path::PathBuf::from);
+    let dark_preview = args.iter().any(|a| a == "--dark");
     let light_preview = args.iter().any(|a| a == "--light");
+    let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1));
+    // --study <model id> [--explode 0..1]: open a component study. --size 1000x800: the window's size.
+    let study = value("--study").cloned();
+    let explode: f32 = value("--explode").and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let size = value("--size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?])).unwrap_or([1600.0f32, 900.0]);
     let hub = args.iter().position(|a| a == "--hub").and_then(|i| args.get(i + 1)).cloned();
     // A project passed on the command line (Windows double-click, `open VoltCAD.app --args file.voltcad`).
-    let file = args.iter().skip(1).enumerate().find(|(k, a)| !a.starts_with("--") && (*k == 0 || !matches!(args[*k].as_str(), "--screenshot" | "--icons" | "--hub")) && [".voltcad", ".json", ".ron"].iter().any(|e| a.to_lowercase().ends_with(e))).map(|(_, a)| std::path::PathBuf::from(a));
+    let file = args.iter().skip(1).enumerate().find(|(k, a)| !a.starts_with("--") && (*k == 0 || !matches!(args[*k].as_str(), "--screenshot" | "--icons" | "--hub" | "--study" | "--explode" | "--size")) && [".voltcad", ".json", ".ron"].iter().any(|e| a.to_lowercase().ends_with(e))).map(|(_, a)| std::path::PathBuf::from(a));
     // --icons <folder>: write the Voltå icon PNGs (used by scripts/make-icons.sh), then quit.
     if let Some(dir) = args.iter().position(|a| a == "--icons").and_then(|i| args.get(i + 1)) {
         for size in [16u32, 32, 64, 128, 256, 512, 1024] {
@@ -23,8 +29,8 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("VoltCAD")
         .with_icon(egui::IconData { rgba: voltcad_app::mascot::icon_rgba(256), width: 256, height: 256 })
-        .with_inner_size([1600.0, 900.0])
-        .with_min_inner_size([1100.0, 640.0])
+        .with_inner_size(size)
+        .with_min_inner_size([960.0, 640.0])
         // Our own centred title row replaces the native title bar (the window buttons stay).
         .with_fullsize_content_view(true)
         .with_titlebar_shown(false)
@@ -68,8 +74,11 @@ fn main() -> eframe::Result {
                 a.open_hub(k);
             }
         }
-        if light_preview {
-            a.preview_light(); // --light: preview the light theme without touching saved settings
+        if let Some(k) = study.and_then(|id| voltcad_core::iso::find(&id)) {
+            a.open_study(k, explode);
+        }
+        if light_preview || dark_preview {
+            a.preview_theme(light_preview); // --light / --dark: preview a theme without touching saved settings
             voltcad_app::app::apply_style(&cc.egui_ctx);
         }
         Ok(Box::new(a))

@@ -269,6 +269,15 @@ fn pdf_str(s: &str) -> String {
             'µ' => o.push_str("\\265"),
             '±' => o.push_str("\\261"),
             '·' => o.push_str("\\267"),
+            '×' => o.push_str("\\327"),
+            'Ø' => o.push_str("\\330"),
+            '²' => o.push_str("\\262"),
+            '…' => o.push_str("\\205"),
+            '–' => o.push_str("\\226"),
+            '—' => o.push_str("\\227"),
+            '•' => o.push_str("\\225"),
+            '→' => o.push_str("->"),
+            '≤' => o.push_str("<="),
             'Ω' => o.push_str("Ohm"),
             c if c.is_ascii() => o.push(c),
             _ => o.push('?'),
@@ -284,6 +293,78 @@ pub fn pdf(p: &Project, nl: &Netlist) -> Vec<u8> {
 
 /// PDF, A3 or A4 landscape, one page per sheet, each sheet scaled to fit its page.
 pub fn pdf_with(p: &Project, nl: &Netlist, o: &ExportOpts) -> Vec<u8> {
+    pdf_with_study(p, nl, o, None)
+}
+
+/// A page with an isometric component study, assembled on the left and exploded on the right.
+fn study_page(m: &crate::iso::Model, pw: f32, ph: f32) -> String {
+    use crate::iso::{self, Class, Draw};
+    let (pw, ph) = (f64::from(pw), f64::from(ph));
+    let mut c = String::from("1 J 1 j\n");
+    let text = |c: &mut String, x: f64, y: f64, size: f64, s: &str| {
+        let _ = writeln!(c, "0 g BT /F2 {size:.2} Tf {x:.2} {y:.2} Td ({}) Tj ET", pdf_str(s));
+    };
+    text(&mut c, 40.0, ph - 44.0, 14.0, &m.title);
+    text(&mut c, 40.0, 28.0, 7.0, "Educational illustration drawn from datasheet dimensions. Internal parts are simplified. Product names are trademarks of their owners.");
+    for (k, t) in [0.0, 1.0].into_iter().enumerate() {
+        // Laid out in points at the model's own scale, then scaled into half a page.
+        const GAP: f64 = 34.0;
+        let bb = iso::bounds(m, m.scale, &[t]);
+        let labels = iso::callouts(m, t, m.scale, bb, GAP);
+        let room = |left: bool| labels.iter().filter(|l| l.left == left).flat_map(|l| &l.lines).map(|s| s.chars().count()).max().map_or(0.0, |n| n as f64 * 6.3 + GAP);
+        let (x0, x1) = (bb.min[0] - room(true), bb.max[0] + room(false));
+        let cell = pw / 2.0;
+        let s = ((cell - 50.0) / (x1 - x0)).min((ph - 130.0) / (bb.max[1] - bb.min[1])).min(1.6);
+        let (ox, oy) = (cell * (k as f64 + 0.5) - (x0 + x1) / 2.0 * s, ph / 2.0 + (bb.min[1] + bb.max[1]) / 2.0 * s);
+        let at = |q: &[f64; 2]| (ox + q[0] * s, oy - q[1] * s);
+        let path = |c: &mut String, pts: &[[f64; 2]], op: &str| {
+            for (i, q) in pts.iter().enumerate() {
+                let (x, y) = at(q);
+                let _ = write!(c, "{x:.2} {y:.2} {} ", if i == 0 { "m" } else { "l" });
+            }
+            let _ = writeln!(c, "{op}");
+        };
+        let sc = iso::scene(m, t, m.scale);
+        for d in sc.axes.iter().chain(sc.parts.iter().flat_map(|(_, d)| d)) {
+            match d {
+                Draw::Path { class, thin, closed, pts } => {
+                    let w = 0.9 * s * if *thin { 0.6 } else { 1.0 };
+                    let (setup, op) = match class {
+                        Class::Face => ("1 g 0 G", "B"),
+                        Class::FaceSolid | Class::FacetSolid => ("0 g 0 G", "B"),
+                        Class::Facet => ("1 g 1 G", "B"),
+                        Class::Edge => ("0 G", "S"),
+                        Class::Dash => ("0 G [4 2] 0 d", "S"),
+                        Class::Ghost => ("0.5 G [2 2] 0 d", "S"),
+                        Class::Axis => ("0.5 G [6 2 1 2] 0 d", "S"),
+                    };
+                    let _ = write!(c, "{setup} {w:.2} w ");
+                    path(&mut c, pts, &format!("{}{op}{}", if *closed { "h " } else { "" }, if setup.ends_with('d') { " [] 0 d" } else { "" }));
+                }
+                Draw::Text { knockout, m, size, anchor, text } => {
+                    // Courier is 0.6 em wide, so the anchor can be worked out exactly.
+                    let dx = -0.6 * size * text.chars().count() as f64 * match anchor.as_str() { "start" => 0.0, "end" => 1.0, _ => 0.5 };
+                    let (x, y) = at(&[m[4] + m[0] * dx, m[5] + m[1] * dx]);
+                    let _ = writeln!(c, "{} g BT /F2 {size:.2} Tf {:.4} {:.4} {:.4} {:.4} {x:.2} {y:.2} Tm ({}) Tj ET", u8::from(*knockout), m[0] * s, -m[1] * s, -m[2] * s, m[3] * s, pdf_str(text));
+                }
+            }
+        }
+        for l in &labels {
+            c += "0 G 0.6 w ";
+            path(&mut c, &l.leader(), "S");
+            for (i, line) in l.lines.iter().enumerate() {
+                let x = l.x - if l.left { line.chars().count() as f64 * 6.3 } else { 0.0 };
+                let (x, y) = at(&[x, l.y + i as f64 * iso::LINE_H]);
+                text(&mut c, x, y, 10.5 * s, line);
+            }
+        }
+        text(&mut c, cell * k as f64 + 40.0, ph - 64.0, 9.0, ["ASSEMBLED", "EXPLODED"][k]);
+    }
+    c
+}
+
+/// The drawing's pages, then an optional component study page (the lesson sheet).
+pub fn pdf_with_study(p: &Project, nl: &Netlist, o: &ExportOpts, study: Option<&crate::iso::Model>) -> Vec<u8> {
     let (pw, ph) = if o.a4 { (841.89f32, 595.28f32) } else { (1190.55f32, 841.89f32) };
     let mut streams = Vec::new();
     for sheet in 0..p.sheets.len().max(1) as u16 {
@@ -326,16 +407,18 @@ pub fn pdf_with(p: &Project, nl: &Netlist, o: &ExportOpts) -> Vec<u8> {
         }
         streams.push(c);
     }
+    streams.extend(study.map(|m| study_page(m, pw, ph)));
     let n = streams.len();
-    // Objects: 1 catalog, 2 pages, 3 font, then page k at 4 + 2k and its content at 5 + 2k.
-    let kids: Vec<String> = (0..n).map(|k| format!("{} 0 R", 4 + 2 * k)).collect();
+    // Objects: 1 catalog, 2 pages, 3 and 4 fonts, then page k at 5 + 2k and its content at 6 + 2k.
+    let kids: Vec<String> = (0..n).map(|k| format!("{} 0 R", 5 + 2 * k)).collect();
     let mut objs = vec![
         "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
         format!("<< /Type /Pages /Kids [{}] /Count {n} >>", kids.join(" ")),
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_string(),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>".to_string(),
     ];
     for (k, c) in streams.iter().enumerate() {
-        objs.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {pw} {ph}] /Contents {} 0 R /Resources << /Font << /F1 3 0 R >> >> >>", 5 + 2 * k));
+        objs.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {pw} {ph}] /Contents {} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>", 6 + 2 * k));
         objs.push(format!("<< /Length {} >>\nstream\n{}endstream", c.len(), c));
     }
     let mut out = String::from("%PDF-1.4\n");
@@ -415,6 +498,10 @@ mod tests {
         let nl = crate::netlist::build(&p);
         let pdf = String::from_utf8(pdf(&p, &nl)).unwrap();
         assert!(pdf.starts_with("%PDF-1.4") && pdf.contains("startxref") && pdf.ends_with("%%EOF\n"));
+        assert_eq!(pdf.matches("/Type /Page /").count(), 1);
+        let study = crate::iso::models()[0];
+        let with = String::from_utf8(pdf_with_study(&p, &nl, &ExportOpts::default(), Some(study))).unwrap();
+        assert!(with.matches("/Type /Page /").count() == 2 && with.contains("(FRONT COVER)") && !with.contains("NaN"));
         let svg = svg(&p, &nl);
         assert!(svg.contains("<svg") && svg.trim_end().ends_with("</svg>"));
         let bom = bom_csv(&p);

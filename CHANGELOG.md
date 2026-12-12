@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0: 2026-12-12
+
+Minor release: new features, and files from 1.3.0 still open unchanged.
+
+### Added
+- **Isometric component studies** in the Learning hub for six parts: LC1D09 contactor, iC60N C16 breaker, LRD10 overload relay, GV2ME10 motor breaker, XB5AA31 push-button and XB5AS8445 emergency stop.
+  - The IEC symbol sits beside an isometric drawing. ASSEMBLED / EXPLODED and the EXPLODE slider take it apart (0.9 s; instant under Reduce motion).
+  - Pointing at a part, a symbol terminal or a row in the PARTS list highlights the same part everywhere.
+  - A datasheet card with sources, EXPORT SVG, and an assembled + exploded page in the lesson PDF.
+- **Inspector thumbnail** with OPEN IN LEARNING HUB for parts that have a study.
+- Library packs can carry isometric models (optional `iso` list, checked before install). Built-in pack is now 1.1.0.
+- Command line: `--study <id>`, `--explode 0..1`, `--size WxH` and `--dark`, for screenshots.
+
+### Changed
+- Learning hub: grey card captions, hover / pressed / focus states, a progress line, stepped sliders with labels, a sliding tab underline, empty states with Voltå, and VoiceOver labels on the new controls.
+- Below 1100 px the hub's rail moves to the top and the side panel becomes a PANEL drawer. The window can now be 960 px wide (was 1100).
+
+### Fixed
+- With a hub open, arrow keys, Delete, Tab and tool keys no longer edit the hidden drawing.
+- Rows of pill buttons wrap instead of pushing the hub's side panel out of place.
+
 ## 1.3.0: 2026-12-12
 
 Minor release: new features, and files from 1.2.0 still open unchanged.
