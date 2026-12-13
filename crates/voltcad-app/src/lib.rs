@@ -18,7 +18,7 @@ pub mod theme;
 pub mod troubleshoot;
 
 // The UI-free parts live in voltcad-core; re-exported so `crate::project` etc. read naturally here.
-pub use voltcad_core::{components, examples, export, geom, library, netlist, phase, project, sim, solver};
+pub use voltcad_core::{components, config, examples, export, geom, library, netlist, phase, project, sim, solver};
 
 /// Browser entry (eframe::WebRunner on the `voltcad_canvas` element). File open/save are stubs for now.
 #[cfg(target_arch = "wasm32")]

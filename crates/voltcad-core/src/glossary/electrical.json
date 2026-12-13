@@ -1,0 +1,1602 @@
+[
+ {
+  "id": "pickup-current",
+  "en": "Pickup current",
+  "idn": "Arus pickup (arus kerja setelan)",
+  "def_en": "The current level at which a protection device starts to operate or start its timer; set above normal load and below the smallest fault current.",
+  "def_id": "Nilai arus saat perangkat proteksi mulai bekerja atau memulai timernya; disetel di atas beban normal dan di bawah arus gangguan terkecil.",
+  "src": [
+   "en_2022_ocr",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "time-grading",
+  "en": "Time grading (protection coordination)",
+  "idn": "Koordinasi proteksi (grading waktu)",
+  "def_en": "Setting upstream devices to operate later than downstream ones by a margin, so only the device closest to the fault trips.",
+  "def_id": "Menyetel perangkat hulu bekerja lebih lambat dari perangkat hilir dengan selisih tertentu, sehingga hanya perangkat terdekat gangguan yang trip.",
+  "src": [
+   "en_2022_ocr",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "selectivity",
+  "en": "Selectivity (discrimination)",
+  "idn": "Selektivitas",
+  "def_en": "Ability of protection to isolate only the faulty part of a circuit and leave the healthy part supplied.",
+  "def_id": "Kemampuan proteksi memisahkan hanya bagian rangkaian yang terganggu dan membiarkan bagian sehat tetap bertegangan.",
+  "src": [
+   "iec60947_2",
+   "en_2022_ocr"
+  ]
+ },
+ {
+  "id": "backup-protection",
+  "en": "Backup protection",
+  "idn": "Proteksi cadangan",
+  "def_en": "Protection that acts if the main protection or its breaker fails to clear a fault.",
+  "def_id": "Proteksi yang bekerja bila proteksi utama atau pemutusnya gagal membersihkan gangguan.",
+  "src": [
+   "blackburn",
+   "en_2022_ocr"
+  ]
+ },
+ {
+  "id": "breaking-capacity-icu",
+  "en": "Ultimate breaking capacity (Icu)",
+  "idn": "Kapasitas pemutusan batas (Icu)",
+  "def_en": "Highest short-circuit current a breaker can break at a stated voltage; the breaker may be unfit for use afterwards.",
+  "def_id": "Arus hubung singkat tertinggi yang dapat diputus pemutus pada tegangan tertentu; setelahnya pemutus mungkin tidak layak pakai.",
+  "src": [
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "breaking-capacity-ics",
+  "en": "Service breaking capacity (Ics)",
+  "idn": "Kapasitas pemutusan kerja (Ics)",
+  "def_en": "Short-circuit current, often given as a percentage of Icu, that a breaker can break several times and still carry on working normally.",
+  "def_id": "Arus hubung singkat, sering berupa persentase Icu, yang dapat diputus beberapa kali dan pemutus tetap berfungsi normal.",
+  "src": [
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "icn-rated-breaking",
+  "en": "Rated short-circuit capacity (Icn)",
+  "idn": "Kapasitas hubung singkat nominal (Icn)",
+  "def_en": "Short-circuit rating of miniature breakers for household use under IEC 60898-1, commonly 3 kA, 6 kA or 10 kA.",
+  "def_id": "Peringkat hubung singkat MCB rumah tangga menurut IEC 60898-1, umumnya 3 kA, 6 kA atau 10 kA.",
+  "src": [
+   "iec60898_1"
+  ]
+ },
+ {
+  "id": "let-through-energy",
+  "en": "Let-through energy (I²t)",
+  "idn": "Energi lolos (I²t)",
+  "def_en": "Heat energy a protective device lets pass during a fault; lower values mean cables and equipment suffer less.",
+  "def_id": "Energi panas yang diloloskan perangkat proteksi saat gangguan; makin kecil makin kecil kerusakan pada kabel dan peralatan.",
+  "src": [
+   "iec60898_1",
+   "iec60269_1"
+  ]
+ },
+ {
+  "id": "current-limiting",
+  "en": "Current limiting",
+  "idn": "Pembatasan arus",
+  "def_en": "Property of a fast fuse or breaker to cut a fault before the current reaches its prospective peak.",
+  "def_id": "Sifat sekering atau pemutus cepat yang memotong gangguan sebelum arus mencapai puncak prospektifnya.",
+  "src": [
+   "iec60269_1",
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "prospective-current",
+  "en": "Prospective short-circuit current",
+  "idn": "Arus hubung singkat prospektif",
+  "def_en": "Current that would flow in a short circuit at a point if no protective device operated.",
+  "def_id": "Arus yang akan mengalir pada hubung singkat di suatu titik bila tidak ada perangkat proteksi bekerja.",
+  "src": [
+   "iec60947_2",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "short-circuit",
+  "en": "Short circuit",
+  "idn": "Hubung singkat",
+  "def_en": "A fault with very low impedance between conductors at different potential, giving very high current.",
+  "def_id": "Gangguan berimpedansi sangat rendah antar penghantar yang berbeda potensial sehingga arus sangat besar.",
+  "src": [
+   "puil2011",
+   "alexander"
+  ]
+ },
+ {
+  "id": "overload",
+  "en": "Overload",
+  "idn": "Beban lebih",
+  "def_en": "Operation above rated current in a healthy circuit; heats conductors and is cleared after a time delay.",
+  "def_id": "Operasi di atas arus nominal pada rangkaian sehat; memanaskan penghantar dan diputus dengan tunda waktu.",
+  "src": [
+   "iec60947_4_1",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "earth-fault",
+  "en": "Earth fault (ground fault)",
+  "idn": "Gangguan tanah (gangguan ke tanah)",
+  "def_en": "Unintended connection between a live conductor and earth or an earthed part.",
+  "def_id": "Hubungan tak disengaja antara penghantar bertegangan dan tanah atau bagian yang dibumikan.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "residual-current",
+  "en": "Residual current",
+  "idn": "Arus residual (arus sisa)",
+  "def_en": "Vector sum of the currents in all live conductors; non-zero when current leaks to earth.",
+  "def_id": "Jumlah vektor arus pada semua penghantar aktif; tidak nol bila ada arus bocor ke tanah.",
+  "src": [
+   "iec61008_1"
+  ]
+ },
+ {
+  "id": "rcd-rccb",
+  "en": "Residual current device (RCD / RCCB)",
+  "idn": "Pemutus arus sisa (RCD / RCCB)",
+  "def_en": "Device that opens when residual current exceeds its rating, e.g. 30 mA for protection against electric shock.",
+  "def_id": "Perangkat yang membuka bila arus residual melebihi nilainya, mis. 30 mA untuk perlindungan sengatan listrik.",
+  "src": [
+   "iec61008_1",
+   "iec60364_4_41"
+  ]
+ },
+ {
+  "id": "rated-residual-current",
+  "en": "Rated residual operating current (IΔn)",
+  "idn": "Arus sisa pengenal (IΔn)",
+  "def_en": "The residual current at which an RCD is designed to trip; 30 mA is the usual value for personal protection.",
+  "def_id": "Arus residual tempat RCD dirancang trip; 30 mA lazim untuk perlindungan orang.",
+  "src": [
+   "iec61008_1"
+  ]
+ },
+ {
+  "id": "leakage-current",
+  "en": "Leakage current",
+  "idn": "Arus bocor",
+  "def_en": "Small current flowing to earth through insulation or filters in a healthy installation.",
+  "def_id": "Arus kecil yang mengalir ke tanah lewat isolasi atau filter pada instalasi yang sehat.",
+  "src": [
+   "iec61008_1",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "trip-curve-bcd",
+  "en": "MCB trip curve B, C, D",
+  "idn": "Kurva trip MCB tipe B, C, D",
+  "def_en": "Magnetic trip band of a miniature breaker: B trips at 3-5 times In, C at 5-10 times, D at 10-20 times, for resistive, mixed and high-inrush loads.",
+  "def_id": "Pita trip magnetik MCB: B pada 3-5 kali In, C pada 5-10 kali, D pada 10-20 kali, untuk beban resistif, campuran dan inrush tinggi.",
+  "src": [
+   "iec60898_1"
+  ]
+ },
+ {
+  "id": "thermal-magnetic-trip",
+  "en": "Thermal-magnetic trip unit",
+  "idn": "Pelepas termis-magnetis",
+  "def_en": "Breaker release combining a bimetal for overload (delayed) and an electromagnet for short circuit (instant).",
+  "def_id": "Pelepas pemutus yang menggabungkan bimetal untuk beban lebih (tertunda) dan elektromagnet untuk hubung singkat (seketika).",
+  "src": [
+   "iec60947_2",
+   "iec60898_1"
+  ]
+ },
+ {
+  "id": "tcc-curve",
+  "en": "Time-current characteristic (TCC)",
+  "idn": "Karakteristik waktu-arus (TCC)",
+  "def_en": "Graph of operating time against current for a fuse, breaker or relay, used to check coordination.",
+  "def_id": "Grafik waktu kerja terhadap arus untuk sekering, pemutus atau relai, dipakai untuk memeriksa koordinasi.",
+  "src": [
+   "en_2022_ocr",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "inverse-time",
+  "en": "Inverse-time characteristic",
+  "idn": "Karakteristik waktu terbalik (inverse)",
+  "def_en": "Operating time that falls as current rises; standard curves are normal, very and extremely inverse.",
+  "def_id": "Waktu kerja yang makin singkat saat arus naik; kurva standar: normal, very dan extremely inverse.",
+  "src": [
+   "en_2022_ocr"
+  ]
+ },
+ {
+  "id": "definite-time",
+  "en": "Definite-time characteristic",
+  "idn": "Karakteristik waktu tertentu (definite)",
+  "def_en": "Operating time that stays constant once current exceeds pickup.",
+  "def_id": "Waktu kerja tetap sama setelah arus melewati pickup.",
+  "src": [
+   "en_2022_ocr"
+  ]
+ },
+ {
+  "id": "cti-margin",
+  "en": "Coordination time interval (CTI)",
+  "idn": "Selang waktu koordinasi (CTI)",
+  "def_en": "Minimum time gap between a downstream and upstream relay so the upstream one does not trip first.",
+  "def_id": "Selisih waktu minimum antara relai hilir dan hulu agar relai hulu tidak trip lebih dulu.",
+  "src": [
+   "en_2022_ocr"
+  ]
+ },
+ {
+  "id": "trip-class",
+  "en": "Overload relay trip class (10A, 10, 20, 30)",
+  "idn": "Kelas trip relai beban lebih (10A, 10, 20, 30)",
+  "def_en": "Maximum time in seconds for an overload relay to trip at 7.2 times its setting; class 10A is for normal starts, class 20 for heavy starts.",
+  "def_id": "Waktu maksimum dalam detik relai beban lebih trip pada 7,2 kali setelannya; kelas 10A untuk start normal, kelas 20 untuk start berat.",
+  "src": [
+   "iec60947_4_1",
+   "se_lrd10"
+  ]
+ },
+ {
+  "id": "thermal-overload-relay",
+  "en": "Thermal overload relay",
+  "idn": "Relai beban lebih termal (TOR)",
+  "def_en": "Bimetal relay that heats with motor current and opens a control contact after a delay to protect the motor.",
+  "def_id": "Relai bimetal yang memanas oleh arus motor dan membuka kontak kontrol setelah tunda untuk melindungi motor.",
+  "src": [
+   "iec60947_4_1",
+   "se_lrd10",
+   "petruzella"
+  ]
+ },
+ {
+  "id": "phase-loss-protection",
+  "en": "Phase failure protection",
+  "idn": "Proteksi kehilangan fasa",
+  "def_en": "Detects missing phase and trips a motor before single-phasing overheats it; thermal relays can be differential.",
+  "def_id": "Mendeteksi fasa hilang dan men-trip motor sebelum single-phasing memanaskannya; relai termal dapat bersifat diferensial.",
+  "src": [
+   "iec60947_4_1",
+   "petruzella"
+  ]
+ },
+ {
+  "id": "fuse-gg-am",
+  "en": "Fuse classes gG and aM",
+  "idn": "Kelas sekering gG dan aM",
+  "def_en": "gG fuses protect against overload and short circuit; aM fuses only against short circuit and are used with a motor overload relay.",
+  "def_id": "Sekering gG melindungi dari beban lebih dan hubung singkat; aM hanya hubung singkat dan dipakai bersama relai beban lebih motor.",
+  "src": [
+   "iec60269_1"
+  ]
+ },
+ {
+  "id": "coordination-type",
+  "en": "Motor starter coordination type 1 and 2",
+  "idn": "Tipe koordinasi pengasut motor 1 dan 2",
+  "def_en": "After a short circuit, type 1 allows damage if nobody is endangered; type 2 allows only light contact welding that is easy to separate.",
+  "def_id": "Setelah hubung singkat, tipe 1 mengizinkan kerusakan asal tak membahayakan orang; tipe 2 hanya mengizinkan lasan kontak ringan yang mudah dilepas.",
+  "src": [
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "slip",
+  "en": "Slip",
+  "idn": "Slip",
+  "def_en": "Relative difference between synchronous speed and rotor speed of an induction motor, as a fraction or percentage of synchronous speed.",
+  "def_id": "Selisih relatif kecepatan sinkron dan kecepatan rotor motor induksi, sebagai pecahan atau persentase kecepatan sinkron.",
+  "src": [
+   "chapman",
+   "hughes"
+  ]
+ },
+ {
+  "id": "synchronous-speed",
+  "en": "Synchronous speed",
+  "idn": "Kecepatan sinkron",
+  "def_en": "Speed of the rotating magnetic field: 120 times frequency divided by number of poles, in rpm.",
+  "def_id": "Kecepatan medan magnet putar: 120 kali frekuensi dibagi jumlah kutub, dalam rpm.",
+  "src": [
+   "chapman"
+  ]
+ },
+ {
+  "id": "inrush-current",
+  "en": "Inrush current",
+  "idn": "Arus inrush (arus lonjakan)",
+  "def_en": "Brief high current on energising a motor, transformer or capacitor, often several times rated current.",
+  "def_id": "Arus tinggi sesaat saat motor, trafo atau kapasitor dienergi, sering beberapa kali arus nominal.",
+  "src": [
+   "chapman",
+   "hughes"
+  ]
+ },
+ {
+  "id": "starting-current",
+  "en": "Motor starting current",
+  "idn": "Arus start motor",
+  "def_en": "Current an induction motor draws at start with direct on line connection, often 5 to 8 times rated current.",
+  "def_id": "Arus yang ditarik motor induksi saat start langsung (DOL), sering 5 sampai 8 kali arus nominal.",
+  "src": [
+   "en_2019_softstart",
+   "chapman",
+   "hughes"
+  ]
+ },
+ {
+  "id": "locked-rotor",
+  "en": "Locked rotor",
+  "idn": "Rotor terkunci",
+  "def_en": "Condition where the rotor is held still while supplied; current is highest and torque is the locked-rotor torque.",
+  "def_id": "Kondisi rotor ditahan diam saat diberi tegangan; arus paling besar dan torsi sebesar torsi rotor terkunci.",
+  "src": [
+   "chapman",
+   "iec60034_1"
+  ]
+ },
+ {
+  "id": "dol-start",
+  "en": "Direct on line (DOL) starter",
+  "idn": "Pengasut langsung (DOL)",
+  "def_en": "Starter that connects the motor straight to full supply voltage through one contactor and an overload relay.",
+  "def_id": "Pengasut yang menyambung motor langsung ke tegangan penuh lewat satu kontaktor dan relai beban lebih.",
+  "src": [
+   "petruzella",
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "star-delta-start",
+  "en": "Star-delta starting",
+  "idn": "Start bintang-segitiga (Y-Δ)",
+  "def_en": "Reduced-voltage starting: windings run in star at start and switch to delta; line current falls to about one third.",
+  "def_id": "Start tegangan dikurangi: belitan di bintang saat start lalu pindah ke segitiga; arus jala turun sekitar sepertiga.",
+  "src": [
+   "petruzella",
+   "hughes"
+  ]
+ },
+ {
+  "id": "soft-starter",
+  "en": "Soft starter",
+  "idn": "Soft starter",
+  "def_en": "Semiconductor controller that ramps voltage up so starting current and torque rise smoothly.",
+  "def_id": "Pengendali semikonduktor yang menaikkan tegangan bertahap sehingga arus dan torsi start naik halus.",
+  "src": [
+   "iec60947_4_2",
+   "en_2019_softstart"
+  ]
+ },
+ {
+  "id": "vfd",
+  "en": "Variable frequency drive (VFD)",
+  "idn": "Inverter (pengatur kecepatan frekuensi variabel)",
+  "def_en": "Converter that changes output frequency and voltage to control the speed of an AC motor.",
+  "def_id": "Konverter yang mengubah frekuensi dan tegangan keluaran untuk mengatur kecepatan motor AC.",
+  "src": [
+   "iec61800_2",
+   "hughes"
+  ]
+ },
+ {
+  "id": "motor-nameplate",
+  "en": "Motor nameplate data",
+  "idn": "Data pelat nama motor",
+  "def_en": "Rated voltage, current, power, speed, power factor and insulation class marked on a motor.",
+  "def_id": "Tegangan, arus, daya, putaran, faktor daya dan kelas isolasi nominal yang tertera pada motor.",
+  "src": [
+   "iec60034_1"
+  ]
+ },
+ {
+  "id": "service-factor",
+  "en": "Service factor",
+  "idn": "Faktor layanan",
+  "def_en": "Multiplier on rated power that a motor can supply continuously without exceeding its temperature limit.",
+  "def_id": "Pengali daya nominal yang dapat disuplai motor terus-menerus tanpa melewati batas suhu.",
+  "src": [
+   "iec60034_1",
+   "petruzella"
+  ]
+ },
+ {
+  "id": "duty-cycle",
+  "en": "Duty type (S1 continuous)",
+  "idn": "Jenis kerja (S1 kontinu)",
+  "def_en": "Load pattern a motor is rated for, such as S1 continuous running or S3 intermittent periodic duty.",
+  "def_id": "Pola beban yang menjadi dasar rating motor, mis. S1 kerja kontinu atau S3 kerja berkala berselang.",
+  "src": [
+   "iec60034_1"
+  ]
+ },
+ {
+  "id": "utilisation-category",
+  "en": "Utilisation category (contactor)",
+  "idn": "Kategori pemakaian (kontaktor)",
+  "def_en": "IEC code that says what duty a contactor is rated for, such as AC-1, AC-3 or AC-4, since making and breaking currents differ.",
+  "def_id": "Kode IEC yang menyatakan tugas yang ditetapkan untuk kontaktor, mis. AC-1, AC-3 atau AC-4, karena arus hubung dan putusnya berbeda.",
+  "src": [
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "ac-1",
+  "en": "Category AC-1",
+  "idn": "Kategori AC-1",
+  "def_en": "Non-inductive or slightly inductive AC loads, such as heaters and resistive furnaces.",
+  "def_id": "Beban AC non-induktif atau sedikit induktif, mis. pemanas dan tungku resistif.",
+  "src": [
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "ac-3",
+  "en": "Category AC-3",
+  "idn": "Kategori AC-3",
+  "def_en": "Starting squirrel-cage motors and switching them off while running; contactor makes about 6 times rated current.",
+  "def_id": "Menjalankan motor sangkar tupai dan mematikannya saat berputar; kontaktor menghubung sekitar 6 kali arus nominal.",
+  "src": [
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "ac-4",
+  "en": "Category AC-4",
+  "idn": "Kategori AC-4",
+  "def_en": "Starting squirrel-cage motors with plugging or inching, where the contactor breaks locked-rotor current.",
+  "def_id": "Start motor sangkar tupai dengan plugging atau inching, di mana kontaktor memutus arus rotor terkunci.",
+  "src": [
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "ac-15",
+  "en": "Category AC-15",
+  "idn": "Kategori AC-15",
+  "def_en": "Control of AC electromagnetic loads such as contactor coils and solenoids above 72 VA.",
+  "def_id": "Kontrol beban elektromagnetik AC seperti koil kontaktor dan solenoid di atas 72 VA.",
+  "src": [
+   "iec60947_5_1"
+  ]
+ },
+ {
+  "id": "dc-13",
+  "en": "Category DC-13",
+  "idn": "Kategori DC-13",
+  "def_en": "Control of DC electromagnets such as coils and solenoids, where the time constant makes breaking harder.",
+  "def_id": "Kontrol elektromagnet DC seperti koil dan solenoid, di mana konstanta waktu menyulitkan pemutusan.",
+  "src": [
+   "iec60947_5_1"
+  ]
+ },
+ {
+  "id": "dc-1",
+  "en": "Category DC-1",
+  "idn": "Kategori DC-1",
+  "def_en": "Non-inductive or slightly inductive DC loads, such as DC resistive heaters.",
+  "def_id": "Beban DC non-induktif atau sedikit induktif, mis. pemanas resistif DC.",
+  "src": [
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "contactor",
+  "en": "Contactor",
+  "idn": "Kontaktor",
+  "def_en": "Switch operated by an electromagnet that makes and breaks power circuits often and from a distance.",
+  "def_id": "Saklar yang dioperasikan elektromagnet untuk menghubung dan memutus rangkaian daya secara sering dan jarak jauh.",
+  "src": [
+   "iec60947_4_1",
+   "petruzella"
+  ]
+ },
+ {
+  "id": "auxiliary-contact",
+  "en": "Auxiliary contact (NO/NC)",
+  "idn": "Kontak bantu (NO/NC)",
+  "def_en": "Small contact on a contactor or relay used in control circuits; NO closes when operated, NC opens.",
+  "def_id": "Kontak kecil pada kontaktor atau relai yang dipakai di rangkaian kontrol; NO menutup saat bekerja, NC membuka.",
+  "src": [
+   "iec60947_5_1",
+   "iec60617"
+  ]
+ },
+ {
+  "id": "seal-in",
+  "en": "Seal-in (holding) circuit",
+  "idn": "Rangkaian pengunci (self-holding)",
+  "def_en": "Auxiliary NO contact of a contactor wired across the start button so the coil stays energised after release.",
+  "def_id": "Kontak bantu NO kontaktor yang dipasang paralel tombol start sehingga koil tetap menyala setelah tombol dilepas.",
+  "src": [
+   "petruzella"
+  ]
+ },
+ {
+  "id": "interlock",
+  "en": "Interlock",
+  "idn": "Interlock (saling kunci)",
+  "def_en": "Arrangement that stops one action unless another condition is met, e.g. forward and reverse contactors cannot close together.",
+  "def_id": "Susunan yang mencegah satu aksi kecuali kondisi lain terpenuhi, mis. kontaktor maju dan mundur tak bisa menutup bersamaan.",
+  "src": [
+   "petruzella",
+   "iec60204_1"
+  ]
+ },
+ {
+  "id": "jogging",
+  "en": "Jogging (inching)",
+  "idn": "Jogging (inching)",
+  "def_en": "Short, repeated energising of a motor to move a load a small amount; the jog button bypasses the seal-in.",
+  "def_id": "Pengaktifan motor singkat berulang untuk menggeser beban sedikit; tombol jog melewati rangkaian pengunci.",
+  "src": [
+   "petruzella"
+  ]
+ },
+ {
+  "id": "no-volt-release",
+  "en": "No-voltage release",
+  "idn": "Pelepasan tegangan nol",
+  "def_en": "Motor stays stopped after power returns until the start button is pressed again, which avoids unexpected restart.",
+  "def_id": "Motor tetap berhenti setelah daya kembali sampai tombol start ditekan lagi, sehingga tidak start tiba-tiba.",
+  "src": [
+   "iec60204_1",
+   "petruzella"
+  ]
+ },
+ {
+  "id": "emergency-stop",
+  "en": "Emergency stop",
+  "idn": "Henti darurat",
+  "def_en": "Manually operated device with mechanical latching that stops hazardous motion quickly; usually a red mushroom button on yellow.",
+  "def_id": "Perangkat manual berkunci mekanik yang menghentikan gerak berbahaya dengan cepat; biasanya tombol jamur merah di dasar kuning.",
+  "src": [
+   "iso13850",
+   "iec60947_5_5",
+   "iec60204_1"
+  ]
+ },
+ {
+  "id": "forward-reverse",
+  "en": "Forward-reverse control",
+  "idn": "Kontrol maju-mundur",
+  "def_en": "Reverses a three-phase motor by swapping two phases with two interlocked contactors.",
+  "def_id": "Membalik putaran motor tiga fasa dengan menukar dua fasa memakai dua kontaktor saling kunci.",
+  "src": [
+   "petruzella",
+   "iec60034_8"
+  ]
+ },
+ {
+  "id": "push-button",
+  "en": "Push button",
+  "idn": "Tombol tekan",
+  "def_en": "Operator control that closes or opens a contact when pressed, e.g. start (green NO) and stop (red NC).",
+  "def_id": "Kontrol operator yang menutup atau membuka kontak saat ditekan, mis. start (hijau NO) dan stop (merah NC).",
+  "src": [
+   "iec60947_5_1",
+   "se_xb5avb3"
+  ]
+ },
+ {
+  "id": "pilot-light",
+  "en": "Pilot light",
+  "idn": "Lampu indikator",
+  "def_en": "Lamp showing a state such as run, fault or power on; colours are defined for each meaning.",
+  "def_id": "Lampu yang menunjukkan keadaan seperti jalan, gangguan atau daya hidup; warna ditetapkan untuk tiap makna.",
+  "src": [
+   "iec60204_1",
+   "se_xb5avb3"
+  ]
+ },
+ {
+  "id": "time-delay-relay",
+  "en": "Time delay relay (on-delay, off-delay)",
+  "idn": "Relai tunda waktu (on-delay, off-delay)",
+  "def_en": "Relay whose contacts change after a set time from coil energising (on-delay) or de-energising (off-delay).",
+  "def_id": "Relai yang kontaknya berubah setelah waktu setelan sejak koil diberi (on-delay) atau dilepas daya (off-delay).",
+  "src": [
+   "iec61812_1"
+  ]
+ },
+ {
+  "id": "power-factor",
+  "en": "Power factor",
+  "idn": "Faktor daya",
+  "def_en": "Ratio of active power to apparent power, cos φ for sine waves; a low value means more current for the same useful power.",
+  "def_id": "Perbandingan daya aktif terhadap daya semu, cos φ untuk gelombang sinus; nilai rendah berarti arus lebih besar untuk daya berguna sama.",
+  "src": [
+   "alexander",
+   "tran_2024_pf"
+  ]
+ },
+ {
+  "id": "pf-correction",
+  "en": "Power factor correction",
+  "idn": "Perbaikan faktor daya",
+  "def_en": "Adding capacitors near inductive loads to supply reactive power locally and raise the power factor.",
+  "def_id": "Memasang kapasitor dekat beban induktif untuk memasok daya reaktif setempat dan menaikkan faktor daya.",
+  "src": [
+   "tran_2024_pf",
+   "alexander"
+  ]
+ },
+ {
+  "id": "reactive-power",
+  "en": "Reactive power (var)",
+  "idn": "Daya reaktif (var)",
+  "def_en": "Power that swings between source and magnetic or electric fields; it does no useful work but loads cables and transformers.",
+  "def_id": "Daya yang bolak-balik antara sumber dan medan magnet atau listrik; tidak berguna tapi membebani kabel dan trafo.",
+  "src": [
+   "alexander",
+   "tran_2024_pf"
+  ]
+ },
+ {
+  "id": "active-power",
+  "en": "Active power (W)",
+  "idn": "Daya aktif (W)",
+  "def_en": "Real power converted to work or heat, P = V I cos φ in single phase.",
+  "def_id": "Daya nyata yang diubah menjadi kerja atau panas, P = V I cos φ pada satu fasa.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "apparent-power",
+  "en": "Apparent power (VA)",
+  "idn": "Daya semu (VA)",
+  "def_en": "Product of rms voltage and current; sets the size of transformers and cables.",
+  "def_id": "Hasil kali tegangan dan arus rms; menentukan ukuran trafo dan kabel.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "harmonics",
+  "en": "Harmonics",
+  "idn": "Harmonisa",
+  "def_en": "Voltage or current components at whole multiples of the supply frequency, produced by non-linear loads.",
+  "def_id": "Komponen tegangan atau arus pada kelipatan bulat frekuensi catu, dihasilkan oleh beban non-linear.",
+  "src": [
+   "tran_2024_harm",
+   "en_2020_pq",
+   "en_2021_thd"
+  ]
+ },
+ {
+  "id": "thd",
+  "en": "Total harmonic distortion (THD)",
+  "idn": "Distorsi harmonisa total (THD)",
+  "def_en": "Ratio of rms of all harmonics to the fundamental, in percent, for voltage (THDv) or current (THDi).",
+  "def_id": "Rasio rms semua harmonisa terhadap fundamental, dalam persen, untuk tegangan (THDv) atau arus (THDi).",
+  "src": [
+   "en_2021_thd",
+   "tran_2024_harm"
+  ]
+ },
+ {
+  "id": "nonlinear-load",
+  "en": "Non-linear load",
+  "idn": "Beban non-linear",
+  "def_en": "Load that draws non-sinusoidal current, e.g. rectifiers, drives and LED drivers.",
+  "def_id": "Beban yang menarik arus tak sinusoidal, mis. penyearah, drive dan driver LED.",
+  "src": [
+   "tran_2024_harm",
+   "en_2020_pq"
+  ]
+ },
+ {
+  "id": "harmonic-filter",
+  "en": "Harmonic filter",
+  "idn": "Filter harmonisa",
+  "def_en": "Passive tuned or active device that diverts or cancels harmonic currents.",
+  "def_id": "Perangkat pasif tertala atau aktif yang membelokkan atau meniadakan arus harmonisa.",
+  "src": [
+   "en_2020_pq"
+  ]
+ },
+ {
+  "id": "voltage-drop",
+  "en": "Voltage drop",
+  "idn": "Jatuh tegangan",
+  "def_en": "Fall in voltage along a conductor due to its impedance when current flows; limited so loads get acceptable voltage.",
+  "def_id": "Penurunan tegangan sepanjang penghantar akibat impedansinya saat arus mengalir; dibatasi agar beban menerima tegangan layak.",
+  "src": [
+   "puil2011",
+   "alexander"
+  ]
+ },
+ {
+  "id": "voltage-sag",
+  "en": "Voltage sag (dip)",
+  "idn": "Sag tegangan (voltage dip)",
+  "def_en": "Short drop in rms voltage, often from a nearby fault or motor start, that can make contactors drop out.",
+  "def_id": "Penurunan singkat tegangan rms, sering akibat gangguan dekat atau start motor, yang dapat melepas kontaktor.",
+  "src": [
+   "jnteti_2018_mers"
+  ]
+ },
+ {
+  "id": "voltage-unbalance",
+  "en": "Voltage unbalance",
+  "idn": "Ketidakseimbangan tegangan",
+  "def_en": "Differences in magnitude or phase angle between the three phase voltages; heats induction motors.",
+  "def_id": "Perbedaan besar atau sudut fasa antar tiga tegangan fasa; memanaskan motor induksi.",
+  "src": [
+   "chapman"
+  ]
+ },
+ {
+  "id": "three-phase",
+  "en": "Three-phase system",
+  "idn": "Sistem tiga fasa",
+  "def_en": "Supply with three voltages displaced 120 degrees; gives constant power and efficient motors and distribution.",
+  "def_id": "Catu dengan tiga tegangan bergeser 120 derajat; memberi daya konstan serta motor dan distribusi yang efisien.",
+  "src": [
+   "alexander",
+   "chapman"
+  ]
+ },
+ {
+  "id": "star-connection",
+  "en": "Star (wye) connection",
+  "idn": "Hubungan bintang (Y)",
+  "def_en": "Winding ends joined at a neutral point; line voltage is root three times phase voltage.",
+  "def_id": "Ujung belitan disatukan di titik netral; tegangan jala √3 kali tegangan fasa.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "delta-connection",
+  "en": "Delta connection",
+  "idn": "Hubungan segitiga (Δ)",
+  "def_en": "Windings in a closed triangle; line voltage equals phase voltage and line current is √3 times phase current.",
+  "def_id": "Belitan dalam segitiga tertutup; tegangan jala sama dengan tegangan fasa dan arus jala √3 kali arus fasa.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "neutral",
+  "en": "Neutral conductor (N)",
+  "idn": "Penghantar netral (N)",
+  "def_en": "Conductor connected to the star point that carries unbalance and single-phase return current.",
+  "def_id": "Penghantar yang dihubungkan ke titik bintang dan membawa arus tak seimbang dan arus balik satu fasa.",
+  "src": [
+   "puil2011",
+   "iec60364_4_41"
+  ]
+ },
+ {
+  "id": "line-phase-voltage",
+  "en": "Line and phase voltage (400/230 V)",
+  "idn": "Tegangan jala dan fasa (400/230 V)",
+  "def_en": "Phase-to-phase and phase-to-neutral voltages of the Indonesian low-voltage network.",
+  "def_id": "Tegangan antar fasa dan fasa-netral jaringan tegangan rendah di Indonesia.",
+  "src": [
+   "puil2011"
+  ]
+ },
+ {
+  "id": "rated-insulation-voltage-ui",
+  "en": "Rated insulation voltage (Ui)",
+  "idn": "Tegangan isolasi pengenal (Ui)",
+  "def_en": "Highest voltage a device insulation is designed to withstand continuously; rated voltage cannot exceed it.",
+  "def_id": "Tegangan tertinggi yang dirancang tahan terus-menerus oleh isolasi perangkat; tegangan pengenal tak boleh melebihinya.",
+  "src": [
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "tn-s",
+  "en": "TN-S system",
+  "idn": "Sistem TN-S",
+  "def_en": "Neutral and protective conductors separate throughout; the source is earthed and exposed parts connect to it via PE.",
+  "def_id": "Penghantar netral dan proteksi terpisah sepanjang jaringan; sumber dibumikan dan bagian konduktif terbuka terhubung lewat PE.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "tn-c",
+  "en": "TN-C system",
+  "idn": "Sistem TN-C",
+  "def_en": "Neutral and protective functions combined in one PEN conductor along the whole system.",
+  "def_id": "Fungsi netral dan proteksi digabung dalam satu penghantar PEN sepanjang sistem.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "tn-c-s",
+  "en": "TN-C-S system",
+  "idn": "Sistem TN-C-S",
+  "def_en": "PEN conductor in the supply part, split into separate N and PE inside the installation.",
+  "def_id": "Penghantar PEN di bagian pasokan, dipecah menjadi N dan PE terpisah di dalam instalasi.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "tt-system",
+  "en": "TT system",
+  "idn": "Sistem TT",
+  "def_en": "Source earthed and exposed parts earthed through a separate local electrode; RCD protection is normally needed.",
+  "def_id": "Sumber dibumikan dan bagian konduktif terbuka dibumikan lewat elektroda lokal terpisah; biasanya perlu proteksi RCD.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "it-system",
+  "en": "IT system",
+  "idn": "Sistem IT",
+  "def_en": "Source isolated from earth or earthed through high impedance; first earth fault does not cause trip but is signalled.",
+  "def_id": "Sumber terisolasi dari tanah atau dibumikan lewat impedansi tinggi; gangguan tanah pertama tidak men-trip tetapi diberi sinyal.",
+  "src": [
+   "iec60364_4_41",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "pe-conductor",
+  "en": "Protective earth conductor (PE)",
+  "idn": "Penghantar proteksi (PE)",
+  "def_en": "Conductor that joins exposed conductive parts to the earthing point to carry earth fault current.",
+  "def_id": "Penghantar yang menghubungkan bagian konduktif terbuka ke titik pembumian untuk membawa arus gangguan tanah.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "pen-conductor",
+  "en": "PEN conductor",
+  "idn": "Penghantar PEN",
+  "def_en": "Single conductor that serves as both protective earth and neutral; must be large enough and never switched.",
+  "def_id": "Satu penghantar yang berfungsi sebagai pembumian proteksi dan netral; harus cukup besar dan tidak boleh disakelar.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "equipotential-bonding",
+  "en": "Equipotential bonding",
+  "idn": "Penyama potensial (ikatan ekipotensial)",
+  "def_en": "Connecting exposed and extraneous conductive parts so potential differences between them stay safe.",
+  "def_id": "Menghubungkan bagian konduktif terbuka dan asing agar beda potensial di antaranya tetap aman.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "earth-electrode",
+  "en": "Earth electrode (grounding rod)",
+  "idn": "Elektroda bumi (batang pembumian)",
+  "def_en": "Conductor buried in the soil to give a connection to earth, such as a copper-clad rod or plate.",
+  "def_id": "Penghantar yang ditanam di tanah untuk sambungan ke bumi, mis. batang berlapis tembaga atau pelat.",
+  "src": [
+   "puil2011",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "earth-resistance",
+  "en": "Earthing resistance",
+  "idn": "Tahanan pembumian",
+  "def_en": "Resistance between an earth electrode and remote earth; lower values give safer fault conditions.",
+  "def_id": "Tahanan antara elektroda bumi dan bumi jauh; nilai lebih rendah memberi kondisi gangguan lebih aman.",
+  "src": [
+   "puil2011",
+   "en_2023_ground"
+  ]
+ },
+ {
+  "id": "touch-voltage",
+  "en": "Touch voltage",
+  "idn": "Tegangan sentuh",
+  "def_en": "Voltage between conductive parts that a person may touch at the same time during a fault.",
+  "def_id": "Tegangan antara bagian konduktif yang dapat disentuh orang bersamaan saat gangguan.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "indirect-contact",
+  "en": "Protection against indirect contact",
+  "idn": "Proteksi terhadap sentuh tak langsung",
+  "def_en": "Measures against shock from exposed parts that become live in a fault, e.g. automatic disconnection of supply.",
+  "def_id": "Tindakan terhadap sengatan dari bagian terbuka yang bertegangan saat gangguan, mis. pemutusan otomatis catu.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "class-ii",
+  "en": "Class II (double insulation)",
+  "idn": "Kelas II (isolasi ganda)",
+  "def_en": "Equipment with basic plus supplementary insulation that needs no protective earth, marked with a square in a square.",
+  "def_id": "Peralatan dengan isolasi dasar dan tambahan yang tak perlu PE, bertanda kotak dalam kotak.",
+  "src": [
+   "iec60364_4_41"
+  ]
+ },
+ {
+  "id": "loop-impedance",
+  "en": "Earth fault loop impedance",
+  "idn": "Impedansi loop gangguan tanah",
+  "def_en": "Total impedance of the path of an earth fault current; must be low enough for the protection to trip in time.",
+  "def_id": "Impedansi total jalur arus gangguan tanah; harus cukup kecil agar proteksi trip tepat waktu.",
+  "src": [
+   "iec60364_4_41",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "insulation-resistance",
+  "en": "Insulation resistance",
+  "idn": "Tahanan isolasi",
+  "def_en": "Resistance measured through insulation, in MΩ or GΩ, using a megger; shows ageing or moisture.",
+  "def_id": "Tahanan yang diukur lewat isolasi, dalam MΩ, memakai megger; menunjukkan penuaan atau kelembapan.",
+  "src": [
+   "jnteti_2019_insul",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "polarization-index",
+  "en": "Polarization index (PI)",
+  "idn": "Indeks polarisasi (PI)",
+  "def_en": "Ratio of insulation resistance at 10 minutes to that at 1 minute; low values indicate wet or degraded insulation.",
+  "def_id": "Rasio tahanan isolasi pada 10 menit terhadap 1 menit; nilai rendah menunjukkan isolasi basah atau menurun.",
+  "src": [
+   "jnteti_2019_insul"
+  ]
+ },
+ {
+  "id": "insulation-class",
+  "en": "Insulation class (B, F, H)",
+  "idn": "Kelas isolasi (B, F, H)",
+  "def_en": "Temperature class of winding insulation: B 130 °C, F 155 °C, H 180 °C.",
+  "def_id": "Kelas suhu isolasi belitan: B 130 °C, F 155 °C, H 180 °C.",
+  "src": [
+   "iec60034_1"
+  ]
+ },
+ {
+  "id": "creepage-clearance",
+  "en": "Creepage and clearance",
+  "idn": "Jarak rambat dan jarak celah",
+  "def_en": "Shortest path along a surface (creepage) and through air (clearance) between live parts, set by voltage and pollution.",
+  "def_id": "Jalur terpendek sepanjang permukaan (rambat) dan lewat udara (celah) antar bagian aktif, ditentukan tegangan dan polusi.",
+  "src": [
+   "iec60947_2",
+   "iec61558_1"
+  ]
+ },
+ {
+  "id": "ip-code",
+  "en": "IP code (ingress protection)",
+  "idn": "Kode IP (proteksi masuknya benda)",
+  "def_en": "Two digits for protection against solids and water, e.g. IP54; defined in IEC 60529.",
+  "def_id": "Dua angka untuk perlindungan terhadap benda padat dan air, mis. IP54; ditetapkan dalam IEC 60529.",
+  "src": [
+   "iec60529"
+  ]
+ },
+ {
+  "id": "ip-first-digit",
+  "en": "IP first digit (solids)",
+  "idn": "Angka IP pertama (benda padat)",
+  "def_en": "0 to 6: from no protection to dust-tight; 4 blocks objects over 1 mm, 5 is dust-protected.",
+  "def_id": "0 sampai 6: dari tanpa perlindungan hingga kedap debu; 4 menahan benda di atas 1 mm, 5 terlindung debu.",
+  "src": [
+   "iec60529"
+  ]
+ },
+ {
+  "id": "ip-second-digit",
+  "en": "IP second digit (water)",
+  "idn": "Angka IP kedua (air)",
+  "def_en": "0 to 9: from none to high-pressure hot water jets; 4 is splashing, 7 is temporary immersion.",
+  "def_id": "0 sampai 9: dari tanpa hingga semprotan air panas bertekanan tinggi; 4 percikan, 7 terendam sementara.",
+  "src": [
+   "iec60529"
+  ]
+ },
+ {
+  "id": "current-transformer",
+  "en": "Current transformer (CT)",
+  "idn": "Trafo arus (CT)",
+  "def_en": "Instrument transformer that scales a large primary current to a small secondary, usually 5 A or 1 A, for meters and relays.",
+  "def_id": "Trafo instrumen yang mengecilkan arus primer besar ke sekunder kecil, biasanya 5 A atau 1 A, untuk meter dan relai.",
+  "src": [
+   "iec61869_2",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "ct-secondary-open",
+  "en": "CT secondary must not be open",
+  "idn": "Sekunder CT tidak boleh terbuka",
+  "def_en": "An open CT secondary under load develops dangerous high voltage; short it before disconnecting the burden.",
+  "def_id": "Sekunder CT terbuka saat berbeban menimbulkan tegangan tinggi berbahaya; hubung singkatkan sebelum melepas beban.",
+  "src": [
+   "iec61869_2",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "ct-ratio-class",
+  "en": "CT ratio and accuracy class",
+  "idn": "Rasio dan kelas akurasi CT",
+  "def_en": "Ratio such as 100/5 A and class such as 0.5 for metering or 5P10 for protection.",
+  "def_id": "Rasio seperti 100/5 A dan kelas seperti 0,5 untuk pengukuran atau 5P10 untuk proteksi.",
+  "src": [
+   "iec61869_2"
+  ]
+ },
+ {
+  "id": "core-balance-ct",
+  "en": "Core-balance CT (zero-sequence CT)",
+  "idn": "CT inti seimbang (CT urutan nol)",
+  "def_en": "Ring CT through which all phase conductors pass; its output is the residual current for earth fault relays.",
+  "def_id": "CT cincin yang dilewati semua penghantar fasa; keluarannya adalah arus residual untuk relai gangguan tanah.",
+  "src": [
+   "iec61869_2",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "burden",
+  "en": "Instrument transformer burden",
+  "idn": "Beban (burden) trafo instrumen",
+  "def_en": "Load connected to a CT or VT secondary, in VA or ohms; too high a burden causes errors and saturation.",
+  "def_id": "Beban yang dihubungkan ke sekunder CT atau VT, dalam VA atau ohm; burden terlalu besar menyebabkan galat dan saturasi.",
+  "src": [
+   "iec61869_2"
+  ]
+ },
+ {
+  "id": "ct-saturation",
+  "en": "CT saturation",
+  "idn": "Saturasi CT",
+  "def_en": "Core flux limit reached at high current, giving a distorted secondary current that can mislead relays.",
+  "def_id": "Batas fluks inti tercapai pada arus tinggi sehingga arus sekunder cacat yang dapat menyesatkan relai.",
+  "src": [
+   "iec61869_2",
+   "blackburn"
+  ]
+ },
+ {
+  "id": "potential-transformer",
+  "en": "Potential (voltage) transformer (PT/VT)",
+  "idn": "Trafo tegangan (PT/VT)",
+  "def_en": "Instrument transformer that scales high voltage to a standard low value, e.g. 110 V, for meters and relays.",
+  "def_id": "Trafo instrumen yang menurunkan tegangan tinggi ke nilai rendah standar, mis. 110 V, untuk meter dan relai.",
+  "src": [
+   "blackburn"
+  ]
+ },
+ {
+  "id": "transformer",
+  "en": "Transformer",
+  "idn": "Transformator (trafo)",
+  "def_en": "Device that changes AC voltage level through magnetic coupling between windings.",
+  "def_id": "Perangkat yang mengubah tingkat tegangan AC lewat kopling magnetik antar belitan.",
+  "src": [
+   "chapman",
+   "iec61558_1"
+  ]
+ },
+ {
+  "id": "control-transformer",
+  "en": "Control transformer",
+  "idn": "Trafo kontrol",
+  "def_en": "Small transformer giving the control voltage (e.g. 24 or 110 V) from the main supply for a panel.",
+  "def_id": "Trafo kecil yang memberi tegangan kontrol (mis. 24 atau 110 V) dari catu utama untuk panel.",
+  "src": [
+   "iec61558_1",
+   "iec60204_1"
+  ]
+ },
+ {
+  "id": "pnp-npn",
+  "en": "PNP and NPN outputs",
+  "idn": "Keluaran PNP dan NPN",
+  "def_en": "PNP sensors switch the positive supply to the load (sourcing); NPN sensors switch the 0 V line (sinking).",
+  "def_id": "Sensor PNP menyakelar suplai positif ke beban (sourcing); sensor NPN menyakelar jalur 0 V (sinking).",
+  "src": [
+   "iec61131_2",
+   "bolton"
+  ]
+ },
+ {
+  "id": "sinking-sourcing",
+  "en": "Sinking and sourcing input",
+  "idn": "Input sinking dan sourcing",
+  "def_en": "PLC input type that either receives current from (sinking) or supplies current to (sourcing) the field device.",
+  "def_id": "Tipe input PLC yang menerima arus dari (sinking) atau memberi arus ke (sourcing) perangkat lapangan.",
+  "src": [
+   "iec61131_2",
+   "bolton"
+  ]
+ },
+ {
+  "id": "proximity-sensor",
+  "en": "Proximity sensor",
+  "idn": "Sensor jarak dekat (proximity)",
+  "def_en": "Sensor that detects an object without contact, using inductive, capacitive or optical principles.",
+  "def_id": "Sensor yang mendeteksi benda tanpa kontak, memakai prinsip induktif, kapasitif atau optik.",
+  "src": [
+   "iec60947_5_2",
+   "bolton"
+  ]
+ },
+ {
+  "id": "sensing-distance",
+  "en": "Rated operating distance (Sn)",
+  "idn": "Jarak deteksi nominal (Sn)",
+  "def_en": "Nominal distance at which a proximity switch senses a standard target.",
+  "def_id": "Jarak nominal tempat saklar proximity mendeteksi target standar.",
+  "src": [
+   "iec60947_5_2"
+  ]
+ },
+ {
+  "id": "hysteresis",
+  "en": "Hysteresis (switching differential)",
+  "idn": "Histeresis (selisih penyakelaran)",
+  "def_en": "Gap between switch-on and switch-off values of a sensor or thermostat, which prevents chatter near the setpoint.",
+  "def_id": "Selisih antara nilai hidup dan mati sensor atau termostat yang mencegah kontak bergetar di sekitar setpoint.",
+  "src": [
+   "iec60947_5_2",
+   "bolton"
+  ]
+ },
+ {
+  "id": "limit-switch",
+  "en": "Limit switch",
+  "idn": "Saklar batas (limit switch)",
+  "def_en": "Switch operated by a moving part reaching a position, e.g. end of travel on a gate or crane.",
+  "def_id": "Saklar yang dioperasikan bagian bergerak saat mencapai posisi tertentu, mis. ujung gerak pada pintu atau crane.",
+  "src": [
+   "iec60947_5_1"
+  ]
+ },
+ {
+  "id": "current-loop-4-20",
+  "en": "4-20 mA current loop",
+  "idn": "Loop arus 4-20 mA",
+  "def_en": "Analog signal where 4 mA is zero and 20 mA is full scale; a live zero allows wire-break detection.",
+  "def_id": "Sinyal analog dengan 4 mA sebagai nol dan 20 mA skala penuh; nol hidup memungkinkan deteksi kabel putus.",
+  "src": [
+   "bolton"
+  ]
+ },
+ {
+  "id": "analog-input",
+  "en": "Analog input",
+  "idn": "Input analog",
+  "def_en": "PLC input that converts a voltage or current signal such as 0-10 V or 4-20 mA into a number.",
+  "def_id": "Input PLC yang mengubah sinyal tegangan atau arus seperti 0-10 V atau 4-20 mA menjadi angka.",
+  "src": [
+   "bolton",
+   "iec61131_2"
+  ]
+ },
+ {
+  "id": "rtd",
+  "en": "Resistance temperature detector (RTD, Pt100)",
+  "idn": "Detektor suhu tahanan (RTD, Pt100)",
+  "def_en": "Sensor whose resistance rises with temperature; a Pt100 is 100 Ω at 0 °C.",
+  "def_id": "Sensor yang tahanannya naik dengan suhu; Pt100 bernilai 100 Ω pada 0 °C.",
+  "src": [
+   "iec60751"
+  ]
+ },
+ {
+  "id": "rtd-wiring",
+  "en": "RTD 2-, 3- and 4-wire connection",
+  "idn": "Sambungan RTD 2, 3 dan 4 kawat",
+  "def_en": "More wires compensate for lead resistance: 2-wire has errors, 3-wire is common, 4-wire is most accurate.",
+  "def_id": "Kawat lebih banyak mengompensasi tahanan kabel: 2 kawat bergalat, 3 kawat umum, 4 kawat paling akurat.",
+  "src": [
+   "iec60751"
+  ]
+ },
+ {
+  "id": "thermocouple",
+  "en": "Thermocouple",
+  "idn": "Termokopel",
+  "def_en": "Two dissimilar metals joined that give a small voltage depending on temperature difference; types K, J, T.",
+  "def_id": "Dua logam berbeda yang disambung dan menghasilkan tegangan kecil menurut beda suhu; tipe K, J, T.",
+  "src": [
+   "bolton"
+  ]
+ },
+ {
+  "id": "cold-junction",
+  "en": "Cold-junction compensation",
+  "idn": "Kompensasi sambungan dingin",
+  "def_en": "Correction for the temperature at the thermocouple connection point, so the measured value reflects the hot junction.",
+  "def_id": "Koreksi untuk suhu di titik sambung termokopel, sehingga nilai ukur mewakili ujung panas.",
+  "src": [
+   "bolton"
+  ]
+ },
+ {
+  "id": "thermistor-ptc",
+  "en": "PTC thermistor",
+  "idn": "Termistor PTC",
+  "def_en": "Resistor whose resistance rises sharply near a set temperature; embedded in motor windings to trigger a trip.",
+  "def_id": "Resistor yang tahanannya naik tajam dekat suhu tertentu; ditanam di belitan motor untuk memicu trip.",
+  "src": [
+   "petruzella",
+   "bolton"
+  ]
+ },
+ {
+  "id": "photoelectric-sensor",
+  "en": "Photoelectric sensor",
+  "idn": "Sensor fotolistrik",
+  "def_en": "Sensor using a light beam to detect objects: through-beam, retro-reflective or diffuse.",
+  "def_id": "Sensor yang memakai berkas cahaya untuk mendeteksi benda: through-beam, retro-reflektif atau diffuse.",
+  "src": [
+   "bolton"
+  ]
+ },
+ {
+  "id": "plc",
+  "en": "Programmable logic controller (PLC)",
+  "idn": "Pengendali logika terprogram (PLC)",
+  "def_en": "Industrial computer that reads inputs, runs a stored program and drives outputs in a repeating scan.",
+  "def_id": "Komputer industri yang membaca input, menjalankan program tersimpan dan menggerakkan output dalam pemindaian berulang.",
+  "src": [
+   "bolton",
+   "iec61131_3"
+  ]
+ },
+ {
+  "id": "ladder-diagram",
+  "en": "Ladder diagram",
+  "idn": "Diagram tangga (ladder)",
+  "def_en": "PLC language that shows logic as rungs between two rails, resembling relay circuit drawings.",
+  "def_id": "Bahasa PLC yang menampilkan logika sebagai anak tangga antara dua rel, mirip gambar rangkaian relai.",
+  "src": [
+   "iec61131_3",
+   "bolton"
+  ]
+ },
+ {
+  "id": "relay",
+  "en": "Electromagnetic relay",
+  "idn": "Relai elektromagnetik",
+  "def_en": "Switch whose contacts are operated by a coil, giving isolation between control and load circuits.",
+  "def_id": "Saklar yang kontaknya digerakkan koil, memberi isolasi antara rangkaian kontrol dan beban.",
+  "src": [
+   "petruzella",
+   "iec60947_5_1"
+  ]
+ },
+ {
+  "id": "mcb",
+  "en": "Miniature circuit breaker (MCB)",
+  "idn": "Pemutus tenaga mini (MCB)",
+  "def_en": "Compact breaker with thermal-magnetic trip for final circuits, rated up to about 125 A.",
+  "def_id": "Pemutus ringkas dengan trip termis-magnetis untuk sirkuit akhir, hingga sekitar 125 A.",
+  "src": [
+   "iec60898_1",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "mccb",
+  "en": "Moulded case circuit breaker (MCCB)",
+  "idn": "Pemutus tenaga kotak cetak (MCCB)",
+  "def_en": "Larger breaker in a moulded housing for feeders, often with adjustable trip settings.",
+  "def_id": "Pemutus lebih besar dalam rumah cetak untuk penyulang, sering dengan setelan trip yang dapat diatur.",
+  "src": [
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "acb",
+  "en": "Air circuit breaker (ACB)",
+  "idn": "Pemutus tenaga udara (ACB)",
+  "def_en": "Large low-voltage breaker for main incomers, with high breaking capacity and electronic trip units.",
+  "def_id": "Pemutus tegangan rendah besar untuk incoming utama, berkapasitas putus tinggi dan unit trip elektronik.",
+  "src": [
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "mpcb",
+  "en": "Motor protection circuit breaker (MPCB)",
+  "idn": "Pemutus proteksi motor (MPCB)",
+  "def_en": "Breaker with adjustable thermal and fixed magnetic trip made for starting and protecting motors.",
+  "def_id": "Pemutus dengan trip termal yang dapat diatur dan magnetik tetap untuk menjalankan dan melindungi motor.",
+  "src": [
+   "iec60947_2",
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "isolator",
+  "en": "Isolator (disconnector)",
+  "idn": "Pemisah (isolator)",
+  "def_en": "Switch that opens a circuit visibly or reliably for safety work, usually without breaking load.",
+  "def_id": "Saklar yang membuka rangkaian secara terlihat atau andal untuk kerja aman, biasanya tanpa memutus beban.",
+  "src": [
+   "iec60947_3"
+  ]
+ },
+ {
+  "id": "switch-disconnector",
+  "en": "Load break switch (switch-disconnector)",
+  "idn": "Saklar pemutus beban",
+  "def_en": "Switch that can make and break load current and also meets isolation requirements.",
+  "def_id": "Saklar yang dapat menghubung dan memutus arus beban serta memenuhi syarat isolasi.",
+  "src": [
+   "iec60947_3"
+  ]
+ },
+ {
+  "id": "fuse",
+  "en": "Fuse",
+  "idn": "Sekering",
+  "def_en": "Overcurrent device whose element melts and opens the circuit; replaced after operating.",
+  "def_id": "Perangkat arus lebih yang elemennya meleleh dan membuka rangkaian; diganti setelah bekerja.",
+  "src": [
+   "iec60269_1"
+  ]
+ },
+ {
+  "id": "cable-sizing",
+  "en": "Cable current-carrying capacity",
+  "idn": "Kuat hantar arus (KHA) kabel",
+  "def_en": "Highest continuous current a cable carries without exceeding its temperature limit; reduced by grouping and heat.",
+  "def_id": "Arus kontinu tertinggi yang dapat dihantarkan kabel tanpa melewati batas suhunya; berkurang akibat penggabungan dan panas.",
+  "src": [
+   "puil2011"
+  ]
+ },
+ {
+  "id": "rated-current-in",
+  "en": "Rated current (In)",
+  "idn": "Arus pengenal (In)",
+  "def_en": "Current a device is designed to carry continuously, e.g. the 16 A of a 16 A breaker.",
+  "def_id": "Arus yang dirancang dapat dialirkan perangkat terus-menerus, mis. 16 A pada MCB 16 A.",
+  "src": [
+   "iec60898_1",
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "rated-voltage-ue",
+  "en": "Rated operational voltage (Ue)",
+  "idn": "Tegangan kerja pengenal (Ue)",
+  "def_en": "Voltage at which a device is designed to work together with its rated current.",
+  "def_id": "Tegangan tempat perangkat dirancang bekerja bersama arus pengenalnya.",
+  "src": [
+   "iec60947_2",
+   "iec60947_4_1"
+  ]
+ },
+ {
+  "id": "ith-icw",
+  "en": "Short-time withstand current (Icw)",
+  "idn": "Arus tahan waktu singkat (Icw)",
+  "def_en": "Current a device can carry closed for a stated short time, e.g. 1 s, without damage.",
+  "def_id": "Arus yang dapat dihantarkan perangkat dalam keadaan tertutup selama waktu singkat, mis. 1 detik, tanpa rusak.",
+  "src": [
+   "iec60947_2"
+  ]
+ },
+ {
+  "id": "auto-reclose",
+  "en": "Automatic reclosing",
+  "idn": "Penutupan balik otomatis",
+  "def_en": "Breaker recloses automatically after a trip to clear temporary faults such as lightning, as done by reclosers.",
+  "def_id": "Pemutus menutup otomatis setelah trip untuk membersihkan gangguan sementara seperti petir, seperti pada recloser.",
+  "src": [
+   "jnteti_2017_reclose"
+  ]
+ },
+ {
+  "id": "changeover",
+  "en": "Automatic transfer switch (ATS)",
+  "idn": "Saklar pindah otomatis (ATS)",
+  "def_en": "Switches a load from the main supply to a standby source such as a generator when mains fail.",
+  "def_id": "Memindah beban dari catu utama ke sumber cadangan seperti genset saat jaringan padam.",
+  "src": [
+   "iec60947_3",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "surge-protective-device",
+  "en": "Surge protective device (SPD)",
+  "idn": "Penangkal surja (SPD)",
+  "def_en": "Device that diverts transient overvoltages, e.g. from lightning, to earth to protect equipment.",
+  "def_id": "Perangkat yang membelokkan lonjakan tegangan lebih, mis. dari petir, ke tanah untuk melindungi peralatan.",
+  "src": [
+   "puil2011"
+  ]
+ },
+ {
+  "id": "emc-shielding",
+  "en": "Cable shielding",
+  "idn": "Perisai kabel (shielding)",
+  "def_en": "Metal braid or foil around conductors to reduce noise pickup, earthed at one or both ends.",
+  "def_id": "Anyaman atau foil logam di sekitar penghantar untuk mengurangi derau, dibumikan di satu atau kedua ujung.",
+  "src": [
+   "iec60204_1"
+  ]
+ },
+ {
+  "id": "frequency",
+  "en": "Frequency (Hz)",
+  "idn": "Frekuensi (Hz)",
+  "def_en": "Number of AC cycles per second; 50 Hz in Indonesia.",
+  "def_id": "Jumlah siklus AC per detik; 50 Hz di Indonesia.",
+  "src": [
+   "alexander",
+   "puil2011"
+  ]
+ },
+ {
+  "id": "rms-value",
+  "en": "RMS value",
+  "idn": "Nilai efektif (rms)",
+  "def_en": "Value of AC that gives the same heating as a DC of equal size; 230 V mains is rms.",
+  "def_id": "Nilai AC yang memberi pemanasan sama dengan DC sebesar itu; 230 V jaringan adalah rms.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "ohm-law",
+  "en": "Ohm's law",
+  "idn": "Hukum Ohm",
+  "def_en": "Voltage across a resistance equals current times resistance, V = I R.",
+  "def_id": "Tegangan pada suatu tahanan sama dengan arus kali tahanan, V = I R.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "power-3ph-formula",
+  "en": "Three-phase power formula",
+  "idn": "Rumus daya tiga fasa",
+  "def_en": "P = √3 × V_L × I_L × cos φ for a balanced load using line values.",
+  "def_id": "P = √3 × V_L × I_L × cos φ untuk beban seimbang memakai nilai jala.",
+  "src": [
+   "alexander"
+  ]
+ },
+ {
+  "id": "motor-efficiency",
+  "en": "Motor efficiency (η)",
+  "idn": "Efisiensi motor (η)",
+  "def_en": "Ratio of mechanical output power to electrical input power, in percent.",
+  "def_id": "Rasio daya keluaran mekanik terhadap daya masukan listrik, dalam persen.",
+  "src": [
+   "chapman",
+   "hughes"
+  ]
+ },
+ {
+  "id": "torque-speed",
+  "en": "Torque-speed curve",
+  "idn": "Kurva torsi-kecepatan",
+  "def_en": "Graph of motor torque against speed showing starting, pull-up, breakdown and rated points.",
+  "def_id": "Grafik torsi motor terhadap kecepatan yang menunjukkan titik start, pull-up, breakdown dan nominal.",
+  "src": [
+   "chapman",
+   "hughes"
+  ]
+ },
+ {
+  "id": "breakdown-torque",
+  "en": "Breakdown torque",
+  "idn": "Torsi breakdown (maksimum)",
+  "def_en": "Highest torque an induction motor can give without stalling; above it the motor slows and stops.",
+  "def_id": "Torsi tertinggi yang dapat diberikan motor induksi tanpa macet; di atasnya motor melambat dan berhenti.",
+  "src": [
+   "chapman"
+  ]
+ },
+ {
+  "id": "dynamic-braking",
+  "en": "DC injection braking",
+  "idn": "Pengereman injeksi DC",
+  "def_en": "Stops an AC motor by feeding DC into its stator, giving a braking torque.",
+  "def_id": "Menghentikan motor AC dengan memasukkan DC ke statornya sehingga terjadi torsi pengereman.",
+  "src": [
+   "hughes",
+   "petruzella"
+  ]
+ },
+ {
+  "id": "power-supply-smps",
+  "en": "Switch-mode power supply (SMPS)",
+  "idn": "Catu daya sakelar (SMPS)",
+  "def_en": "Supply converting mains to stable DC (e.g. 24 V) in a panel, using high-frequency switching.",
+  "def_id": "Catu daya yang mengubah listrik jaringan menjadi DC stabil (mis. 24 V) di panel, memakai penyakelaran frekuensi tinggi.",
+  "src": [
+   "boylestad"
+  ]
+ },
+ {
+  "id": "ferrule-lug",
+  "en": "Ferrule and cable lug",
+  "idn": "Ferrule dan sepatu kabel",
+  "def_en": "Metal sleeves crimped on stranded wire ends for reliable terminal connection.",
+  "def_id": "Selongsong logam yang dikrimping pada ujung kawat serabut untuk sambungan terminal andal.",
+  "src": [
+   "iec60204_1"
+  ]
+ },
+ {
+  "id": "wire-colours",
+  "en": "Control wiring colours",
+  "idn": "Warna kawat kontrol",
+  "def_en": "Colour code for conductors under IEC 60204-1: black for power circuits, red for AC control, blue for DC control.",
+  "def_id": "Kode warna penghantar menurut IEC 60204-1: hitam untuk rangkaian daya, merah untuk kontrol AC, biru untuk kontrol DC.",
+  "src": [
+   "iec60204_1"
+  ]
+ },
+ {
+  "id": "reference-designation",
+  "en": "Reference designation",
+  "idn": "Penandaan referensi (kode komponen)",
+  "def_en": "Letter and number code that identifies a device in a diagram, e.g. Q1 for breaker, K1 for contactor.",
+  "def_id": "Kode huruf dan angka yang mengenali perangkat pada diagram, mis. Q1 untuk pemutus, K1 untuk kontaktor.",
+  "src": [
+   "iec81346_2"
+  ]
+ },
+ {
+  "id": "graphical-symbol",
+  "en": "Graphical symbols",
+  "idn": "Simbol grafis",
+  "def_en": "Standard drawing symbols for electrical components in schematics.",
+  "def_id": "Simbol gambar standar untuk komponen listrik pada diagram.",
+  "src": [
+   "iec60617"
+  ]
+ }
+]

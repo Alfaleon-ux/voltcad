@@ -6,12 +6,14 @@
 use crate::app::VoltApp;
 use crate::canvas::{paint_prims, ToCore, ToEgui};
 use crate::components::{symbol, Component, Kind};
+use crate::dots;
 use crate::hub::{self, RailIcon};
 use crate::mascot::Mood;
 use crate::project::{Note, Project};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui};
 use voltcad_core::layout;
+use voltcad_core::glossary::{self, Category};
 use voltcad_core::lessons::{self, cases, lessons, Case, Lesson};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -32,6 +34,7 @@ pub enum LearnView {
     Circuits,
     Faults,
     Quiz,
+    Glossary,
     Bookmarks,
 }
 
@@ -87,6 +90,14 @@ pub struct HubState {
     pub quiz_q: usize,
     pub quiz_pick: Option<usize>,
     pub quiz_right: usize,
+    /// The ten questions of this round, and a shuffled deck per lesson for the whole session.
+    pub quiz_round: Vec<lessons::Asked>,
+    pub quiz_decks: std::collections::HashMap<String, lessons::Deck>,
+    pub quiz_rng: Option<lessons::Rng>,
+    /// Glossary: category chip, page, and the (search, category) the page belongs to.
+    pub glossary_cat: usize,
+    pub glossary_page: usize,
+    pub glossary_seen: (String, usize),
     pub try_on: bool,
     pub hover_pin: Option<(usize, usize)>,
     /// Voltå's mood and speech until a time.
@@ -109,6 +120,31 @@ pub struct HubState {
     pub study: crate::learning::study::Study,
     /// Below 1100 px: whether the right panel (a drawer then) is open.
     pub drawer: bool,
+}
+
+impl HubState {
+    pub(crate) fn reset_quiz(&mut self) {
+        (self.quiz_q, self.quiz_pick, self.quiz_right) = (0, None, 0);
+        self.quiz_round.clear();
+    }
+}
+
+/// A different quiz order each session. `RandomState` is constant on wasm32, so the browser supplies it.
+fn seed() -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        #[wasm_bindgen::prelude::wasm_bindgen]
+        extern "C" {
+            #[wasm_bindgen(js_namespace = Math)]
+            fn random() -> f64;
+        }
+        (random() * (1u64 << 53) as f64) as u64
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use std::hash::{BuildHasher, Hasher};
+        std::collections::hash_map::RandomState::new().build_hasher().finish()
+    }
 }
 
 /// Narrower hubs move the rail into a row on top and turn the right panel into a drawer.
@@ -419,6 +455,7 @@ impl VoltApp {
                     LearnView::Circuits => "CIRCUITS",
                     LearnView::Faults => "FAULT CASES",
                     LearnView::Quiz => "QUIZ",
+                    LearnView::Glossary => "GLOSSARY",
                     LearnView::Bookmarks => "BOOKMARKS",
                 };
                 format!("VOLTCAD // LEARNING_HUB // {sec} // v{v}")
@@ -435,6 +472,15 @@ impl VoltApp {
         self.hub.react = Some((mood, line.to_string(), now + 3.5));
     }
 
+    /// `--hub glossary` / `--hub quiz`: open the Learning hub on that page.
+    pub fn show_learn_view(&mut self, name: &str) {
+        match name {
+            "glossary" => self.hub.view = LearnView::Glossary,
+            "quiz" => self.hub.view = LearnView::Quiz,
+            _ => {}
+        }
+    }
+
     fn hub_mood(&self, now: f64) -> (Mood, String) {
         if let Some((m, l, until)) = &self.hub.react
             && now < *until {
@@ -445,7 +491,7 @@ impl VoltApp {
         }
         let blink = !self.settings.reduce_motion && (now % 4.0) < 0.18;
         match self.hub.open {
-            Some(HubKind::Learning) if self.hub.view == LearnView::Quiz && self.hub.quiz_pick.is_none() => (Mood::Thinking, "HMMM... PICK AN ANSWER".into()),
+            Some(HubKind::Learning) if self.hub.view == LearnView::Quiz && self.hub.quiz_pick.is_none() && self.hub.quiz_q < self.hub.quiz_round.len() => (Mood::Thinking, "HMMM... PICK AN ANSWER".into()),
             Some(HubKind::Learning) if self.fault_run.is_some() => (Mood::Thinking, "A FAULT IS HIDING IN THE CIRCUIT".into()),
             Some(HubKind::Settings) => (if blink { Mood::Blink } else { Mood::Idle }, if self.settings_dirty() { "PRESS APPLY TO KEEP CHANGES".into() } else { "TUNE ME UP".into() }),
             Some(HubKind::Feedback) if !self.feedback.text.trim().is_empty() => (Mood::Happy, "BZZZ! I'M LISTENING".into()),
@@ -512,7 +558,8 @@ impl VoltApp {
                 LearnView::Book | LearnView::Circuits => return None,
                 LearnView::Components => ("COMPONENTS", "See how a part is built, then find its fault"),
                 LearnView::Faults => ("FAULT CASES", "Learning from events: symptom, root cause, action"),
-                LearnView::Quiz => ("QUIZ", "One question at a time"),
+                LearnView::Quiz => ("QUIZ", "Ten random questions a round"),
+                LearnView::Glossary => ("GLOSSARY", "ANSI device numbers, electrical and industry terms, in English and Indonesian"),
                 LearnView::Bookmarks => ("BOOKMARKS", "Lessons and cases you marked"),
             },
             HubKind::Settings => (SETTINGS_TABS[self.hub.tabs[1].min(5)], "Settings apply when you press APPLY"),
@@ -579,6 +626,7 @@ impl VoltApp {
                 RailIcon::Diagram => kind == HubKind::Learning && self.hub.view == LearnView::Circuits,
                 RailIcon::Warning => kind == HubKind::Learning && self.hub.view == LearnView::Faults,
                 RailIcon::Checklist => kind == HubKind::Learning && self.hub.view == LearnView::Quiz,
+                RailIcon::Glossary => kind == HubKind::Learning && self.hub.view == LearnView::Glossary,
                 RailIcon::Bookmark => kind == HubKind::Learning && self.hub.view == LearnView::Bookmarks,
                 RailIcon::Gear => kind == HubKind::Settings,
                 RailIcon::Feedback => kind == HubKind::Feedback,
@@ -599,6 +647,7 @@ impl VoltApp {
                     RailIcon::Diagram => learn(LearnView::Circuits, self),
                     RailIcon::Warning => learn(LearnView::Faults, self),
                     RailIcon::Checklist => learn(LearnView::Quiz, self),
+                    RailIcon::Glossary => learn(LearnView::Glossary, self),
                     RailIcon::Bookmark => learn(LearnView::Bookmarks, self),
                     RailIcon::Gear => self.open_hub(HubKind::Settings),
                     RailIcon::Feedback => self.open_hub(HubKind::Feedback),
@@ -627,7 +676,7 @@ impl VoltApp {
                     self.hub.view = [LearnView::Components, LearnView::Faults, LearnView::Bookmarks][t];
                 }
                 self.hub.tabs[ki] = t;
-                if self.search_field(ui, "SEARCH TOPICS OR LFE...") {
+                if self.search_field(ui, if self.hub.view == LearnView::Glossary { "SEARCH CODES OR TERMS..." } else { "SEARCH TOPICS OR LFE..." }) {
                     self.learning_jump(t);
                     hub::set_jump(ui.ctx(), true);
                 }
@@ -680,7 +729,7 @@ impl VoltApp {
     /// Enter in the Learning search: open the first match of the list on screen.
     fn learning_jump(&mut self, tab: usize) {
         let q = self.hub.search.trim().to_lowercase();
-        if q.is_empty() {
+        if q.is_empty() || self.hub.view == LearnView::Glossary {
             return;
         }
         if tab == 1 {
@@ -793,9 +842,7 @@ impl VoltApp {
 
     pub(crate) fn select_lesson(&mut self, i: usize) {
         self.hub.lesson = i;
-        self.hub.quiz_q = 0;
-        self.hub.quiz_pick = None;
-        self.hub.quiz_right = 0;
+        self.hub.reset_quiz();
         self.hub.study.for_lesson(&lessons()[i].id);
         self.hub.view = if lessons()[i].group == "component" { LearnView::Components } else { LearnView::Circuits };
         if let Some(k) = cases().iter().position(|c| c.lesson == lessons()[i].id) {
@@ -973,6 +1020,7 @@ impl VoltApp {
                     self.quiz_card(ui, l, now);
                 }
             }
+            LearnView::Glossary => self.glossary_cards(ui),
             LearnView::Bookmarks => {
                 hub::card(ui, 1, "Bookmarks", |ui| {
                     let marks = self.settings.bookmarks.clone();
@@ -1058,7 +1106,7 @@ impl VoltApp {
                 let what = match c.kind {
                     Kind::ContactorCoil => format!("{} COIL TERMINALS", c.pins.join("-")),
                     Kind::MainContacts | Kind::Mccb => format!("{} MAIN CONTACTS", c.pins.first().cloned().unwrap_or_default()),
-                    _ => format!("{} {}", c.pins.join("-"), c.kind.info().name.to_uppercase()),
+                    _ => format!("{} {}", c.pins.join("-"), voltcad_core::config::name(c).to_uppercase()),
                 };
                 // Leader starts just under the lowest terminal label.
                 let low = (0..c.pin_count()).map(|i| c.pin_pos(i).y).fold(c.bbox().max.y, f32::max);
@@ -1079,7 +1127,7 @@ impl VoltApp {
             }
             if let Some((k, i)) = hovered {
                 let c = &parts[k];
-                ui.label(RichText::new(format!("TERMINAL {}:{}  ({})", c.designator, c.pin_label(i), c.kind.info().name)).monospace().size(T_BODY).strong());
+                ui.label(RichText::new(format!("TERMINAL {}:{}  ({})", c.designator, c.pin_label(i), voltcad_core::config::name(c))).monospace().size(T_BODY).strong());
             } else {
                 ui.label(RichText::new("Hover a terminal to highlight it.").monospace().size(T_BODY).color(dim()));
             }
@@ -1142,25 +1190,47 @@ impl VoltApp {
         });
     }
 
-    /// One question at a time, big option buttons, instant feedback.
+    /// A round of ten random questions, big option buttons, instant feedback, then the score.
     fn quiz_card(&mut self, ui: &mut Ui, l: &Lesson, now: f64) {
-        let total = l.quiz.len();
-        let q = self.hub.quiz_q.min(total.saturating_sub(1));
-        hub::card(ui, 1, &format!("Quiz: {} ({}/{})", l.title, q + 1, total), |ui| {
-            let Some(question) = l.quiz.get(q) else {
-                ui.label("This lesson has no quiz.");
-                return;
-            };
-            ui.add(egui::Label::new(RichText::new(&question.q).monospace().size(T_HEAD)).wrap());
+        let bank = lessons::bank(&l.id);
+        let total = bank.len().min(lessons::ROUND);
+        if self.hub.quiz_round.is_empty() && total > 0 {
+            let rng = self.hub.quiz_rng.get_or_insert_with(|| lessons::Rng::new(seed()));
+            let deck = self.hub.quiz_decks.entry(l.id.clone()).or_default();
+            self.hub.quiz_round = deck.draw(bank.len(), total, rng).into_iter().map(|i| lessons::ask(&bank[i], rng)).collect();
+        }
+        let q = self.hub.quiz_q;
+        let title = format!("Quiz: {}", l.title);
+        let Some(asked) = self.hub.quiz_round.get(q).cloned() else {
+            let caption = format!("{total} of {} questions", bank.len());
+            hub::card_with(ui, 1, &title, &caption, |ui| {
+                if total == 0 {
+                    ui.label("This lesson has no quiz.");
+                    return;
+                }
+                let (right, pass) = (self.hub.quiz_right, lessons::passed(self.hub.quiz_right, total));
+                hub::text(ui, RichText::new(format!("{right} of {total} right")).monospace().size(T_TITLE).strong().color(ink()));
+                ui.add_space(S);
+                let line = if pass { "80 % or more: this lesson counts as done." } else { "You need 80 % to finish the lesson. Try ten new questions." };
+                hub::text(ui, RichText::new(line).monospace().size(T_HEAD).color(ink()));
+                ui.add_space(M);
+                if hub::pill(ui, "NEW QUESTIONS", true).clicked() {
+                    self.hub.reset_quiz();
+                }
+            });
+            return;
+        };
+        hub::card_with(ui, 1, &title, &format!("question {}/{total}", q + 1), |ui| {
+            ui.add(egui::Label::new(RichText::new(&asked.q.q).monospace().size(T_HEAD)).wrap());
             ui.add_space(M);
-            for (k, o) in question.options.iter().enumerate() {
+            let reveal = self.hub.quiz_pick.is_some();
+            for (k, o) in asked.options.iter().enumerate() {
                 let picked = self.hub.quiz_pick == Some(k);
-                let reveal = self.hub.quiz_pick.is_some();
-                let mark = if reveal && k == question.answer { "✓ " } else if picked { "✗ " } else { "  " };
-                let btn = egui::Button::new(RichText::new(format!("{mark}{o}")).monospace().size(T_HEAD)).min_size(vec2(ui.available_width(), 44.0)).corner_radius(10).stroke(Stroke::new(if picked || (reveal && k == question.answer) { 2.0 } else { 1.0 }, ink())).fill(Color32::TRANSPARENT);
+                let mark = if reveal && k == asked.right { "✓ " } else if picked { "✗ " } else { "  " };
+                let btn = egui::Button::new(RichText::new(format!("{mark}{o}")).monospace().size(T_HEAD)).min_size(vec2(ui.available_width(), 44.0)).corner_radius(10).stroke(Stroke::new(if picked || (reveal && k == asked.right) { 2.0 } else { 1.0 }, ink())).fill(Color32::TRANSPARENT);
                 if ui.add_enabled(!reveal, btn).clicked() {
                     self.hub.quiz_pick = Some(k);
-                    if k == question.answer {
+                    if k == asked.right {
                         self.hub.quiz_right += 1;
                         self.react(Mood::Happy, "TINGTING! CORRECT", now);
                     } else {
@@ -1169,27 +1239,102 @@ impl VoltApp {
                 }
                 ui.add_space(XS);
             }
-            if self.hub.quiz_pick.is_some() {
-                ui.horizontal(|ui| {
-                    let last = q + 1 >= total;
-                    if hub::pill(ui, if last { "FINISH" } else { "NEXT QUESTION" }, true).clicked() {
-                        if last {
-                            if self.hub.quiz_right == total {
-                                self.set_done(&l.id, true);
-                                self.react(Mood::Celebrate, "ZUSSSHH! LESSON COMPLETE", now);
-                                self.status = format!("{}: all {total} correct, lesson complete", l.title);
-                            } else {
-                                self.status = format!("{}: {}/{total} correct. Try again!", l.title, self.hub.quiz_right);
-                            }
-                            self.hub.quiz_q = 0;
-                            self.hub.quiz_right = 0;
-                        } else {
-                            self.hub.quiz_q += 1;
-                        }
-                        self.hub.quiz_pick = None;
-                    }
-                });
+            if !reveal {
+                return;
             }
+            ui.add_space(XS);
+            hub::text(ui, RichText::new(&asked.q.why).monospace().size(T_BODY).color(ink()));
+            if let Some(r) = asked.q.src.as_deref().and_then(glossary::reference) {
+                ui.add_space(XS);
+                hub::source(ui, &r.cite, &r.url);
+            }
+            ui.add_space(M);
+            let last = q + 1 >= total;
+            if hub::pill(ui, if last { "FINISH" } else { "NEXT QUESTION" }, true).clicked() {
+                if last && lessons::passed(self.hub.quiz_right, total) {
+                    self.set_done(&l.id, true);
+                    self.react(Mood::Celebrate, "ZUSSSHH! LESSON COMPLETE", now);
+                    self.status = format!("{}: {}/{total} correct, lesson complete", l.title, self.hub.quiz_right);
+                } else if last {
+                    self.status = format!("{}: {}/{total} correct. 80 % finishes the lesson, try again!", l.title, self.hub.quiz_right);
+                }
+                self.hub.quiz_q += 1;
+                self.hub.quiz_pick = None;
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- Glossary
+
+    /// Category and language chips, then the matching terms a page at a time (about 320 terms: a page keeps
+    /// the frame time flat where one tall list would lay out every card).
+    fn glossary_cards(&mut self, ui: &mut Ui) {
+        const PAGE: usize = 12;
+        let cat = [None, Some(Category::Ansi), Some(Category::Electrical), Some(Category::Industrial)];
+        let key = (self.hub.search.clone(), self.hub.glossary_cat);
+        if key != self.hub.glossary_seen {
+            self.hub.glossary_page = 0;
+            self.hub.glossary_seen = key;
+        }
+        let hits = glossary::search(&self.hub.search, cat[self.hub.glossary_cat.min(3)]);
+        let pages = hits.len().div_ceil(PAGE).max(1);
+        let page = self.hub.glossary_page.min(pages - 1);
+        let li = usize::from(self.hub.indonesian);
+        hub::card(ui, 1, "Glossary", |ui| {
+            if let Some(k) = hub::chip_row(ui, "Category", &["ALL", "ANSI", "ELECTRICAL", "INDUSTRY"], self.hub.glossary_cat, false) {
+                self.hub.glossary_cat = k;
+            }
+            if let Some(k) = hub::chip_row(ui, "Language", &["EN", "ID"], li, false) {
+                self.hub.indonesian = k == 1;
+            }
+            self.glossary_pager(ui, page, pages, hits.len());
+        });
+        ui.add_space(L);
+        if hits.is_empty() {
+            hub::empty(ui, &format!("No term matches \"{}\"", self.hub.search));
+        }
+        for t in hits.iter().skip(page * PAGE).take(PAGE) {
+            let (name, other, def) = if li == 1 { (&t.idn, &t.en, &t.def_id) } else { (&t.en, &t.idn, &t.def_en) };
+            hub::frame(ui, 16, |ui| {
+                ui.horizontal_top(|ui| {
+                    // The dot font has no brackets or stars: those codes go in bold text.
+                    if t.id.len() <= 8 && t.id.chars().all(|c| c.is_ascii_alphanumeric() || ".:-/%&".contains(c)) {
+                        dots::label(ui, 3.0, &t.id, &format!("Code {}", t.id));
+                    } else {
+                        hub::text(ui, RichText::new(&t.id).monospace().size(T_HEAD).strong().color(ink()));
+                    }
+                    ui.vertical(|ui| {
+                        hub::text(ui, RichText::new(name).monospace().size(T_HEAD).strong().color(ink()));
+                        hub::text(ui, RichText::new(other).monospace().size(T_BODY).color(dim()));
+                    });
+                });
+                ui.add_space(S);
+                hub::text(ui, RichText::new(def).monospace().size(T_BODY).color(ink()));
+                let sources: Vec<_> = t.src.iter().filter_map(|k| glossary::reference(k)).collect();
+                if !sources.is_empty() {
+                    ui.add_space(S);
+                    hub::text(ui, RichText::new(if li == 1 { "SUMBER" } else { "SOURCES" }).monospace().size(T_CAPTION).color(caption_ink()));
+                    for r in sources {
+                        hub::source(ui, &r.cite, &r.url);
+                    }
+                }
+            });
+            ui.add_space(S);
+        }
+        if pages > 1 {
+            ui.horizontal(|ui| self.glossary_pager(ui, page, pages, hits.len()));
+        }
+    }
+
+    fn glossary_pager(&mut self, ui: &mut Ui, page: usize, pages: usize, total: usize) {
+        ui.horizontal_wrapped(|ui| {
+            if hub::pill(ui, "← PREV", page > 0).clicked() {
+                self.hub.glossary_page = page - 1;
+            }
+            if hub::pill(ui, "NEXT →", page + 1 < pages).clicked() {
+                self.hub.glossary_page = page + 1;
+            }
+            hub::text(ui, RichText::new(format!("PAGE {}/{pages}  //  {total} TERMS", page + 1)).monospace().size(T_CAPTION).color(caption_ink()));
         });
     }
 
@@ -2026,6 +2171,32 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn glossary_chips_switch_category_and_language() {
+        let mut s = Screen::new(HubKind::Learning, vec2(1470.0, 1200.0));
+        s.app.hub.view = LearnView::Glossary;
+        s.wait(0.2);
+        s.click("[ ANSI ]");
+        s.click("[ ID ]");
+        assert_eq!((s.app.hub.glossary_cat, s.app.hub.indonesian), (1, true));
+    }
+
+    /// Needs the quiz banks to be written.
+    #[test]
+    fn quiz_deals_ten_questions_and_ends_with_a_new_round() {
+        let mut s = Screen::lesson(1470.0, 3);
+        s.click("START QUIZ");
+        s.wait(0.2);
+        assert_eq!(s.app.hub.quiz_round.len(), 10);
+        let first: Vec<_> = s.app.hub.quiz_round.iter().map(|a| a.q.q.clone()).collect();
+        s.app.hub.quiz_q = 10;
+        s.wait(0.2);
+        s.click("NEW QUESTIONS");
+        s.wait(0.2);
+        let second: Vec<_> = s.app.hub.quiz_round.iter().map(|a| a.q.q.clone()).collect();
+        assert!(second.len() == 10 && first.iter().all(|q| !second.contains(q)), "no repeat before the bank is used up");
     }
 
     #[test]

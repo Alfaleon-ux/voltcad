@@ -1,4 +1,4 @@
-//! Built-in lessons (data only): concept, definition, types, applications, wiring, troubleshooting, quiz.
+//! Built-in lessons (data only): concept, definition, types, applications, wiring, troubleshooting. Quiz banks live in `lessons/quiz/<id>.json`.
 
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -10,11 +10,15 @@ pub struct Trouble {
     pub check: String,
 }
 
+/// One quiz question: the right answer `a`, three wrong ones `x`, why, and an optional glossary source key.
 #[derive(Deserialize)]
 pub struct Question {
     pub q: String,
-    pub options: Vec<String>,
-    pub answer: usize,
+    pub a: String,
+    pub x: Vec<String>,
+    pub why: String,
+    #[serde(default)]
+    pub src: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -29,7 +33,6 @@ pub struct Lesson {
     pub applications: Vec<String>,
     pub wiring: Vec<String>,
     pub trouble: Vec<Trouble>,
-    pub quiz: Vec<Question>,
 }
 
 pub fn lessons() -> &'static [Lesson] {
@@ -39,11 +42,89 @@ pub fn lessons() -> &'static [Lesson] {
 }
 
 
-/// How many quiz answers are right.
-pub fn score(l: &Lesson, answers: &[Option<usize>]) -> usize {
-    l.quiz.iter().zip(answers).filter(|(q, a)| **a == Some(q.answer)).count()
+macro_rules! banks {
+    ($($id:literal),*) => { [$(($id, include_str!(concat!("lessons/quiz/", $id, ".json")))),*] };
 }
 
+const BANKS: [(&str, &str); 18] = banks!("dol", "star_delta", "forward_reverse", "interlock", "latching", "timer_circuits", "soft_starter", "vfd", "sensor_plc", "control_transformer", "estop", "contactor", "overload", "breaker", "fuse", "pushbutton", "prox_sensor", "rc");
+
+/// The question bank of a lesson (empty for an unknown id).
+pub fn bank(lesson_id: &str) -> &'static [Question] {
+    static B: OnceLock<Vec<(&str, Vec<Question>)>> = OnceLock::new();
+    let all = B.get_or_init(|| BANKS.iter().map(|(id, raw)| (*id, serde_json::from_str(raw).unwrap_or_default())).collect());
+    all.iter().find(|(id, _)| *id == lesson_id).map_or(&[], |(_, v)| v)
+}
+
+/// Questions per round, and the share of a round that has to be right for the lesson to count as done.
+pub const ROUND: usize = 10;
+
+pub fn passed(right: usize, asked: usize) -> bool {
+    asked > 0 && right * 5 >= asked * 4
+}
+
+/// splitmix64: tiny, and good enough to shuffle a quiz.
+pub struct Rng(u64);
+
+impl Rng {
+    pub fn new(seed: u64) -> Self {
+        Rng(seed)
+    }
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    /// Fisher-Yates. The modulo bias is below 2^-50 for these lengths.
+    pub fn shuffle<T>(&mut self, v: &mut [T]) {
+        for i in (1..v.len()).rev() {
+            v.swap(i, (self.next() % (i as u64 + 1)) as usize);
+        }
+    }
+}
+
+/// A lesson's questions in shuffled order: nothing repeats until every question has been dealt.
+#[derive(Default)]
+pub struct Deck {
+    order: Vec<usize>,
+    next: usize,
+}
+
+impl Deck {
+    /// The next `n` question numbers of a bank of `len`.
+    pub fn draw(&mut self, len: usize, n: usize, rng: &mut Rng) -> Vec<usize> {
+        let mut out = Vec::new();
+        while out.len() < n.min(len) {
+            if self.next >= self.order.len() || self.order.len() != len {
+                self.order = (0..len).collect();
+                rng.shuffle(&mut self.order);
+                self.next = 0;
+            }
+            let i = self.order[self.next];
+            self.next += 1;
+            if !out.contains(&i) {
+                out.push(i); // a reshuffle in mid-round can repeat one of this round's questions
+            }
+        }
+        out
+    }
+}
+
+/// A question with its four options in a fresh order; `right` is where the answer landed.
+#[derive(Clone)]
+pub struct Asked {
+    pub q: &'static Question,
+    pub options: Vec<&'static str>,
+    pub right: usize,
+}
+
+pub fn ask(q: &'static Question, rng: &mut Rng) -> Asked {
+    let mut options: Vec<&str> = std::iter::once(q.a.as_str()).chain(q.x.iter().map(String::as_str)).collect();
+    rng.shuffle(&mut options);
+    let right = options.iter().position(|o| *o == q.a).unwrap_or(0);
+    Asked { q, options, right }
+}
 
 /// A hidden fault for a "learning from event" case.
 #[derive(Deserialize, Clone, Debug)]
@@ -154,17 +235,75 @@ pub fn inject(p: &mut Project, f: &Fault) -> Result<(), String> {
 mod tests {
     use super::*;
     #[test]
-    fn lessons_cover_every_requested_circuit_and_have_valid_quizzes() {
+    fn lessons_cover_every_requested_circuit() {
         let l = lessons();
         for id in ["dol", "star_delta", "forward_reverse", "interlock", "latching", "timer_circuits", "soft_starter", "vfd", "sensor_plc", "control_transformer", "estop"] {
             assert!(l.iter().any(|x| x.id == id), "missing lesson {id}");
         }
         for x in l {
-            assert!(!x.quiz.is_empty() && !x.trouble.is_empty(), "{} needs a quiz and troubleshooting", x.id);
-            assert!(x.quiz.iter().all(|q| q.answer < q.options.len()), "{} has an answer out of range", x.id);
+            assert!(!x.trouble.is_empty(), "{} needs troubleshooting", x.id);
             assert!(crate::examples::by_id(&x.example).is_some(), "{} example {} missing", x.id, x.example);
-            assert_eq!(score(x, &x.quiz.iter().map(|q| Some(q.answer)).collect::<Vec<_>>()), x.quiz.len());
+            assert!(BANKS.iter().any(|b| b.0 == x.id), "{} has no quiz bank", x.id);
         }
+    }
+
+    /// Needs the quiz banks to be written (100 questions per lesson).
+    #[test]
+    fn every_bank_is_big_clean_and_cited() {
+        for x in lessons() {
+            let b = bank(&x.id);
+            assert!(b.len() >= 100, "{} has {} questions", x.id, b.len());
+            let mut texts: Vec<_> = b.iter().map(|q| q.q.as_str()).collect();
+            texts.sort();
+            texts.dedup();
+            assert_eq!(texts.len(), b.len(), "{} repeats a question", x.id);
+            for q in b {
+                let mut all: Vec<_> = q.x.iter().chain([&q.a]).collect();
+                all.sort();
+                all.dedup();
+                assert!(q.x.len() == 3 && all.len() == 4, "{}: {:?} needs 3 distinct wrong options", x.id, q.q);
+                assert!(q.src.as_ref().is_none_or(|k| crate::glossary::reference(k).is_some()), "{}: unknown src in {:?}", x.id, q.q);
+            }
+        }
+    }
+
+    #[test]
+    fn deck_never_repeats_until_used_up_and_seeds_differ() {
+        let deal = |seed| {
+            let (mut d, mut r) = (Deck::default(), Rng::new(seed));
+            (0..4).flat_map(|_| d.draw(20, 5, &mut r)).collect::<Vec<_>>()
+        };
+        let a = deal(1);
+        let mut sorted = a.clone();
+        sorted.sort();
+        assert_eq!(sorted, (0..20).collect::<Vec<_>>(), "four rounds of five use each of 20 once");
+        assert_ne!(a, deal(2));
+        assert_eq!(a, deal(1));
+        // Ten out of twelve, twice: the second round wraps, with no repeat inside it.
+        let (mut d, mut r) = (Deck::default(), Rng::new(7));
+        d.draw(12, 10, &mut r);
+        let mut second = d.draw(12, 10, &mut r);
+        second.sort();
+        second.dedup();
+        assert_eq!(second.len(), 10);
+    }
+
+    #[test]
+    fn shuffled_options_keep_the_right_answer() {
+        let q: &'static Question = Box::leak(Box::new(Question { q: "?".into(), a: "yes".into(), x: vec!["no".into(), "maybe".into(), "later".into()], why: String::new(), src: None }));
+        let mut r = Rng::new(3);
+        let mut places = [0; 4];
+        for _ in 0..200 {
+            let a = ask(q, &mut r);
+            assert_eq!(a.options[a.right], "yes");
+            places[a.right] += 1;
+        }
+        assert!(places.iter().all(|n| *n > 20), "the answer moves around: {places:?}");
+    }
+
+    #[test]
+    fn eighty_percent_passes() {
+        assert!(passed(8, 10) && passed(10, 10) && !passed(7, 10) && !passed(0, 0));
     }
 
     #[test]

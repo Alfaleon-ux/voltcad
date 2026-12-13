@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.6.0: 2026-12-13
+
+Minor release: new features, and files from earlier versions open unchanged.
+
+### Added
+- **Datasheet settings** in the properties of a part, with the source named below them. They act on the symbol, the simulation and the BOM:
+  - push-button: NO or NC, spring return or push-push, cap colour; pilot lamp: lens colour, shown as its IEC 60757 letter code;
+  - overload relay: LRD range, setting Ir, trip class, manual or automatic reset;
+  - proximity and photo sensors: PNP or NPN, NO or NC, size with its sensing distance, supply; switches and set-point sensors: contact and set-point;
+  - timer relay: function and time.
+  - breakers, fuses, coils, motors, transformers and supplies: their standard ratings as a list.
+- **Glossary** in the Learning hub, in English and Indonesian with search: 160 ANSI / IEEE C37.2 device numbers, 151 electrical terms and 88 industry terms, each with its sources.
+- **Question banks** for the quiz: more than 100 questions for each of the 18 lessons. A round draws ten at random and shuffles the answers; 8 of 10 passes.
+- `--hub glossary`, `--hub quiz` and `--select <tag>`, for screenshots.
+
+### Changed
+- Picking a part on the sheet brings its properties into view.
+
+### Fixed
+- The properties of a part no longer sit in a small scroll area of their own.
+- The output label of 3-wire sensors (PNP, TB...) no longer covers the BK terminal.
+
 ## 1.5.0: 2026-12-13
 
 ### Added

@@ -1,0 +1,1061 @@
+[
+ {
+  "q": "A sequence interlock lets conveyor 2 start only when...",
+  "a": "Conveyor 1 is running",
+  "x": [
+   "Conveyor 2 has been stopped for a while",
+   "The motor of conveyor 1 has been switched off",
+   "The overload of conveyor 2 has tripped"
+  ],
+  "why": "A KM1 contact in series with the KM2 START proves that conveyor 1 is already running."
+ },
+ {
+  "q": "What is the purpose of an interlock in a control circuit?",
+  "a": "To stop two actions occurring together, or to force an order",
+  "x": [
+   "To increase the available torque while the motor is starting up",
+   "To lower the control voltage that the coil receives",
+   "To keep the contactor closed after START is released"
+  ],
+  "why": "An interlock puts a contact of one device in the control path of another so the second acts only in a safe state."
+ },
+ {
+  "q": "In a mutual electrical interlock, which contact of KM2 is placed in the KM1 coil rung?",
+  "a": "A normally closed auxiliary contact (21-22)",
+  "x": [
+   "A normally open auxiliary contact (13-14)",
+   "A main power pole of the KM2 contactor (1-2)",
+   "The normally open overload contact (97-98)"
+  ],
+  "why": "The NC contact of KM2 opens when KM2 is energised, so KM1 cannot pull in at the same time."
+ },
+ {
+  "q": "Why does a mutual electrical interlock use a NC contact and not a NO contact?",
+  "a": "It opens only once the other contactor has closed",
+  "x": [
+   "It closes only once the other contactor has closed",
+   "It carries the full motor current of the other contactor",
+   "It lets the thermal overload reset automatically"
+  ],
+  "why": "A NC contact blocks the rung exactly when the opposite contactor is energised."
+ },
+ {
+  "q": "Which device is a mechanical interlock?",
+  "a": "A lever linking two contactors so only one can close",
+  "x": [
+   "A relay that closes its contact a set time after energising",
+   "A timer relay with a delayed changeover contact",
+   "A push-button fitted with two contact blocks"
+  ],
+  "why": "A mechanical interlock physically blocks the armature of the second contactor while the first is closed."
+ },
+ {
+  "q": "Why is a mechanical interlock often added to the electrical one on reversing starters?",
+  "a": "It still acts if an auxiliary contact fails or a pole welds",
+  "x": [
+   "It reduces the coil current drawn by both contactors at once",
+   "It allows both contactors to close at the same time",
+   "It removes the need for an overload relay"
+  ],
+  "why": "The lever acts on the contactors themselves, so it does not depend on control wiring or auxiliary contacts."
+ },
+ {
+  "q": "Which contact does a push-button interlock use in a forward/reverse circuit?",
+  "a": "The NC block of the FWD button, placed in the REV rung",
+  "x": [
+   "The NO block of the FWD button, placed in the REV rung",
+   "The thermal overload contact, placed in the REV rung",
+   "A timer contact, placed in the FWD seal-in path"
+  ],
+  "why": "Pressing FWD opens its NC block in the REV rung, so REV is blocked while FWD is pressed."
+ },
+ {
+  "q": "What is a sequence interlock?",
+  "a": "A contact that lets device B start only after device A runs",
+  "x": [
+   "A contact that stops two devices from ever running together",
+   "A lever fitted between two contactor bodies",
+   "A delay that opens a contact after a set time"
+  ],
+  "why": "It forces an order of starting rather than preventing simultaneous operation."
+ },
+ {
+  "q": "Which wiring forms a sequence interlock for KM2?",
+  "a": "KM1 NO contact in series with the KM2 START button",
+  "x": [
+   "KM1 NC contact in series with the KM2 START button",
+   "KM1 NO contact across the KM2 coil terminals",
+   "KM1 NC contact in parallel with the KM2 STOP button"
+  ],
+  "why": "With the KM1 NO contact in series, KM2 can be started only while KM1 is energised."
+ },
+ {
+  "q": "Which pair of machines is a typical application of interlocking?",
+  "a": "Forward/reverse and star-delta starters",
+  "x": [
+   "Capacitor banks and power factor controllers",
+   "Insulation testers and earth-loop testers",
+   "Lighting circuits and socket outlet circuits"
+  ],
+  "why": "Reversing and star-delta starters both contain contactors that must never close together."
+ },
+ {
+  "q": "In a conveyor line, which belt normally starts first?",
+  "a": "The downstream belt, nearest the discharge end",
+  "x": [
+   "The upstream belt, nearest the loading point of the line",
+   "Whichever belt has the larger motor rating",
+   "All belts together from one START button"
+  ],
+  "why": "Starting downstream first stops material piling up on a belt that is not yet moving."
+ },
+ {
+  "q": "In a normal stop of a conveyor line, which belt stops first?",
+  "a": "The upstream belt, so material clears downstream",
+  "x": [
+   "The downstream belt, so that the load stays where it is",
+   "The belt that has the smallest motor fitted",
+   "None, because the belts stop by themselves"
+  ],
+  "why": "Stopping the upstream belt first lets the line empty before the downstream belt stops."
+ },
+ {
+  "q": "What happens if the star and delta contactors both close on a star-delta starter?",
+  "a": "The supply is short-circuited through the motor windings",
+  "x": [
+   "The motor runs at a higher speed than its rated value",
+   "The motor draws less current during the start",
+   "The timer is bypassed and resets by itself"
+  ],
+  "why": "Star shorts the winding ends while delta connects them to the phases, giving a phase-to-phase fault."
+ },
+ {
+  "q": "Which contacts normally interlock the star and delta contactors?",
+  "a": "The NC auxiliary contact of each, in the other coil rung",
+  "x": [
+   "The NO auxiliary contact of each, in the other coil rung",
+   "The NC main poles of both, wired in series",
+   "The overload NO contact 97-98 of each rung"
+  ],
+  "why": "Each contactor opens its own NC contact to block the coil of the other."
+ },
+ {
+  "q": "Why does a forward/reverse starter need an interlock?",
+  "a": "Both contactors closing together would short two phases",
+  "x": [
+   "The motor could not be reversed at all without an interlock",
+   "The overload relay needs it to reset itself",
+   "The control transformer would overheat without it"
+  ],
+  "why": "KM2 swaps two phases, so closing both contactors joins L1 and L3 together."
+ },
+ {
+  "q": "Neither direction starts on a reversing starter. What is the most likely cause?",
+  "a": "An interlock contact is open or wired NO instead of NC",
+  "x": [
+   "The seal-in contact is wired across the STOP button by mistake",
+   "The timer is set to its shortest time value",
+   "The motor is rated for delta connection at 400 V"
+  ],
+  "why": "A NO contact in a NC position blocks both coil rungs from the start."
+ },
+ {
+  "q": "A reversing motor runs forward but never reverse. What is the most likely fault?",
+  "a": "The FWD NC contact in the REV rung is open or broken",
+  "x": [
+   "The FWD seal-in contact is missing from the circuit",
+   "One motor winding is open circuit, so reverse torque is lost",
+   "The whole control supply is lost"
+  ],
+  "why": "The REV rung is blocked even with FWD off, so a contact or wire in that rung is faulty."
+ },
+ {
+  "q": "What can a welded main pole do to an electrical interlock?",
+  "a": "The auxiliary contacts may not show the true pole state",
+  "x": [
+   "The interlock becomes more reliable because of the weld",
+   "The coil resistance doubles in value",
+   "The NC contact opens earlier than normal"
+  ],
+  "why": "The aux contacts follow the armature, so a welded pole can stay closed while the interlock sees an open contactor."
+ },
+ {
+  "q": "Which contact can be used to confirm that all main contacts are open?",
+  "a": "A mirror contact on a contactor auxiliary block",
+  "x": [
+   "A normally open push-button contact block on the door",
+   "The NO contact of a thermal overload relay",
+   "The delayed contact of an on-delay timer"
+  ],
+  "why": "A mirror contact cannot be closed while a main contact is welded closed, which suits safety monitoring.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "How does a NC interlock behave during a direction change?",
+  "a": "It recloses only after the first contactor drops out",
+  "x": [
+   "It stays open after the first contactor has dropped out",
+   "It remembers the last direction that was selected",
+   "It delays the first contactor by a few seconds"
+  ],
+  "why": "When KM1 de-energises its NC contact recloses, which permits KM2 to be energised."
+ },
+ {
+  "q": "What is the drawback of a push-button interlock used alone?",
+  "a": "It does not protect against a welded or stuck contactor",
+  "x": [
+   "It needs a separate 400 V supply to work at all",
+   "It prevents any change of motor direction",
+   "It requires a timer for every button fitted"
+  ],
+  "why": "It blocks only the button commands, not the real contactor state."
+ },
+ {
+  "q": "Where is an interlock contact placed in a starter schematic?",
+  "a": "In the control circuit, in series with the coil it protects",
+  "x": [
+   "In the power circuit, in series with each motor winding",
+   "Across the motor terminals on the load side",
+   "In parallel with the primary of the control transformer"
+  ],
+  "why": "Interlocks are control contacts that gate the coil of the second contactor."
+ },
+ {
+  "q": "What does a guard door interlock switch do?",
+  "a": "It prevents the machine from running while the door is open",
+  "x": [
+   "It increases the speed of the machine as the door closes",
+   "It opens the door automatically after a power loss",
+   "It measures the temperature inside the guarded area"
+  ],
+  "why": "A guard interlock links the door position to the control so hazardous motion is stopped."
+ },
+ {
+  "q": "How many auxiliary contacts does a mutual interlock of two contactors need as a minimum?",
+  "a": "One NC contact on each contactor",
+  "x": [
+   "One NO contact on each contactor",
+   "Two NO contacts on one contactor",
+   "Three NC contacts on one contactor"
+  ],
+  "why": "Each contactor supplies one NC contact to block the coil of the other."
+ },
+ {
+  "q": "Which terminal numbers mark a NC auxiliary contact on an IEC contactor?",
+  "a": "21-22",
+  "x": [
+   "13-14",
+   "A1-A2",
+   "97-98"
+  ],
+  "why": "On IEC devices 21-22 is a normally closed contact and 13-14 is a normally open one.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which terminal numbers mark a NO auxiliary contact on an IEC contactor?",
+  "a": "13-14",
+  "x": [
+   "21-22",
+   "95-96",
+   "A1-A2"
+  ],
+  "why": "The 3-4 function digits mean a normally open contact, so 13-14 is the first NO contact.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which terminals are the coil connections of an IEC contactor?",
+  "a": "A1 and A2",
+  "x": [
+   "13 and 14",
+   "95 and 96",
+   "L1 and T1"
+  ],
+  "why": "A1 and A2 are the coil terminals on IEC contactors.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which overload relay terminals normally open the control circuit when the relay trips?",
+  "a": "95-96 (NC)",
+  "x": [
+   "97-98 (NO)",
+   "13-14 (NO)",
+   "A1-A2 (coil)"
+  ],
+  "why": "The NC contact 95-96 sits in series with the coil and opens on a trip."
+ },
+ {
+  "q": "Why does the overload NC contact sit in the same rung as the interlock contacts?",
+  "a": "It drops out the contactor when the relay trips",
+  "x": [
+   "It performs the interlock between the two directions",
+   "It provides the START latching function",
+   "It lowers the voltage applied to the coil"
+  ],
+  "why": "A tripped overload opens 95-96 and de-energises the coil even if the interlock allows it."
+ },
+ {
+  "q": "How many overload relays does a reversing starter normally need?",
+  "a": "One, after the contactors, serving both directions",
+  "x": [
+   "One for each contactor, wired in series with its coil",
+   "None, because the interlock protects the motor",
+   "Two, wired across the coil terminals"
+  ],
+  "why": "The same motor current flows in either direction, so one relay downstream of both contactors serves both."
+ },
+ {
+  "q": "In a mutual interlock, KM1 is energised. What is the state of the KM2 coil rung?",
+  "a": "Blocked, because the KM1 NC contact is open",
+  "x": [
+   "Powered, because the KM1 NC contact is closed",
+   "Powered, because the KM1 NO contact is open",
+   "Unaffected, since KM1 has no contact in it"
+  ],
+  "why": "With KM1 energised its NC contact (21-22) is open and cuts the KM2 rung."
+ },
+ {
+  "q": "Two contactors have an electrical interlock only. A KM1 pole welds closed. What can still happen?",
+  "a": "KM2 may be energised while the KM1 pole stays closed",
+  "x": [
+   "KM2 can never be energised again until the panel is reset",
+   "KM1 opens at the next START command",
+   "The control supply is lost on its own"
+  ],
+  "why": "If the aux contacts follow the armature, the interlock sees KM1 as open and allows KM2."
+ },
+ {
+  "q": "How is an interlock shown on an IEC schematic?",
+  "a": "As the NC contact of one device in the coil rung of the other",
+  "x": [
+   "As a thick line drawn between the two motor symbols",
+   "As a dotted line across the supply fuses",
+   "As a bracket drawn around the START button"
+  ],
+  "why": "Interlocks are drawn as contacts of the other device in the coil rung."
+ },
+ {
+  "q": "Which design lets a motor change direction without pressing STOP first?",
+  "a": "Double-block buttons with push-button and contactor interlock",
+  "x": [
+   "A single NO button shared by both directions of rotation",
+   "Removal of the interlock between the contactors",
+   "A manual selector fitted in the power circuit"
+  ],
+  "why": "Double-block buttons open one rung while closing the other, and the interlocks still keep the contactors apart."
+ },
+ {
+  "q": "Why is a direct reversal of a large running motor stressful?",
+  "a": "The rotor turns against the new field and draws a very high current",
+  "x": [
+   "The interlock contact is damaged by the arc at every reversal",
+   "The overload relay can no longer be reset afterwards",
+   "The coil needs time to cool between operations"
+  ],
+  "why": "Plugging a motor draws more than its starting current and stresses the mechanics."
+ },
+ {
+  "q": "Which interlock keeps a pump from starting before its valve is open?",
+  "a": "A valve limit switch NO contact in the pump START rung",
+  "x": [
+   "A valve limit switch NC contact in the pump START rung",
+   "A timer connected across the pump coil terminals",
+   "A mechanical lever fitted on the pump contactor"
+  ],
+  "why": "The limit switch closes only when the valve is open, so the pump may start only then."
+ },
+ {
+  "q": "Which interlock stops a main drive starting when its lubrication pump is off?",
+  "a": "A pump run contact in series with the main START",
+  "x": [
+   "A pump NC contact in parallel with the main START button",
+   "A fuse in series with the main coil",
+   "A thermistor placed across the START button"
+  ],
+  "why": "A sequence interlock proves the pump is running before the main drive may start."
+ },
+ {
+  "q": "What does a limit switch usually provide in an interlock?",
+  "a": "A position signal that gates the START circuit",
+  "x": [
+   "A measured value of the motor torque while it is running",
+   "The supply voltage for the control circuit",
+   "A change of the coil voltage rating"
+  ],
+  "why": "Limit switches prove a guard or a position before motion is allowed."
+ },
+ {
+  "q": "What is a permissive in a control circuit?",
+  "a": "A condition that must be true before a start is allowed",
+  "x": [
+   "An alarm that stops the motor at the moment it is raised",
+   "A thermal setting on the overload relay",
+   "A voltage measured across the contactor coil"
+  ],
+  "why": "Permissives are interlock conditions such as guard closed or lubrication running."
+ },
+ {
+  "q": "Conveyor 1 stops while conveyor 2 runs, and the KM1 NO contact feeds the whole KM2 rung. What happens?",
+  "a": "Conveyor 2 stops because its rung is opened",
+  "x": [
+   "Conveyor 2 speeds up to clear the belt",
+   "Conveyor 2 ignores the stop and keeps running",
+   "Conveyor 2 reverses to empty the belt"
+  ],
+  "why": "If KM2 depends on the KM1 NO contact, KM2 drops out as soon as KM1 opens."
+ },
+ {
+  "q": "If the KM1 NO contact is only in series with the KM2 START button, what happens when KM1 stops?",
+  "a": "KM2 keeps running because its seal-in holds it",
+  "x": [
+   "KM2 is locked out until the supply has been reset again",
+   "KM2 reverses its direction",
+   "KM2 is locked out until the next day"
+  ],
+  "why": "The seal-in path bypasses the START button, so only the start of KM2 is conditional."
+ },
+ {
+  "q": "Conveyor 2 will not start, its coil is good and START is pressed. What is the likely cause in a sequence interlock?",
+  "a": "KM1 is not energised, so its NO contact is open",
+  "x": [
+   "The KM1 contact in the KM2 rung is closed and conducting",
+   "The STOP button has been released",
+   "The motor of conveyor 2 is cold"
+  ],
+  "why": "The sequence contact stays open until conveyor 1 runs."
+ },
+ {
+  "q": "What happens if both mutual interlock contacts are wired NO instead of NC?",
+  "a": "Each contactor needs the other closed, so neither can start",
+  "x": [
+   "Both contactors can start together without any restriction",
+   "The motor reverses at double speed",
+   "The overload trips at once"
+  ],
+  "why": "With NO contacts KM1 needs KM2 closed and KM2 needs KM1 closed, a deadlock."
+ },
+ {
+  "q": "How do you check a mutual interlock contact on an isolated starter?",
+  "a": "Measure continuity at rest, then press the other armature in by hand",
+  "x": [
+   "Short the coil terminals together with a wire link and watch",
+   "Apply 400 V to coil terminals A1 and A2",
+   "Remove the control fuse and force both armatures shut"
+  ],
+  "why": "With the supply isolated, a meter shows the NC contact open when the other contactor is pressed in."
+ },
+ {
+  "q": "What does a continuity meter read across a good NC contact (21-22) with the contactor at rest?",
+  "a": "Close to zero ohms",
+  "x": [
+   "An open circuit",
+   "The resistance of the coil",
+   "The supply voltage"
+  ],
+  "why": "A closed contact conducts, so the meter reads close to 0 Ω."
+ },
+ {
+  "q": "What does a continuity meter read across a good NO contact (13-14) with the contactor at rest?",
+  "a": "An open circuit",
+  "x": [
+   "Close to zero ohms",
+   "The resistance of the coil",
+   "The winding resistance of the motor"
+  ],
+  "why": "A normally open contact is open when the coil is not energised."
+ },
+ {
+  "q": "What must be done before testing interlock wiring with a continuity meter?",
+  "a": "Isolate the circuit and lock it out",
+  "x": [
+   "Bridge the contact with a screwdriver",
+   "Remove the overload relay while the motor runs",
+   "Touch the terminals to feel for voltage"
+  ],
+  "why": "Continuity tests need the circuit dead, otherwise the meter is damaged and the technician is at risk."
+ },
+ {
+  "q": "Which standard covers electromechanical contactors and motor-starters?",
+  "a": "IEC 60947-4-1",
+  "x": [
+   "IEC 60947-3",
+   "IEC 60898-1",
+   "IEC 61131-3"
+  ],
+  "why": "Part 4-1 of IEC 60947 covers contactors and motor-starters.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which standard covers control circuit devices such as push-buttons and limit switches?",
+  "a": "IEC 60947-5-1",
+  "x": [
+   "IEC 60947-2",
+   "IEC 60269-1",
+   "IEC 60034-8"
+  ],
+  "why": "IEC 60947-5-1 covers electromechanical control circuit devices.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Which standard defines graphical symbols for diagrams?",
+  "a": "IEC 60617",
+  "x": [
+   "IEC 60529",
+   "IEC 60751",
+   "IEC 61812-1"
+  ],
+  "why": "IEC 60617 is the symbol standard used in schematics.",
+  "src": "iec60617"
+ },
+ {
+  "q": "Which standard covers the electrical equipment of machines?",
+  "a": "IEC 60204-1",
+  "x": [
+   "IEC 60529",
+   "IEC 61558-1",
+   "IEC 60751"
+  ],
+  "why": "IEC 60204-1 deals with the electrical equipment of machines.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Why must a guard interlock be hard to defeat?",
+  "a": "A bypassed guard removes the protection against moving parts",
+  "x": [
+   "It would otherwise need a higher supply voltage than the rest",
+   "It would not need any contact in the circuit",
+   "It could then only be used on 24 V circuits"
+  ],
+  "why": "A defeated guard interlock lets the machine run with the hazard exposed."
+ },
+ {
+  "q": "What does fail-safe mean for a guard interlock circuit?",
+  "a": "A wire break or contact failure leads to the stopped state",
+  "x": [
+   "A wire break or contact failure leaves the machine running",
+   "The contact can be bypassed during an emergency",
+   "The circuit needs no maintenance at all"
+  ],
+  "why": "Safe design means a loss of signal results in a stop."
+ },
+ {
+  "q": "Why are guard interlocks wired with NC contacts?",
+  "a": "A cut wire looks like an open guard and stops the machine",
+  "x": [
+   "A cut wire looks like a closed guard and keeps it running",
+   "NC contacts need no wiring to the control circuit",
+   "NC contacts always use less current than NO ones"
+  ],
+  "why": "With a NC circuit a broken wire is treated as a fault."
+ },
+ {
+  "q": "What is a trapped-key interlock used for?",
+  "a": "Releasing a key only when equipment is in a safe state",
+  "x": [
+   "Reducing the running current of the motor in a safe state",
+   "Starting a motor by remote control",
+   "Measuring the phase rotation of a supply"
+  ],
+  "why": "The key is trapped until the switch or door reaches the safe position, which orders access and isolation."
+ },
+ {
+  "q": "Why must interlock contacts be rated for the coil current they switch?",
+  "a": "They switch the coil current of the other contactor",
+  "x": [
+   "They carry the full motor current to the load terminals",
+   "They carry the supply of the VFD",
+   "They provide the thermal trip"
+  ],
+  "why": "Auxiliary contacts switch coil current and inrush, not the power load."
+ },
+ {
+  "q": "What does utilisation category AC-15 describe for control contacts?",
+  "a": "Switching of AC electromagnetic loads such as coils",
+  "x": [
+   "Switching of resistive heaters and other non-inductive loads",
+   "Starting of squirrel-cage motors",
+   "Switching of incandescent lamp loads"
+  ],
+  "why": "AC-15 is the control circuit category for AC electromagnetic loads.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Which auxiliary contact set allows both a seal-in and an interlock on one contactor?",
+  "a": "One NO and one NC contact (1NO+1NC)",
+  "x": [
+   "Two NC contacts and no NO contact",
+   "A single NO contact only",
+   "A thermal overload contact only"
+  ],
+  "why": "The NO contact provides the seal-in and the NC contact the interlock."
+ },
+ {
+  "q": "What happens if the NC interlock contact of KM2 sticks open?",
+  "a": "KM1 cannot start even though KM2 is off",
+  "x": [
+   "KM1 can start while KM2 is on and the rung is closed",
+   "KM2 starts faster than before",
+   "The overload relay trips immediately"
+  ],
+  "why": "An open NC contact in the KM1 rung stops KM1 from energising."
+ },
+ {
+  "q": "What happens if a wire link bridges the KM2 NC interlock contact in the KM1 rung?",
+  "a": "The interlock for KM1 no longer works",
+  "x": [
+   "The interlock works twice as well",
+   "KM1 can no longer start",
+   "The motor stops at once"
+  ],
+  "why": "A jumper across the NC contact removes its blocking function."
+ },
+ {
+  "q": "Why should an interlock never be bridged just to get a machine running?",
+  "a": "It removes a protective function and may cause a short or injury",
+  "x": [
+   "It raises the voltage that is applied to the coil in the rung",
+   "It resets the overload relay on its own",
+   "It reduces the energy used by the machine"
+  ],
+  "why": "Interlocks protect equipment and people from unsafe states."
+ },
+ {
+  "q": "How does the interlock work during a slow drop-out of the first contactor?",
+  "a": "The second contactor stays blocked until the NC contact recloses",
+  "x": [
+   "The second contactor closes first and the motor speed doubles",
+   "The motor speed doubles in the meantime",
+   "The overload relay resets by itself"
+  ],
+  "why": "The NC contact recloses only when the first armature has released."
+ },
+ {
+  "q": "A star-delta starter is started and the motor jerks heavily at the changeover, with a loud bang. Which check belongs to interlocking?",
+  "a": "Whether star and delta contactors briefly overlapped",
+  "x": [
+   "Whether the motor nameplate shows the right mains frequency",
+   "Whether the START button is colour coded",
+   "Whether the control fuse is of gG type"
+  ],
+  "why": "An overlap of star and delta during changeover gives a short circuit and a bang."
+ },
+ {
+  "q": "How does an electrical interlock relate to the power circuit?",
+  "a": "It works in the control circuit and acts on the contactor coils",
+  "x": [
+   "It is placed in series with each of the motor windings",
+   "It is connected across the supply busbars",
+   "It is fitted in the motor terminal box"
+  ],
+  "why": "Interlock contacts carry only control current."
+ },
+ {
+  "q": "Why are two NC contacts, one from each contactor, used for mutual interlock?",
+  "a": "Each contactor blocks the other, in both directions",
+  "x": [
+   "Only one contactor needs protection against the other",
+   "It halves the coil current",
+   "It lets both contactors close in sequence"
+  ],
+  "why": "Mutual protection needs a blocking contact in each coil rung."
+ },
+ {
+  "q": "Which condition is typical for a start permissive on a compressor?",
+  "a": "Oil pressure is sufficient and the cooling water flows",
+  "x": [
+   "The nameplate shows an efficiency class of IE3 or better",
+   "The enclosure has a grey colour",
+   "The cable has been labelled"
+  ],
+  "why": "Permissives prove that lubrication and cooling are available before the start."
+ },
+ {
+  "q": "Which sensor type may feed an interlock on a machine guard?",
+  "a": "A magnetic or limit safety switch on the door",
+  "x": [
+   "A thermocouple fitted in the stator slot of the motor",
+   "A flow meter on the supply cable",
+   "A tachogenerator on the motor shaft"
+  ],
+  "why": "Guard doors are monitored by position switches."
+ },
+ {
+  "q": "What is the result of an interlock contact with high contact resistance?",
+  "a": "The coil of the other contactor may get too little voltage",
+  "x": [
+   "The motor draws more current from the supply than normal",
+   "The overload trips on its own",
+   "The supply voltage rises"
+  ],
+  "why": "A dirty or worn contact drops voltage in the coil rung and may cause chatter."
+ },
+ {
+  "q": "What happens to a contactor coil that receives a very low voltage through a faulty contact?",
+  "a": "The armature may chatter and not seal in properly",
+  "x": [
+   "The coil overheats by overvoltage and may burn out",
+   "The contactor closes harder than normal",
+   "The coil changes to a DC coil"
+  ],
+  "why": "Low voltage gives weak magnetic force and a chattering armature."
+ },
+ {
+  "q": "Which of the following needs mechanical interlock between two units?",
+  "a": "Two contactors feeding the same motor in opposite phase order",
+  "x": [
+   "Two lamps and two fuses mounted in the same panel",
+   "Two fuses in the same holder",
+   "Two terminals in the same block"
+  ],
+  "why": "A reversing pair can short two phases if both close, so a lever is added."
+ },
+ {
+  "q": "What does an interlock between a switch-disconnector and a panel door do?",
+  "a": "It prevents the door from opening while the switch is on",
+  "x": [
+   "It raises the supply frequency to the connected equipment",
+   "It limits the motor speed",
+   "It closes the door when power is lost"
+  ],
+  "why": "Door interlocks stop access to live parts until the supply is isolated."
+ },
+ {
+  "q": "In a star-delta starter, why is a timer used with the interlock?",
+  "a": "It controls when star drops out before delta closes",
+  "x": [
+   "It replaces the interlock completely",
+   "It sets the motor speed",
+   "It measures the motor current"
+  ],
+  "why": "The timer provides the changeover moment and the interlock prevents overlap."
+ },
+ {
+  "q": "Why does the star-delta changeover include a short pause before delta closes?",
+  "a": "So the star contactor opens before delta closes",
+  "x": [
+   "So the motor can cool down for a few moments first",
+   "So the overload resets",
+   "So the coil voltage rises"
+  ],
+  "why": "The pause lets the star arc clear so there is no short circuit."
+ },
+ {
+  "q": "Which statement about an NC auxiliary contact is correct?",
+  "a": "It is closed when the contactor is de-energised",
+  "x": [
+   "It is open when the contactor is de-energised, closing on pull-in",
+   "It closes only when the overload trips",
+   "It carries the main motor current"
+  ],
+  "why": "NC contacts are closed at rest and open when the coil is energised."
+ },
+ {
+  "q": "Which statement about a NO auxiliary contact is correct?",
+  "a": "It closes when the contactor coil is energised",
+  "x": [
+   "It opens when the contactor coil is energised, as a NC contact",
+   "It stays closed at all times",
+   "It is used only in the power circuit"
+  ],
+  "why": "NO contacts are open at rest and close when the coil is energised."
+ },
+ {
+  "q": "What does an interlock do when a two-hand control is used?",
+  "a": "It requires both hands on separate buttons to start",
+  "x": [
+   "It increases the motor speed",
+   "It starts the machine after a time",
+   "It reverses the machine on STOP"
+  ],
+  "why": "Two-hand control needs both hands on separate buttons, which keeps the hands clear of the hazard."
+ },
+ {
+  "q": "Which wiring error causes a short circuit when changing direction?",
+  "a": "Interlock missing or contact welded",
+  "x": [
+   "Seal-in contact missing",
+   "Timer set too long",
+   "START wired NC"
+  ],
+  "why": "Without a working interlock both contactors can close and short the supply."
+ },
+ {
+  "q": "On an interlocked starter, KM1 and KM2 both pull in if START and REV are pressed together. What is missing?",
+  "a": "The NC interlock in one or both coil rungs",
+  "x": [
+   "The STOP button wired in series with the START button",
+   "The overload relay",
+   "The control fuse"
+  ],
+  "why": "The interlock should block the second coil while the first is energised."
+ },
+ {
+  "q": "Which of these is the main reason to interlock the star and delta contactors with auxiliary contacts and not just the timer?",
+  "a": "The timer alone cannot ensure the contactors never overlap",
+  "x": [
+   "Auxiliary contacts cost less than timer relays in every case",
+   "Timers cannot switch at all",
+   "The timer needs no supply"
+  ],
+  "why": "A timer contact may fail or the star contactor may be slow to open."
+ },
+ {
+  "q": "Why is a reversing interlock needed even when the buttons are marked FWD and REV?",
+  "a": "An operator can press both buttons together by mistake",
+  "x": [
+   "The buttons carry the motor current and cannot take the load",
+   "The buttons are not rated for 400 V",
+   "The motor cannot be reversed otherwise"
+  ],
+  "why": "The interlock removes reliance on the operator pressing one button at a time."
+ },
+ {
+  "q": "Which one is a sequence interlock application?",
+  "a": "Conveyor, then crusher, then feeder start order",
+  "x": [
+   "Forward and reverse contactor pair",
+   "Star and delta contactor pair",
+   "Two doors on one cabinet"
+  ],
+  "why": "A start order of several machines is a sequence interlock."
+ },
+ {
+  "q": "What is the correct start order for a crusher line with a feeder and discharge conveyor?",
+  "a": "Conveyor, then crusher, then feeder",
+  "x": [
+   "Feeder, then crusher, then conveyor",
+   "Crusher, then feeder, then conveyor",
+   "All at the same moment"
+  ],
+  "why": "Equipment is started from the discharge end back to the feed end, so material is never fed to a stopped machine."
+ },
+ {
+  "q": "Which contact proves that a motor contactor is closed in a sequence interlock?",
+  "a": "The NO auxiliary contact of that contactor",
+  "x": [
+   "The NC auxiliary contact of that contactor",
+   "The coil terminal A2",
+   "The NC overload contact 95-96"
+  ],
+  "why": "The NO contact closes when the contactor is energised, which proves it is running."
+ },
+ {
+  "q": "What is the weakness of using the contactor NO contact to prove that a motor is running?",
+  "a": "It proves the coil is energised, not that the shaft turns",
+  "x": [
+   "It cannot carry any current",
+   "It only works on DC",
+   "It opens during normal running"
+  ],
+  "why": "A broken coupling or belt cannot be detected by a contactor auxiliary contact."
+ },
+ {
+  "q": "How can a sequence interlock prove that a conveyor really moves?",
+  "a": "With a zero-speed or proximity sensor on the belt",
+  "x": [
+   "With a second coil wired inside the same contactor body",
+   "With a larger fuse",
+   "With a longer start time"
+  ],
+  "why": "A speed sensor gives real feedback, not just a command."
+ },
+ {
+  "q": "Why must an interlock circuit be shown on a wiring diagram?",
+  "a": "So technicians can find and test the blocking contacts",
+  "x": [
+   "So that the length of the cable to the panel is shortened",
+   "So the fuse rating is lowered",
+   "So the motor runs faster"
+  ],
+  "why": "Documented interlocks are required for fault finding and safe modification."
+ },
+ {
+  "q": "What should be done when a machine with interlocks is modified?",
+  "a": "Check that all interlock functions are still present and tested",
+  "x": [
+   "Remove the interlocks first to simplify the wiring of the panel",
+   "Reduce the control voltage",
+   "Replace all contactors with larger ones"
+  ],
+  "why": "Modifications can disable interlocks without notice."
+ },
+ {
+  "q": "Which action is correct after replacing a contactor in a reversing pair?",
+  "a": "Refit the mechanical interlock and test the electrical interlock",
+  "x": [
+   "Leave out the interlock to save time, as the buttons already do it",
+   "Connect both coils in parallel",
+   "Swap the coil voltage"
+  ],
+  "why": "A new contactor needs the interlock kit refitted and a functional test."
+ },
+ {
+  "q": "How is the correct operation of a reversing interlock checked during commissioning?",
+  "a": "Try to energise both contactors with the motor isolated",
+  "x": [
+   "Run the motor at overload with the interlock kit fitted",
+   "Measure the supply frequency",
+   "Check the cable colour"
+  ],
+  "why": "With the power circuit off, the interlock must stop the second contactor from closing."
+ },
+ {
+  "q": "Which hazard is addressed by an interlock between a fan and a heater?",
+  "a": "Heater running without cooling airflow",
+  "x": [
+   "Fan running too slowly",
+   "Excess lighting",
+   "Low supply frequency"
+  ],
+  "why": "A fan-proving interlock stops the heater unless airflow is established."
+ },
+ {
+  "q": "In which circuit can a pressure switch act as an interlock?",
+  "a": "A compressor circuit that shuts down at high pressure",
+  "x": [
+   "A lighting circuit that serves an office on a single phase",
+   "A battery charger",
+   "A socket outlet"
+  ],
+  "why": "Pressure switch contacts can block or stop a start for safety."
+ },
+ {
+  "q": "How many contactors must never be closed together in a star-delta starter?",
+  "a": "Star and delta",
+  "x": [
+   "Main and star",
+   "Main and delta",
+   "Main and overload"
+  ],
+  "why": "Main stays closed during the whole start, while star and delta must never overlap."
+ },
+ {
+  "q": "Which contact on a FWD/REV starter stops REV from closing while FWD is energised?",
+  "a": "KM1 NC contact in the KM2 rung",
+  "x": [
+   "KM1 NO contact in the KM2 rung",
+   "KM2 NC contact in the KM2 rung",
+   "KM2 NO contact in the KM1 rung"
+  ],
+  "why": "The NC contact of KM1 opens as KM1 closes, and sits in the coil path of KM2."
+ },
+ {
+  "q": "A mechanical interlock fitted to a contactor pair acts on...",
+  "a": "The moving armatures of the two contactors",
+  "x": [
+   "The coil windings of the two contactors, in parallel",
+   "The terminals of the overload relay",
+   "The wiring of the START button"
+  ],
+  "why": "The lever prevents the second armature from moving while the first is closed."
+ },
+ {
+  "q": "Which type of interlock is independent of any electrical signal?",
+  "a": "Mechanical interlock",
+  "x": [
+   "Push-button interlock",
+   "Sequence interlock",
+   "Timer interlock"
+  ],
+  "why": "A lever between the contactors works even with the control wiring faulty."
+ },
+ {
+  "q": "A sequence interlock is mainly used to...",
+  "a": "Force devices to start in a safe order",
+  "x": [
+   "Prevent two devices from running together at the same time",
+   "Reverse the direction of rotation",
+   "Limit the starting current of a motor"
+  ],
+  "why": "It makes a later device depend on an earlier one."
+ },
+ {
+  "q": "Which of these is NOT an interlock?",
+  "a": "A fuse in the motor supply",
+  "x": [
+   "A guard door switch",
+   "A valve limit switch in a pump rung",
+   "A NC contact in the opposite coil rung"
+  ],
+  "why": "A fuse protects against overcurrent and does not gate the control by the state of another device."
+ },
+ {
+  "q": "A conveyor sequence has the NO contact of KM1 in series with KM2. KM1 trips on overload. What happens to KM2?",
+  "a": "It drops out when the KM1 contact opens",
+  "x": [
+   "It keeps running as before, since the sequence is ignored",
+   "It reverses direction",
+   "It trips on its own overload"
+  ],
+  "why": "The KM1 NO contact opens when KM1 drops out, which de-energises KM2."
+ },
+ {
+  "q": "What is the safe state of a NC guard interlock when the wire is cut?",
+  "a": "The circuit opens and the machine stops",
+  "x": [
+   "The circuit closes and the machine runs",
+   "The coil voltage rises",
+   "The overload resets"
+  ],
+  "why": "A cut wire acts as an open contact."
+ },
+ {
+  "q": "Which accessory is fitted between two contactors to stop them closing together?",
+  "a": "Mechanical interlock block",
+  "x": [
+   "A surge suppressor fitted across the coil terminals",
+   "Terminal cover",
+   "Auxiliary NO block"
+  ],
+  "why": "The block links the two armatures with a lever."
+ },
+ {
+  "q": "In the interlock for star-delta, the star contactor NC contact is placed in the...",
+  "a": "Delta contactor coil rung",
+  "x": [
+   "Star contactor coil rung",
+   "Main contactor power circuit",
+   "Overload trip circuit"
+  ],
+  "why": "Each of the star and delta contactors blocks the other one."
+ },
+ {
+  "q": "After a mutual interlock is wired correctly, which test confirms it?",
+  "a": "Pressing FWD then REV does not close the second contactor",
+  "x": [
+   "Both contactors close at once and the supply is shorted",
+   "The motor reverses without delay",
+   "The overload trips when reversing"
+  ],
+  "why": "The second contactor must stay open while the first is energised."
+ },
+ {
+  "q": "Why does an interlock contact appear twice in a rung diagram of a reversing starter?",
+  "a": "One contact belongs to each contactor in each other rung",
+  "x": [
+   "The same contact is used twice for the FWD direction",
+   "It is a drawing error",
+   "It doubles the contact rating"
+  ],
+  "why": "KM1 NC appears in the KM2 rung and KM2 NC in the KM1 rung."
+ },
+ {
+  "q": "Which function does a seal-in contact serve compared with an interlock contact?",
+  "a": "It holds its own contactor in, while the interlock blocks another",
+  "x": [
+   "It blocks another contactor, while the interlock holds its own",
+   "Both hold the same contactor in",
+   "Both only act on the overload"
+  ],
+  "why": "The seal-in is a NO contact in parallel with START, the interlock a NC in another rung."
+ },
+ {
+  "q": "Which statement about a safety interlock on a machine guard is true?",
+  "a": "It must stop hazardous motion when the guard opens",
+  "x": [
+   "It only gives a warning light and does not stop motion",
+   "It is used to reset the motor overload",
+   "It increases the supply voltage"
+  ],
+  "why": "A guard interlock removes the hazard when access is gained."
+ }
+]

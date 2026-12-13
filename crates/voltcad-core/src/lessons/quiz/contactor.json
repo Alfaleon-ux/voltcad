@@ -1,0 +1,1082 @@
+[
+ {
+  "q": "Contacts 13-14 on a contactor are...",
+  "a": "Auxiliary NO contacts",
+  "x": [
+   "Main power poles",
+   "Coil terminals",
+   "Auxiliary NC contacts"
+  ],
+  "why": "The first digit is the position and the function digits 3-4 mean normally open, used for control circuits.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Which terminals are the coil connections of an IEC contactor?",
+  "a": "A1 and A2",
+  "x": [
+   "13 and 14",
+   "1 and 2",
+   "95 and 96"
+  ],
+  "why": "A1 and A2 are the coil terminals; the main poles are marked 1/L1-2/T1 and so on.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "What does a contactor do?",
+  "a": "Switches a power circuit electrically using a coil that pulls in the main contacts",
+  "x": [
+   "Protects the motor against overload by sensing winding temperature",
+   "Converts the mains voltage into a lower control voltage safely",
+   "Measures the motor current and reports it to the PLC inputs"
+  ],
+  "why": "A coil pulls in the armature, which closes the main contacts of the power circuit.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "How are the main power terminals of a three-pole contactor marked on the supply side?",
+  "a": "1/L1, 3/L2, 5/L3",
+  "x": [
+   "A1, A2, A3",
+   "13, 21, 31",
+   "95, 96, 97"
+  ],
+  "why": "Odd numbers 1, 3, 5 mark the line side and even numbers 2, 4, 6 the load side.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which terminals are on the load (motor) side of a three-pole contactor?",
+  "a": "2/T1, 4/T2, 6/T3",
+  "x": [
+   "1/L1, 3/L2, 5/L3",
+   "A1, A2, 13",
+   "95, 96, 98"
+  ],
+  "why": "Even numbers 2, 4, 6 with T1 to T3 designate the outgoing motor connections.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which marking identifies an auxiliary normally closed contact?",
+  "a": "21-22",
+  "x": [
+   "13-14",
+   "A1-A2",
+   "97-98"
+  ],
+  "why": "The function digits 1-2 mean NC, so 21-22 is a normally closed auxiliary contact.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "What is the difference between main and auxiliary contacts?",
+  "a": "Main contacts carry motor current; auxiliary contacts carry only control current",
+  "x": [
+   "Auxiliary contacts carry motor current; main contacts carry only control current",
+   "Both are rated for the same current and used for the same tasks",
+   "Main contacts are always NC and auxiliary contacts are always NO"
+  ],
+  "why": "Main poles are built for load current with arc chutes; aux contacts are small and used for control logic."
+ },
+ {
+  "q": "Why can an auxiliary contact not be used to carry motor current?",
+  "a": "It is rated only for small control currents",
+  "x": [
+   "It can only be fitted on DC contactors",
+   "It is always built as a normally closed contact",
+   "It cannot operate when the supply is AC"
+  ],
+  "why": "Aux contacts are small and not designed for load current or arc extinction."
+ },
+ {
+  "q": "What typically powers the coil in a motor control panel?",
+  "a": "The control voltage from the transformer or 24 V DC supply",
+  "x": [
+   "The motor terminals through a series resistor",
+   "The PE conductor of the panel enclosure",
+   "The thermal overload relay output terminals"
+  ],
+  "why": "Coils are fed from the control supply such as 24 V AC, 110 V AC or 24 V DC."
+ },
+ {
+  "q": "What happens when the coil is energised?",
+  "a": "The magnet pulls the armature in and the contacts change state",
+  "x": [
+   "The contacts open and the connected motor stops running",
+   "The coil switches to the opposite polarity at once",
+   "The overload relay is reset by the magnet"
+  ],
+  "why": "The magnetic field attracts the armature, closing the NO main contacts and operating the aux contacts."
+ },
+ {
+  "q": "What happens when the coil is de-energised?",
+  "a": "The return spring opens the main contacts",
+  "x": [
+   "The contacts stay closed until the next START command",
+   "The coil reverses polarity to repel the armature",
+   "The motor accelerates because the contacts open slowly"
+  ],
+  "why": "Springs push the armature back and open the main contacts."
+ },
+ {
+  "q": "What does AC-3 mean?",
+  "a": "Utilisation category for starting squirrel-cage motors and switching them off while running",
+  "x": [
+   "Utilisation category for switching resistive heaters only",
+   "Utilisation category for plugging and inching of motors",
+   "Utilisation category for switching capacitor banks"
+  ],
+  "why": "AC-3 covers squirrel-cage motors being started and switched off during normal running.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "What does AC-1 mean?",
+  "a": "Non-inductive or slightly inductive loads such as resistance heaters",
+  "x": [
+   "Starting of squirrel-cage motors under normal duty",
+   "Plugging or inching duty of squirrel-cage motors",
+   "Control of electromagnetic coils and solenoids"
+  ],
+  "why": "AC-1 is for resistive or nearly resistive loads with a power factor of 0.95 or more.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "What does AC-4 describe?",
+  "a": "Starting, plugging or inching of squirrel-cage motors",
+  "x": [
+   "Switching resistive heaters in an electric furnace",
+   "Switching small signal loads on a PLC output",
+   "Switching a lighting group of filament lamps only"
+  ],
+  "why": "AC-4 duty includes plugging and inching, which is much harsher on the contacts than AC-3.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which utilisation category is for contactor auxiliary contacts that control electromagnetic loads like coils?",
+  "a": "AC-15",
+  "x": [
+   "AC-1",
+   "AC-3",
+   "AC-4"
+  ],
+  "why": "AC-15 covers control of AC electromagnetic loads such as contactor coils and solenoids.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Why does AC-4 duty reduce contactor life compared with AC-3?",
+  "a": "The contacts break high starting currents repeatedly",
+  "x": [
+   "The coil voltage is higher in this duty",
+   "The mains frequency changes during plugging",
+   "The terminals are smaller in these contactors"
+  ],
+  "why": "Breaking a locked-rotor style current erodes the contacts much faster."
+ },
+ {
+  "q": "A contactor is rated 25 A in AC-1 but less in AC-3 at the same voltage. Why?",
+  "a": "Motor starting and breaking currents stress contacts more than resistive loads",
+  "x": [
+   "Resistive loads are always harder to switch than motors",
+   "AC-3 uses a different mains frequency than AC-1",
+   "The coil gets smaller when it is rated for AC-3"
+  ],
+  "why": "The motor load means high inrush and inductive arcs, so the same contactor is derated."
+ },
+ {
+  "q": "Which standard covers electromechanical contactors and motor starters?",
+  "a": "IEC 60947-4-1",
+  "x": [
+   "IEC 60947-4-2",
+   "IEC 60898-1",
+   "IEC 61131-3"
+  ],
+  "why": "IEC 60947-4-1 deals with electromechanical contactors and motor-starters.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which standard covers soft starters and semiconductor motor controllers?",
+  "a": "IEC 60947-4-2",
+  "x": [
+   "IEC 60947-4-1",
+   "IEC 60947-2",
+   "IEC 60269-1"
+  ],
+  "why": "Part 4-2 covers semiconductor motor controllers and starters.",
+  "src": "iec60947_4_2"
+ },
+ {
+  "q": "What operating range must an AC contactor coil handle?",
+  "a": "From 85 % to 110 % of rated coil voltage",
+  "x": [
+   "From 50 % to 150 % of rated coil voltage",
+   "From 95 % to 105 % of rated coil voltage",
+   "Exactly the rated voltage only"
+  ],
+  "why": "IEC defines this operating window so the contactor closes reliably on a low supply and survives a high one.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "A 230 V AC coil must pull in from 85 % of rated voltage. What is the lowest voltage?",
+  "a": "About 196 V",
+  "x": [
+   "About 172 V",
+   "About 218 V",
+   "About 253 V"
+  ],
+  "why": "0.85 × 230 = 195.5 V."
+ },
+ {
+  "q": "What is 110 % of a 230 V coil's rated voltage?",
+  "a": "253 V",
+  "x": [
+   "243 V",
+   "207 V",
+   "231 V"
+  ],
+  "why": "1.10 × 230 = 253 V is the upper limit of the operating range."
+ },
+ {
+  "q": "What is the lowest voltage a 24 V coil must close at, using the 85 % limit?",
+  "a": "20.4 V",
+  "x": [
+   "12 V",
+   "16.8 V",
+   "22.8 V"
+  ],
+  "why": "0.85 × 24 = 20.4 V."
+ },
+ {
+  "q": "Why does an AC coil draw much more current when it is first energised?",
+  "a": "The air gap is open, so its impedance is low",
+  "x": [
+   "The coil voltage is higher at the start of the cycle",
+   "The mains frequency changes at the moment of closing",
+   "The motor starts at the same moment as the coil"
+  ],
+  "why": "When the armature closes the gap, inductance rises and the current falls to a small holding value."
+ },
+ {
+  "q": "What is the purpose of the shading ring on an AC magnet face?",
+  "a": "To reduce hum and chatter at each current zero crossing",
+  "x": [
+   "To increase the DC resistance of the coil winding",
+   "To shield the main contacts from the arcs",
+   "To measure the coil current for the control"
+  ],
+  "why": "It keeps a flux present when the main flux passes through zero, so the armature is held steadily."
+ },
+ {
+  "q": "Why is the magnet of an AC contactor made of laminations?",
+  "a": "To reduce eddy-current losses in the core",
+  "x": [
+   "To increase the DC resistance of the coil",
+   "To cool the main contacts",
+   "To cut the coil voltage"
+  ],
+  "why": "Thin insulated sheets limit eddy currents and heating in the alternating flux."
+ },
+ {
+  "q": "What does a DC contactor coil usually avoid compared with an AC coil?",
+  "a": "Hum and the need for a shading ring",
+  "x": [
+   "The need for any supply voltage on the coil",
+   "The need for a return spring in the armature",
+   "The need for a magnet in the contactor"
+  ],
+  "why": "The flux is steady in DC operation, so there is no zero crossing and no hum."
+ },
+ {
+  "q": "What is connected across a DC coil to limit the voltage spike when it is switched off?",
+  "a": "A flywheel (freewheel) diode",
+  "x": [
+   "A thermal overload relay in series with it",
+   "An extra fuse of a large rating in parallel",
+   "A capacitor connected in series with the coil"
+  ],
+  "why": "The diode circulates the coil's stored energy and protects the controlling contact or output."
+ },
+ {
+  "q": "What side effect does a diode across a DC coil have?",
+  "a": "The contactor drops out slightly slower",
+  "x": [
+   "The contactor closes slightly slower than before",
+   "The coil voltage rises above its rating",
+   "The coil is shorted whenever the supply is on"
+  ],
+  "why": "Current circulating in the diode holds the armature a little longer."
+ },
+ {
+  "q": "What can be fitted across an AC contactor coil to suppress switching noise?",
+  "a": "An RC snubber or varistor",
+  "x": [
+   "A flywheel diode connected in parallel",
+   "A thermal fuse connected in series",
+   "A small transformer connected in series"
+  ],
+  "why": "RC or varistor modules absorb the spike without behaving like a rectifier."
+ },
+ {
+  "q": "Why do large contactors have arc chutes?",
+  "a": "To split and cool the arc that forms when contacts open under load",
+  "x": [
+   "To speed up the movement of the armature",
+   "To cool the coil winding during pull-in",
+   "To cut the control voltage when the contacts open"
+  ],
+  "why": "The arc must be extinguished quickly to avoid damaging the contacts."
+ },
+ {
+  "q": "Which contact material is typical in modern contactors?",
+  "a": "Silver alloy",
+  "x": [
+   "Plain copper only",
+   "Aluminium",
+   "Lead"
+  ],
+  "why": "Silver alloys resist welding and keep low contact resistance."
+ },
+ {
+  "q": "What does a type 2 coordination mean in IEC 60947-4-1?",
+  "a": "Only light, easily separated welding of the contacts is allowed after a short circuit",
+  "x": [
+   "The contactor may be destroyed in a short circuit",
+   "No short-circuit protective device is needed at all",
+   "The contactor is rated for DC supplies only"
+  ],
+  "why": "Type 2 allows only slight welding that can be separated easily; the starter stays serviceable.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "What does type 1 coordination allow after a short circuit?",
+  "a": "Damage to the starter that may require repair or replacement",
+  "x": [
+   "No damage at all to any part of the starter",
+   "Operation without any protective device in front",
+   "An automatic reset of the contacts after a fault"
+  ],
+  "why": "Type 1 only requires that no danger is created; the equipment may need to be repaired.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Can a contactor protect a motor against overload?",
+  "a": "No, it needs a separate overload relay",
+  "x": [
+   "Yes, through the heating effect of its coil",
+   "Yes, through the arc chutes on its poles",
+   "Yes, through its auxiliary contacts alone"
+  ],
+  "why": "A contactor only switches; overload protection comes from a thermal overload relay or motor protector."
+ },
+ {
+  "q": "Can a contactor clear a short-circuit fault?",
+  "a": "No, a fuse or breaker is needed for that",
+  "x": [
+   "Yes, easily, as long as the coil voltage is correct",
+   "Yes, if it is fitted with a bigger coil",
+   "Yes, by the force of its return spring"
+  ],
+  "why": "Contactors make and break normal load currents but cannot interrupt a short circuit."
+ },
+ {
+  "q": "What is a motor starter?",
+  "a": "A contactor combined with an overload relay",
+  "x": [
+   "A contactor combined with a diode and a fuse",
+   "A fuse combined with a coil and a lamp",
+   "A breaker combined with a pilot lamp"
+  ],
+  "why": "A starter is a contactor plus protection against overload.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "What is the typical wiring of a reversing contactor pair?",
+  "a": "Two phases swapped on the second contactor",
+  "x": [
+   "All three phases swapped on the second contactor",
+   "The neutral swapped on the second contactor",
+   "The coil terminals swapped on the second contactor"
+  ],
+  "why": "Swapping any two phases reverses the rotation of a three-phase motor."
+ },
+ {
+  "q": "What does the mechanical interlock on a reversing pair do?",
+  "a": "Prevents both contactors from closing at once",
+  "x": [
+   "Speeds up the closing of the second contactor",
+   "Cools the coil of the second contactor",
+   "Locks the motor shaft while it is running"
+  ],
+  "why": "It blocks the second armature from moving while the first is closed."
+ },
+ {
+  "q": "Why add an electrical interlock in addition to the mechanical one?",
+  "a": "Because the mechanical interlock may be bypassed or fail",
+  "x": [
+   "To double the closing speed of the contactors",
+   "To lower the voltage on both coils",
+   "To reduce the noise during switching"
+  ],
+  "why": "An NC aux contact of each contactor in the other's coil circuit gives a second layer of protection."
+ },
+ {
+  "q": "How is a seal-in (holding) circuit formed with a contactor?",
+  "a": "Its own NO aux contact is wired in parallel with START",
+  "x": [
+   "Its NC aux contact is wired in series with the coil",
+   "Its coil is connected to PE",
+   "Its main contacts are bridged with a link"
+  ],
+  "why": "The NO contact 13-14 keeps the coil energised after the button is released."
+ },
+ {
+  "q": "What does a 4-pole contactor commonly allow?",
+  "a": "Switching the neutral as well as three phases",
+  "x": [
+   "Running two separate motors on the same coil",
+   "Cutting the coil power during operation",
+   "Cooling the coil during long running"
+  ],
+  "why": "A fourth pole can switch neutral or an extra load conductor."
+ },
+ {
+  "q": "Which loads can be switched by a 3-pole contactor of AC-1 rating?",
+  "a": "Resistive heaters",
+  "x": [
+   "Motors in plugging duty",
+   "Capacitor banks only",
+   "Welding transformers only"
+  ],
+  "why": "AC-1 is the category for resistive and similar loads.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which applications are typical for contactors?",
+  "a": "Motor starters, heaters and lighting groups",
+  "x": [
+   "Microcontrollers on circuit boards",
+   "Telephone lines in an exchange",
+   "Battery chargers for small devices only"
+  ],
+  "why": "These are loads where frequent or remote switching of power is needed."
+ },
+ {
+  "q": "What does a rated electrical life number tell you?",
+  "a": "How many operations the contacts last at a given load",
+  "x": [
+   "How long the coil lasts when stored on the shelf",
+   "How long the frame lasts in a hot room",
+   "How long the label stays readable"
+  ],
+  "why": "It is the number of switching cycles the contacts survive under stated conditions."
+ },
+ {
+  "q": "What is the difference between mechanical life and electrical life?",
+  "a": "Mechanical life is operations without load, electrical life is with load",
+  "x": [
+   "They are the same figure under another name",
+   "Electrical life is always longer than mechanical life",
+   "Mechanical life applies to DC contactors only"
+  ],
+  "why": "Without load the contacts do not wear from arcing, so mechanical life is much higher."
+ },
+ {
+  "q": "Why does low coil voltage damage a contactor?",
+  "a": "The armature may chatter and contacts arc and weld",
+  "x": [
+   "The coil gets colder and the contacts get cleaner",
+   "The frame loosens and the labels fall off",
+   "The motor speeds up under the lower voltage"
+  ],
+  "why": "If the magnet cannot close fully it vibrates, and contacts bounce."
+ },
+ {
+  "q": "Loud humming from a contactor is most likely due to...",
+  "a": "Low coil voltage or dirt on the magnet faces",
+  "x": [
+   "Overload on the motor connected to the poles",
+   "Wrong direction of rotation of the motor",
+   "A tripped fuse in the main circuit"
+  ],
+  "why": "A poor air gap closure gives vibration at twice supply frequency."
+ },
+ {
+  "q": "A burnt coil is most likely due to...",
+  "a": "Wrong coil voltage or armature stuck open",
+  "x": [
+   "A motor that is too small for the contactor",
+   "A blown fuse in the main circuit",
+   "A loose label on the contactor front"
+  ],
+  "why": "Too high a voltage or an armature that cannot close keeps inrush current flowing."
+ },
+ {
+  "q": "A contactor does not pull in. What is checked first?",
+  "a": "Coil voltage at A1-A2",
+  "x": [
+   "The motor shaft for free rotation",
+   "The colour of the cable insulation",
+   "The paint on the enclosure"
+  ],
+  "why": "Check that the control supply reaches the coil."
+ },
+ {
+  "q": "Coil voltage is present at A1-A2 but the contactor does not close. What is the likely fault?",
+  "a": "Open coil or mechanically jammed armature",
+  "x": [
+   "Overload tripped upstream of the coil",
+   "Supply phase missing at the motor",
+   "Loose lamp in the pushbutton station"
+  ],
+  "why": "Voltage with no action points at the coil or mechanism itself."
+ },
+ {
+  "q": "No voltage at A1 but the control supply is fine. What is likely?",
+  "a": "An open contact in the coil circuit such as stop or overload NC",
+  "x": [
+   "A shorted coil that is overheating",
+   "A burnt motor winding in the load",
+   "A welded pole in the main circuit"
+  ],
+  "why": "A series contact such as 95-96, E-stop or STOP has opened the coil circuit."
+ },
+ {
+  "q": "The contactor closes but the motor does not run. What is likely?",
+  "a": "Open phase, blown fuse or loose power terminal",
+  "x": [
+   "Wrong coil voltage chosen for the supply",
+   "Low coil current in the control circuit",
+   "A loose label on the contactor front"
+  ],
+  "why": "Main circuit problem since the coil is working."
+ },
+ {
+  "q": "The contactor stays closed after STOP is pressed. What is likely?",
+  "a": "Welded main contacts or a stuck armature",
+  "x": [
+   "Open coil that cannot carry current",
+   "A loose label on the contactor front",
+   "The wrong colour of the contactor body"
+  ],
+  "why": "After the coil drops out, a stuck mechanism or welded contacts hold the circuit."
+ },
+ {
+  "q": "Why do contacts weld together?",
+  "a": "Heavy overcurrent or chatter melts the tips",
+  "x": [
+   "Cold weather outside the control panel",
+   "Dust on the contactor label",
+   "A very low load current on the poles"
+  ],
+  "why": "Excess current or bouncing arcs fuse the contact tips."
+ },
+ {
+  "q": "Contacts have pitted and blackened. What does it mean?",
+  "a": "Arc erosion; replace if worn too far",
+  "x": [
+   "Normal colour change that needs no action",
+   "Dust that wipes off with a cloth",
+   "Heat from the coil spreading to the tips"
+  ],
+  "why": "Heavy arcing damage reduces conductivity and contact life."
+ },
+ {
+  "q": "One pole is hot at its terminal. What is likely?",
+  "a": "A loose connection or worn contact giving high resistance",
+  "x": [
+   "Wrong coil voltage selected for the supply",
+   "Humidity inside the control panel",
+   "Wrong direction of rotation of the motor"
+  ],
+  "why": "A high-resistance joint dissipates heat."
+ },
+ {
+  "q": "Contactor chatters when the motor starts. What is likely?",
+  "a": "Voltage dip from a weak control supply",
+  "x": [
+   "The motor is too cold when it starts",
+   "The motor is rotating in the wrong direction",
+   "A dirty label on the front of the contactor"
+  ],
+  "why": "Starting inrush pulls down the control voltage so the coil drops."
+ },
+ {
+  "q": "What is a common cause of coil buzzing after the contactor closes?",
+  "a": "Dirt or rust on the magnet faces",
+  "x": [
+   "Low load current through the main poles",
+   "High wire resistance in the motor cable",
+   "A loose lamp in the pushbutton station"
+  ],
+  "why": "Foreign matter prevents full closure, causing noise."
+ },
+ {
+  "q": "What should the resistance of a healthy contactor coil read with the supply off?",
+  "a": "A finite resistance within the coil specification",
+  "x": [
+   "Infinite resistance because the coil is open",
+   "Zero resistance because the coil is shorted",
+   "Exactly 400 Ω for every contactor"
+  ],
+  "why": "A burnt coil reads open; a shorted coil near zero."
+ },
+ {
+  "q": "A coil reads infinite resistance with the supply off. What does this mean?",
+  "a": "The coil winding is open",
+  "x": [
+   "The coil winding is healthy and carrying current",
+   "The contactor is closed and the supply is on",
+   "The armature is stuck in its closed position"
+  ],
+  "why": "An open winding breaks the circuit and prevents pull-in."
+ },
+ {
+  "q": "With the motor off, what voltage appears across an open main pole of a live contactor?",
+  "a": "About the full line voltage",
+  "x": [
+   "Zero, because the open pole carries no current",
+   "About 24 V from the control supply",
+   "About 1 V from the contact resistance"
+  ],
+  "why": "An open pole holds off the supply voltage across its terminals."
+ },
+ {
+  "q": "What voltage appears across a closed main pole carrying load?",
+  "a": "Very small, a few tens of millivolts",
+  "x": [
+   "About 400 V of the line voltage",
+   "About 230 V of the phase voltage",
+   "About 24 V of the control voltage"
+  ],
+  "why": "A good closed contact has very low resistance and small voltage drop."
+ },
+ {
+  "q": "How is a main pole checked with a meter, supply off?",
+  "a": "Continuity when the armature is pressed by hand with the circuit isolated",
+  "x": [
+   "Measure DC volts across the closed pole while live",
+   "Press the armature by hand while the circuit is live",
+   "Bypass the pole with a wire and check the motor"
+  ],
+  "why": "With power isolated, pressing the armature closes the poles for a continuity check."
+ },
+ {
+  "q": "Why should you never press the armature by hand on a live circuit?",
+  "a": "The motor starts and live parts are exposed",
+  "x": [
+   "It would cool the coil and prevent pull-in",
+   "It would stop the supply to the control panel",
+   "It would reset the overload relay at once"
+  ],
+  "why": "Forcing the contacts closed can start the motor unexpectedly and expose the technician."
+ },
+ {
+  "q": "Is an open contactor an acceptable isolation for maintenance?",
+  "a": "No, use a lockable isolator and prove dead",
+  "x": [
+   "Yes, an open contactor is enough for any work",
+   "Yes, as long as the coil is switched off",
+   "Yes, if the overload relay has tripped"
+  ],
+  "why": "A contactor can stick or weld and is not an isolating device."
+ },
+ {
+  "q": "What does a contactor do to the seal-in circuit when the overload relay opens 95-96?",
+  "a": "The coil loses power and the contactor drops out",
+  "x": [
+   "The motor speeds up when the NC contact opens",
+   "The coil resets itself and pulls in again",
+   "The contacts weld together in the closed position"
+  ],
+  "why": "The NC overload contact is in series with the coil."
+ },
+ {
+  "q": "Which coil voltage should be chosen?",
+  "a": "The one matching the control supply",
+  "x": [
+   "Always the motor voltage of the main circuit",
+   "Any voltage, because coils accept all supplies",
+   "The highest voltage that is available in the panel"
+  ],
+  "why": "The coil voltage must equal the control supply voltage."
+ },
+ {
+  "q": "Can an AC coil be used on DC?",
+  "a": "No, it is designed for AC impedance",
+  "x": [
+   "Yes, always, with no changes needed",
+   "Yes, at half the rated voltage",
+   "Yes, if a diode is placed in series"
+  ],
+  "why": "AC coils rely on inductive impedance and would overheat on DC."
+ },
+ {
+  "q": "What is a mirror contact?",
+  "a": "An aux NC contact that cannot be closed while a main contact is welded",
+  "x": [
+   "A shiny contact surface that reflects light",
+   "A contact fitted with a small mirror for inspection",
+   "A contact designed to switch DC only"
+  ],
+  "why": "It lets a safety circuit detect a welded main pole."
+ },
+ {
+  "q": "Motor at 400 V: 4 kW, efficiency 0.85, power factor 0.85. What is the full-load current?",
+  "a": "About 8 A",
+  "x": [
+   "About 4 A",
+   "About 16 A",
+   "About 12 A"
+  ],
+  "why": "I = 4000 / (√3 × 400 × 0.85 × 0.85) ≈ 8.0 A."
+ },
+ {
+  "q": "A 9 kW three-phase 400 V heater draws what line current?",
+  "a": "About 13 A",
+  "x": [
+   "About 22 A",
+   "About 39 A",
+   "About 6 A"
+  ],
+  "why": "I = 9000 / (√3 × 400) = 13 A."
+ },
+ {
+  "q": "A load draws 20 A at 400 V three-phase, power factor 0.85. What power does it take from the supply?",
+  "a": "About 11.8 kW",
+  "x": [
+   "About 13.9 kW",
+   "About 8 kW",
+   "About 6.8 kW"
+  ],
+  "why": "P = √3 × 400 × 20 × 0.85 = 11.8 kW."
+ },
+ {
+  "q": "A motor draws 11 A at full load. Which is the smallest AC-3 rating among 9 A, 12 A, 18 A and 25 A that suits?",
+  "a": "12 A",
+  "x": [
+   "9 A",
+   "18 A",
+   "25 A"
+  ],
+  "why": "12 A is the smallest rating that exceeds 11 A."
+ },
+ {
+  "q": "What does the marking 43-44 on a contactor indicate?",
+  "a": "A normally open auxiliary contact at position 4",
+  "x": [
+   "A normally closed auxiliary contact at position 4",
+   "A main power pole on the load side",
+   "A coil terminal pair for a second coil"
+  ],
+  "why": "The function digits 3-4 mean normally open, and the first digit is the position number of the contact.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Which overload relay terminals are an NO contact that closes when it trips?",
+  "a": "97-98",
+  "x": [
+   "95-96",
+   "A1-A2",
+   "13-14"
+  ],
+  "why": "97-98 is the NO contact used for a trip alarm, while 95-96 is the NC contact used in the coil circuit."
+ },
+ {
+  "q": "How is the overload relay NC contact 95-96 wired relative to the contactor coil?",
+  "a": "In series with the coil, so a trip drops the contactor",
+  "x": [
+   "In parallel with the coil, so a trip holds it in as before",
+   "In series with the main poles of the motor winding",
+   "Across the control supply as a deliberate short circuit"
+  ],
+  "why": "When the relay trips, 95-96 opens and breaks the coil circuit, which opens the main contacts."
+ },
+ {
+  "q": "What happens to a normally closed auxiliary contact 21-22 when the coil pulls in?",
+  "a": "It opens",
+  "x": [
+   "It stays closed",
+   "It welds shut",
+   "It becomes a coil terminal"
+  ],
+  "why": "Pull-in changes all aux contacts: NO contacts close and NC contacts open."
+ },
+ {
+  "q": "Which position are the main contacts in with the coil de-energised?",
+  "a": "Open",
+  "x": [
+   "Closed",
+   "Half open",
+   "Welded"
+  ],
+  "why": "Main poles are normally open, which is why a contactor is a fail-safe switch for the load."
+ },
+ {
+  "q": "What is the term for the current of a coil once the armature has closed?",
+  "a": "Holding or sealed current",
+  "x": [
+   "Locked-rotor or stalled current",
+   "Inrush or pull-in current",
+   "Earth leakage current"
+  ],
+  "why": "After closing, the magnetic gap is small and the impedance is higher, so the current falls."
+ },
+ {
+  "q": "How does a contactor differ from an ordinary control relay?",
+  "a": "Its main contacts are built to switch power loads with arc extinction",
+  "x": [
+   "It has no coil and is operated by hand only",
+   "It cannot be switched remotely by a control signal",
+   "It is only able to switch DC loads of small size"
+  ],
+  "why": "Control relays handle small currents, whereas contactors handle load current with larger contacts."
+ },
+ {
+  "q": "What does the word pole mean on a contactor?",
+  "a": "One switched conductor path through the device",
+  "x": [
+   "One coil terminal of the contactor magnet",
+   "One direction of the magnetic field in the core",
+   "One wire of the DC supply to the coil"
+  ],
+  "why": "A three-pole contactor switches three conductors, usually the three phases."
+ },
+ {
+  "q": "How many contactors does a basic star-delta starter use?",
+  "a": "Three: main, star and delta",
+  "x": [
+   "One",
+   "Two, forward and reverse",
+   "Four, one per phase and one spare"
+  ],
+  "why": "The main contactor connects the supply, the star one forms the star point and the delta one closes the delta."
+ },
+ {
+  "q": "Why must the star and delta contactors of a starter never close together?",
+  "a": "It would short-circuit the phases",
+  "x": [
+   "It would reverse the motor",
+   "It would double the coil current only",
+   "It would reduce the supply frequency"
+  ],
+  "why": "Closing both would connect the phases to each other directly, making a short circuit."
+ },
+ {
+  "q": "Why must forward and reverse contactors never close together?",
+  "a": "It would short-circuit two phases at the supply",
+  "x": [
+   "It would run the motor at double the normal speed",
+   "It would change the coil voltage on both contactors",
+   "It would reset the overload relay on its own"
+  ],
+  "why": "The reversing contactor swaps two phases, so closing both creates a phase-to-phase short circuit."
+ },
+ {
+  "q": "Why is a suppression module fitted across AC contactor coils driven by PLC outputs?",
+  "a": "To protect the output from the switching voltage spike",
+  "x": [
+   "To raise the coil voltage for faster pull-in",
+   "To make the contactor close faster than usual",
+   "To replace the overload relay in the circuit"
+  ],
+  "why": "Interrupting an inductive coil creates a voltage spike that can damage electronic outputs."
+ },
+ {
+  "q": "Which contactors have special damping resistors in the main circuit?",
+  "a": "Contactors for capacitor banks",
+  "x": [
+   "Contactors for resistive heaters in a furnace",
+   "Contactors for pump motors in a plant",
+   "Contactors for lamp groups in a hall"
+  ],
+  "why": "Capacitor switching gives a very high inrush; pre-charge resistors limit it."
+ },
+ {
+  "q": "Which utilisation category is for incandescent lamp loads?",
+  "a": "AC-5b",
+  "x": [
+   "AC-3",
+   "AC-1",
+   "AC-15"
+  ],
+  "why": "AC-5a covers discharge lamps and AC-5b covers incandescent lamps.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "What is a typical problem if an AC-1 rating is used to select a contactor for a motor?",
+  "a": "Premature contact wear because motor duty is harder",
+  "x": [
+   "The coil will not close at its rated voltage",
+   "The motor will run backwards on starting",
+   "The supply voltage will rise under load"
+  ],
+  "why": "AC-3 current ratings are lower than AC-1 ratings for the same device."
+ },
+ {
+  "q": "What happens to a contactor's permitted current at high ambient temperature?",
+  "a": "It decreases",
+  "x": [
+   "It increases",
+   "It stays the same",
+   "It becomes zero only for DC"
+  ],
+  "why": "Heat from the surroundings reduces the margin, so the rating must be reduced."
+ },
+ {
+  "q": "A motor runs hot and hums and one pole of the contactor is badly burnt. What is likely?",
+  "a": "Single-phasing from a poor contact on that pole",
+  "x": [
+   "Overvoltage on the contactor coil winding",
+   "A wrong coil voltage chosen at the design",
+   "A shorted winding in the control transformer"
+  ],
+  "why": "One pole fails to conduct, leaving the motor on two phases."
+ },
+ {
+  "q": "Several contactors close together and all drop out. What is likely?",
+  "a": "The control supply sags during the pull-in surge",
+  "x": [
+   "The motor is overloaded and the relay has tripped",
+   "A main pole has welded closed",
+   "The PE connection of the panel is open"
+  ],
+  "why": "Combined coil inrush pulls the control voltage below the hold-in level."
+ },
+ {
+  "q": "Contactors on a very long control cable chatter. What is likely?",
+  "a": "Voltage drop in the coil wiring",
+  "x": [
+   "A welded contact on a main pole",
+   "A tripped motor breaker in the feeder",
+   "A reversed motor direction on start-up"
+  ],
+  "why": "The voltage at the coil falls too low during pull-in."
+ },
+ {
+  "q": "In a DOL motor feeder, what is the usual order from supply to motor?",
+  "a": "Short-circuit protection, contactor, overload relay, motor",
+  "x": [
+   "Overload relay, motor, contactor, fuse in that order",
+   "Motor, contactor, fuse, overload relay in that order",
+   "Contactor, motor, fuse, overload relay in that order"
+  ],
+  "why": "The fuse or breaker clears faults, the contactor switches, and the relay protects against overload."
+ },
+ {
+  "q": "Why use wire-end ferrules on stranded conductors in contactor terminals?",
+  "a": "To keep strands together and make a firm, low-resistance joint",
+  "x": [
+   "To raise the voltage at the contactor terminals",
+   "To reduce the coil current during pull-in",
+   "To mark each phase conductor by colour"
+  ],
+  "why": "Loose strands can cause poor contact and hot terminals."
+ },
+ {
+  "q": "What is the advantage of a contactor over a solid-state relay when open?",
+  "a": "A visible air gap with no leakage current",
+  "x": [
+   "A lower purchase price in every application",
+   "Silent operation while switching",
+   "No wear of any kind on the switching parts"
+  ],
+  "why": "An open contactor has a real isolating gap, while a semiconductor leaks a little current."
+ },
+ {
+  "q": "Why can a PLC transistor output often not drive a large contactor coil directly?",
+  "a": "The coil current may exceed the output rating",
+  "x": [
+   "The PLC supply is only 400 V and cannot drive coils",
+   "Coils always need a DC supply of 48 V",
+   "PLC outputs are always relays that cannot switch"
+  ],
+  "why": "An interposing relay is used if the coil draws more than the output allows."
+ },
+ {
+  "q": "What is the use of an auxiliary contact wired to a PLC input?",
+  "a": "It confirms that the contactor really closed",
+  "x": [
+   "It supplies the motor with power directly",
+   "It cools the coil during long running",
+   "It resets the PLC after a power failure"
+  ],
+  "why": "The input gives a feedback signal of the actual contactor state."
+ },
+ {
+  "q": "What happens to a coil that is left on a supply well above its rated voltage?",
+  "a": "It overheats and may burn out",
+  "x": [
+   "It runs cooler and uses less current",
+   "It closes slower and then releases",
+   "It takes a lower current from the supply"
+  ],
+  "why": "Excess voltage drives excess current and heat in the coil."
+ },
+ {
+  "q": "Why are AC coils laminated but not DC coils?",
+  "a": "DC flux does not alternate, so eddy-current loss is low",
+  "x": [
+   "DC coils are always bigger than AC coils",
+   "DC coils are always cheaper to make",
+   "AC coils have no copper in the winding"
+  ],
+  "why": "A steady flux does not induce eddy currents in the core."
+ },
+ {
+  "q": "Which part of a contactor moves when the coil energises?",
+  "a": "The armature carrying the movable contacts",
+  "x": [
+   "The stationary coil winding in the frame",
+   "The main terminals on the top of the frame",
+   "The enclosure of the contactor body"
+  ],
+  "why": "The magnet pulls the armature, which moves the contact carrier."
+ },
+ {
+  "q": "Which standard defines the IP degrees of protection used for contactor enclosures?",
+  "a": "IEC 60529",
+  "x": [
+   "IEC 60947-4-1",
+   "IEC 60617",
+   "IEC 61131-2"
+  ],
+  "why": "IEC 60529 is the IP code for enclosures.",
+  "src": "iec60529"
+ },
+ {
+  "q": "A contactor feeds a 3-phase heater at 400 V of 9 kW. Which rating must it have?",
+  "a": "AC-1 current of at least 13 A",
+  "x": [
+   "AC-3 current of at least 9 A",
+   "AC-4 current of at least 5 A",
+   "AC-15 current of 13 A"
+  ],
+  "why": "A resistive load of about 13 A needs an AC-1 rating covering that current."
+ },
+ {
+  "q": "What should be done before opening a contactor to inspect its contacts?",
+  "a": "Isolate, lock off and prove dead",
+  "x": [
+   "Open the door only and look at the contacts",
+   "Press the armature live to see the contacts",
+   "Cut the coil wire and leave the supply on"
+  ],
+  "why": "Safe working requires full isolation and verification."
+ },
+ {
+  "q": "What is the effect of dirty contact tips on a contactor?",
+  "a": "Higher resistance, heating and eventual failure",
+  "x": [
+   "Lower coil current and faster pull-in",
+   "A quieter operation with less wear",
+   "A slower arc and a cooler pole"
+  ],
+  "why": "Contamination raises contact resistance and heat."
+ },
+ {
+  "q": "Which statement about 4-pole contactors is correct?",
+  "a": "The fourth pole can switch the neutral",
+  "x": [
+   "All four poles switch phases and none the neutral",
+   "They have two coils fitted in one frame",
+   "They only work on DC supplies of low voltage"
+  ],
+  "why": "The extra pole is often used for neutral switching."
+ }
+]

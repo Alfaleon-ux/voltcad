@@ -628,6 +628,7 @@ pub enum RailIcon {
     Diagram,
     Warning,
     Checklist,
+    Glossary,
     Bookmark,
     Gear,
     Feedback,
@@ -635,13 +636,14 @@ pub enum RailIcon {
     Back,
 }
 
-pub const RAIL: [(RailIcon, &str); 11] = [
+pub const RAIL: [(RailIcon, &str); 12] = [
     (RailIcon::Home, "Home: new, open, recent projects"),
     (RailIcon::Book, "Learning: lessons"),
     (RailIcon::Chip, "Components: study a part"),
     (RailIcon::Diagram, "Circuits"),
     (RailIcon::Warning, "Faults: learning from events"),
     (RailIcon::Checklist, "Quiz"),
+    (RailIcon::Glossary, "Glossary: ANSI codes and terms"),
     (RailIcon::Bookmark, "Bookmarks"),
     (RailIcon::Gear, "Settings (⌘,)"),
     (RailIcon::Feedback, "Rate & feedback"),
@@ -690,6 +692,10 @@ pub fn rail_icon(p: &egui::Painter, icon: RailIcon, c: Pos2, col: Color32) {
                 p.line_segment([v(-3.5, y + 1.5), v(-1.0, y - 1.5)], s);
                 p.line_segment([v(1.5, y), v(6.0, y)], s);
             }
+        }
+        RailIcon::Glossary => {
+            p.circle_stroke(v(-2.5, -2.5), 7.0, s);
+            p.line_segment([v(2.5, 2.5), v(10.0, 10.0)], Stroke::new(2.4, col));
         }
         RailIcon::Bookmark => {
             p.add(egui::Shape::closed_line(vec![v(-7.0, -10.0), v(7.0, -10.0), v(7.0, 10.0), v(0.0, 4.0), v(-7.0, 10.0)], s));
@@ -846,6 +852,16 @@ pub fn block(ui: &mut Ui, head: &str, body: &str) {
     text(ui, RichText::new(format!("{}:", head.to_uppercase())).monospace().size(T_BODY).color(ink()).strong());
     text(ui, RichText::new(body).monospace().size(T_BODY).color(ink()));
     ui.add_space(S);
+}
+
+/// A source line: the citation, and when it has a page, a link that opens it in the browser.
+pub fn source(ui: &mut Ui, cite: &str, url: &str) {
+    let rt = RichText::new(cite).monospace().size(T_CAPTION).color(caption_ink());
+    if url.is_empty() {
+        text(ui, rt);
+    } else if ui.add(egui::Link::new(rt)).on_hover_text(url).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        crate::platform::get().open_url(url);
+    }
 }
 
 /// Small filled tag pill, e.g. the case id.

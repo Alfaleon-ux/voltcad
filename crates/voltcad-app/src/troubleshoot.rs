@@ -115,7 +115,7 @@ pub fn context(p: &Project, nl: &Netlist, rt: Option<&Runtime>, findings: &[Find
     if let Some(rt) = rt {
         s += &format!("\n* LIVE STATE at t = {:.3} s\n", rt.sim.t);
         for (c, st) in p.components.iter().zip(&rt.state) {
-            s += &format!("{} {}: closed={} energized={} tripped={} reading={:.3} rms={:.3} speed={:.2}\n", c.designator, c.kind.info().name, st.closed, st.energized, st.tripped, st.reading, st.rms, st.speed);
+            s += &format!("{} {}: closed={} energized={} tripped={} reading={:.3} rms={:.3} speed={:.2}\n", c.designator, voltcad_core::config::name(c), st.closed, st.energized, st.tripped, st.reading, st.rms, st.speed);
         }
         for e in &rt.events {
             s += &format!("event: {e}\n");

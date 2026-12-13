@@ -1,0 +1,1072 @@
+[
+ {
+  "q": "How do you reverse a three-phase motor?",
+  "a": "Swap any two phases",
+  "x": [
+   "Swap the neutral and the earth",
+   "Swap the coil terminals A1 and A2",
+   "Reduce the supply voltage by one third"
+  ],
+  "why": "Exchanging any two phase conductors reverses the rotating field."
+ },
+ {
+  "q": "The electrical interlock uses ...",
+  "a": "NC contacts of the other contactor",
+  "x": [
+   "NO contacts of the same contactor",
+   "The overload relay 97-98 contact",
+   "A resistor in series with each coil"
+  ],
+  "why": "Each contactor's NC contact is in series with the opposite coil, so one blocks the other."
+ },
+ {
+  "q": "Which contactor swaps L1 and L3 in a forward/reverse starter?",
+  "a": "KM2, the reverse contactor",
+  "x": [
+   "KM1, the forward contactor",
+   "The overload relay",
+   "The control transformer"
+  ],
+  "why": "KM2 connects L1 to T3 and L3 to T1, reversing the phase sequence."
+ },
+ {
+  "q": "How is the forward contactor KM1 wired in the power circuit?",
+  "a": "L1 to T1, L2 to T2, L3 to T3",
+  "x": [
+   "L1 to T3, L2 to T2, L3 to T1",
+   "L1 to T2, L2 to T1, L3 to T3",
+   "L1 to T1, L2 to T3, L3 to T2"
+  ],
+  "why": "KM1 passes the phases straight through in the same order."
+ },
+ {
+  "q": "How is the reverse contactor KM2 wired in the power circuit?",
+  "a": "L1 to T3, L2 to T2, L3 to T1",
+  "x": [
+   "L1 to T1, L2 to T2, L3 to T3",
+   "L1 to T2, L2 to T3, L3 to T1",
+   "L1 to T3, L2 to T1, L3 to T2"
+  ],
+  "why": "KM2 swaps L1 and L3 and leaves L2 unchanged."
+ },
+ {
+  "q": "What happens if KM1 and KM2 close at the same time?",
+  "a": "L1 and L3 are shorted together",
+  "x": [
+   "The motor runs at double speed",
+   "The motor runs at half speed",
+   "Nothing happens, since the phases are equal"
+  ],
+  "why": "KM1 and KM2 connect L1 and L3 to each other through the shared motor terminals."
+ },
+ {
+  "q": "Why must the two contactors be interlocked?",
+  "a": "To stop both from closing and shorting the supply",
+  "x": [
+   "To keep the motor from starting before the timer elapses",
+   "To reduce the control coil current",
+   "To lower the motor running speed"
+  ],
+  "why": "Without an interlock a wrong command or fault could cause a phase-to-phase short."
+ },
+ {
+  "q": "What is the electrical interlock contact marking commonly used?",
+  "a": "NC 21-22 of the other contactor",
+  "x": [
+   "NO 13-14 of the same contactor",
+   "95-96 of the other contactor",
+   "97-98 of the same contactor"
+  ],
+  "why": "NC auxiliary contacts 21-22 are normally used in series with the opposite coil.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Where is KM2 21-22 placed in the control circuit?",
+  "a": "In series with the KM1 coil",
+  "x": [
+   "In parallel with the KM1 coil",
+   "In series with the STOP button",
+   "In parallel with the START button"
+  ],
+  "why": "It opens when KM2 is closed, which blocks the forward coil."
+ },
+ {
+  "q": "Where is KM1 21-22 placed in the control circuit?",
+  "a": "In series with the KM2 coil",
+  "x": [
+   "In parallel with the KM2 coil",
+   "In series with the KM1 coil",
+   "Across the supply"
+  ],
+  "why": "It opens when KM1 is closed, which blocks the reverse coil."
+ },
+ {
+  "q": "What is a mechanical interlock?",
+  "a": "A physical bar that stops both contactors closing together",
+  "x": [
+   "A resistor in each coil circuit that limits the closing current",
+   "A timer that delays both coils",
+   "A fuse in series with both coils"
+  ],
+  "why": "It blocks the armature of one contactor while the other is closed."
+ },
+ {
+  "q": "Why add a mechanical interlock to the electrical interlock?",
+  "a": "It still works if a contact welds or wiring is wrong",
+  "x": [
+   "It cuts the motor current to half in either direction of run",
+   "It cuts the motor current in half",
+   "It makes the motor run faster"
+  ],
+  "why": "Mechanical blocking does not depend on the control wiring."
+ },
+ {
+  "q": "What does a push-button interlock do?",
+  "a": "The FWD button opens the REV rung when pressed",
+  "x": [
+   "The STOP button locks the FWD and REV rungs at the same time",
+   "It switches off the overload relay",
+   "It reverses the motor in one contactor"
+  ],
+  "why": "The NC contact of the FWD button sits in the REV circuit and vice versa."
+ },
+ {
+  "q": "What does a push-button interlock allow that an electrical-only interlock does not?",
+  "a": "Direct change of direction without pressing STOP",
+  "x": [
+   "Direct start of both directions together at reduced voltage",
+   "Motor running with one phase missing",
+   "Operation with no overload"
+  ],
+  "why": "Pressing the other button opens the running rung and starts the opposite one."
+ },
+ {
+  "q": "In a starter with electrical interlock only, what must the operator do to reverse?",
+  "a": "Press STOP first, then the other direction",
+  "x": [
+   "Hold the FWD button for ten seconds, then press the REV one",
+   "Hold START for ten seconds",
+   "Switch off the main isolator"
+  ],
+  "why": "The running contactor must drop out before the other can close."
+ },
+ {
+  "q": "How many contactors does a forward/reverse starter use?",
+  "a": "Two",
+  "x": [
+   "One",
+   "Three",
+   "Four"
+  ],
+  "why": "KM1 for forward and KM2 for reverse."
+ },
+ {
+  "q": "Which labels are used for the forward and reverse contactors?",
+  "a": "KM1 forward, KM2 reverse",
+  "x": [
+   "KM1 reverse, KM2 forward in every circuit",
+   "KM1 star, KM2 delta",
+   "KM1 main, KM2 bypass"
+  ],
+  "why": "KM1 is forward and KM2 reverse in the usual layout."
+ },
+ {
+  "q": "Where is the thermal overload relay placed in a forward/reverse starter?",
+  "a": "After both contactors, in series with the motor",
+  "x": [
+   "Before the circuit breaker",
+   "Before both contactors, in series with the supply breaker",
+   "Between the two contactor coils"
+  ],
+  "why": "It carries current for both directions."
+ },
+ {
+  "q": "Does each direction need its own overload relay?",
+  "a": "No, one relay after both contactors serves both",
+  "x": [
+   "Yes, one on each contactor with the same setting",
+   "Yes, with different settings",
+   "No, the overload is not needed"
+  ],
+  "why": "The motor current flows through the same relay in either direction."
+ },
+ {
+  "q": "How are the START buttons arranged?",
+  "a": "Each direction has its own START and seal-in contact",
+  "x": [
+   "One START for both directions and a single shared seal-in",
+   "One seal-in contact for both",
+   "No START, only a selector"
+  ],
+  "why": "The control circuit has separate FWD and REV rungs."
+ },
+ {
+  "q": "How is the STOP button arranged?",
+  "a": "One STOP common to both rungs",
+  "x": [
+   "One STOP for each rung with a different colour",
+   "No STOP, only the E-stop",
+   "STOP in parallel with START"
+  ],
+  "why": "One NC STOP in the common supply drops out both coils."
+ },
+ {
+  "q": "Which contact seals in the forward contactor?",
+  "a": "KM1 13-14",
+  "x": [
+   "KM2 13-14",
+   "KM1 21-22",
+   "KM2 21-22"
+  ],
+  "why": "KM1's NO contact keeps its own coil energised after START is released."
+ },
+ {
+  "q": "Which contact seals in the reverse contactor?",
+  "a": "KM2 13-14",
+  "x": [
+   "KM1 13-14",
+   "KM2 21-22",
+   "KM1 21-22"
+  ],
+  "why": "KM2's NO contact holds its own coil."
+ },
+ {
+  "q": "Which statement about the interlock contact and seal-in contact is correct?",
+  "a": "Seal-in is NO and interlock is NC",
+  "x": [
+   "Both are NO",
+   "Both are NC",
+   "Seal-in is NC and interlock is NO"
+  ],
+  "why": "The seal-in holds the coil; the interlock blocks the opposite coil."
+ },
+ {
+  "q": "A phase-to-phase short occurs when changing direction. What is the most likely cause?",
+  "a": "Interlock missing or a contact welded",
+  "x": [
+   "Overload set too high or the coils fed at the wrong voltage",
+   "The START is wired NO",
+   "The supply is 50 Hz"
+  ],
+  "why": "Without a working interlock both contactors can close together."
+ },
+ {
+  "q": "The motor runs the same way in both directions. What is the most likely cause?",
+  "a": "Phases not swapped on KM2",
+  "x": [
+   "KM2 coil is open",
+   "The interlock is welded",
+   "The overload is too low"
+  ],
+  "why": "If KM2 wiring equals KM1 wiring, the field rotates the same direction."
+ },
+ {
+  "q": "The motor does not start in reverse and the coil of KM2 does not pull in. What is the most likely cause?",
+  "a": "KM1 21-22 is open or the REV rung has a break",
+  "x": [
+   "KM1 seal-in is open or the START button is a stuck contact",
+   "The overload is set at nameplate",
+   "The motor is in delta"
+  ],
+  "why": "A broken REV circuit or an NC contact that stays open prevents the coil from energising."
+ },
+ {
+  "q": "The contactor drops out as soon as START is released. What is the most likely cause?",
+  "a": "Seal-in contact not wired across START",
+  "x": [
+   "Seal-in contact wired in series with the STOP button instead",
+   "Overload set at nameplate",
+   "The motor is in delta"
+  ],
+  "why": "The own 13-14 contact must hold the coil."
+ },
+ {
+  "q": "After pressing REV while running forward, nothing happens until STOP is pressed. What is the most likely cause?",
+  "a": "The design has electrical interlock only",
+  "x": [
+   "The coil of KM2 is shorted and KM1 closes in its place",
+   "The overload has tripped",
+   "The supply is lost"
+  ],
+  "why": "Without push-button interlock, the running contactor blocks the opposite coil until STOP."
+ },
+ {
+  "q": "The breaker trips when the motor is reversed while running. What is the most likely cause?",
+  "a": "Plugging current is high or contactors overlap",
+  "x": [
+   "Overload relay is set too low and trips on the first start",
+   "The STOP is wired NC",
+   "The overload is too sensitive"
+  ],
+  "why": "Reversing at speed gives high current and overlap shorts."
+ },
+ {
+  "q": "How does the phase sequence differ between forward and reverse?",
+  "a": "L1-L2-L3 forward, L3-L2-L1 reverse",
+  "x": [
+   "L1-L2-L3 forward, L1-L2-L3 reverse with the neutral swapped",
+   "L2-L1-L3 only",
+   "Frequency differs"
+  ],
+  "why": "Two phases swapped changes the sequence."
+ },
+ {
+  "q": "Which phase stays on the same terminal when KM2 swaps L1 and L3?",
+  "a": "L2",
+  "x": [
+   "L1",
+   "L3",
+   "The neutral"
+  ],
+  "why": "L2 goes to T2 in both contactors."
+ },
+ {
+  "q": "Which two phases may be swapped to reverse a motor?",
+  "a": "Any two",
+  "x": [
+   "Only L1 and L3",
+   "Only L1 and L2",
+   "Only L2 and L3"
+  ],
+  "why": "Any swap of two phases reverses the field."
+ },
+ {
+  "q": "Which standard covers terminal markings and direction of rotation of motors?",
+  "a": "IEC 60034-8",
+  "x": [
+   "IEC 60898-1",
+   "IEC 61131-3",
+   "IEC 60529"
+  ],
+  "why": "It defines terminal markings and rotation.",
+  "src": "iec60034_8"
+ },
+ {
+  "q": "Why is a limit switch often wired in the direction rung?",
+  "a": "To stop travel at the end of the range",
+  "x": [
+   "To raise the motor starting torque in the end position",
+   "To reverse the supply",
+   "To measure current"
+  ],
+  "why": "An NC limit contact opens the coil at the end."
+ },
+ {
+  "q": "Where is the limit switch contact placed?",
+  "a": "NC contact in series with that direction's coil",
+  "x": [
+   "NO contact in parallel with that direction's START button",
+   "Across the motor",
+   "Across the supply"
+  ],
+  "why": "It opens the rung at the end of travel."
+ },
+ {
+  "q": "What starting current can be expected when a basic starter starts the motor?",
+  "a": "About 6-8 × FLC, as in DOL",
+  "x": [
+   "About 1 × FLC",
+   "About 2-3 × FLC",
+   "About 15 × FLC"
+  ],
+  "why": "Each direction is a DOL start."
+ },
+ {
+  "q": "A motor has FLC 12 A and a start of 7 × FLC. What is the starting current?",
+  "a": "84 A",
+  "x": [
+   "19 A",
+   "42 A",
+   "168 A"
+  ],
+  "why": "7 × 12 A = 84 A."
+ },
+ {
+  "q": "A four-pole 50 Hz motor runs at 1470 rpm forward. What is its slip?",
+  "a": "2 %",
+  "x": [
+   "1 %",
+   "4 %",
+   "5 %"
+  ],
+  "why": "(1500 - 1470) / 1500 = 0.02."
+ },
+ {
+  "q": "A 5.5 kW motor at 400 V has efficiency 0.87 and power factor 0.84. What is the FLC?",
+  "a": "About 10.9 A",
+  "x": [
+   "About 14.5 A",
+   "About 14 A",
+   "About 19 A"
+  ],
+  "why": "I = 5500 / (1.732 × 400 × 0.84 × 0.87) ≈ 10.9 A."
+ },
+ {
+  "q": "A motor draws 12 A at 400 V and power factor 0.8. What is the input power?",
+  "a": "About 6.65 kW",
+  "x": [
+   "About 4.8 kW",
+   "About 8.3 kW",
+   "About 3.8 kW"
+  ],
+  "why": "P = 1.732 × 400 × 12 × 0.8 ≈ 6652 W."
+ },
+ {
+  "q": "At what speed does a two-pole 50 Hz motor have synchronous field?",
+  "a": "3000 rpm",
+  "x": [
+   "1500 rpm",
+   "1000 rpm",
+   "750 rpm"
+  ],
+  "why": "ns = 120 × 50 / 2.",
+  "src": "chapman"
+ },
+ {
+  "q": "What is the voltage between L1 and L3 on a 400 V system?",
+  "a": "400 V",
+  "x": [
+   "230 V",
+   "693 V",
+   "133 V"
+  ],
+  "why": "Any line pair gives the line-to-line voltage."
+ },
+ {
+  "q": "Which motor terminals match L1, L2, L3 for clockwise rotation, per IEC?",
+  "a": "U, V, W respectively",
+  "x": [
+   "W, V, U respectively",
+   "V, U, W respectively",
+   "U, W, V respectively"
+  ],
+  "why": "Connecting L1-L2-L3 to U-V-W gives clockwise rotation seen from the drive end.",
+  "src": "iec60034_8"
+ },
+ {
+  "q": "What do you do first if the new motor turns the wrong way?",
+  "a": "Swap two line wires after isolating",
+  "x": [
+   "Swap the START button wires after isolating",
+   "Replace the overload",
+   "Change the START colour"
+  ],
+  "why": "Isolate and swap two phases."
+ },
+ {
+  "q": "What does a welded KM1 contact do at reversal?",
+  "a": "Allows KM2 closing to short the supply if the interlock fails",
+  "x": [
+   "Reverses the motor without a command",
+   "Reduces torque",
+   "Stops the motor"
+  ],
+  "why": "A welded contact can stay closed."
+ },
+ {
+  "q": "What does the overload NC contact do in the control circuit?",
+  "a": "Opens the common coil supply on trip",
+  "x": [
+   "Closes only the REV rung and holds KM2 in permanently",
+   "Closes the REV rung",
+   "Reverses the motor"
+  ],
+  "why": "One contact opens both rungs."
+ },
+ {
+  "q": "What is the position of KM1 contacts when the motor is stopped?",
+  "a": "Main poles open, 13-14 open and 21-22 closed",
+  "x": [
+   "Main poles closed, 13-14 open and 21-22 closed at rest",
+   "13-14 closed",
+   "21-22 open"
+  ],
+  "why": "At rest NO is open and NC is closed."
+ },
+ {
+  "q": "What is the position of KM1 contacts while running forward?",
+  "a": "Main poles closed, 13-14 closed and 21-22 open",
+  "x": [
+   "Main poles open, 13-14 closed and 21-22 closed at run",
+   "21-22 closed",
+   "Main poles open"
+  ],
+  "why": "Operation changes the state."
+ },
+ {
+  "q": "How many main contact poles are used in total in the power circuit?",
+  "a": "Six, three per contactor",
+  "x": [
+   "Nine, with three poles for each of the three phases",
+   "Four",
+   "Nine"
+  ],
+  "why": "Two contactors each have three poles."
+ },
+ {
+  "q": "What is the typical utilisation category?",
+  "a": "AC-3 for starting and stopping running motors",
+  "x": [
+   "AC-1 for switching resistive loads such as heaters",
+   "DC-13",
+   "AC-15 only"
+  ],
+  "why": "Cage motors are AC-3.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which category matters if the motor is plugged or inched often?",
+  "a": "AC-4",
+  "x": [
+   "AC-1",
+   "AC-3 only",
+   "AC-2 for resistive loads"
+  ],
+  "why": "Frequent reversing is severe duty.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which are typical applications of forward/reverse starters?",
+  "a": "Hoists, gates and conveyors that run both ways",
+  "x": [
+   "Resistive heaters, lamp circuits and one-way exhaust fans",
+   "Resistive heaters and lighting circuits",
+   "Single-phase fridge compressors"
+  ],
+  "why": "Any drive that must turn in both directions needs the phase swap."
+ },
+ {
+  "q": "A machine-tool feed or a mixer needing both rotation directions is best served by which starter?",
+  "a": "Forward/reverse starter with interlock",
+  "x": [
+   "Plain DOL starter with one contactor and no phase swap",
+   "Plain DOL starter with one contactor",
+   "Soft starter without any reversing"
+  ],
+  "why": "Only a reversing circuit gives both directions through two contactors."
+ },
+ {
+  "q": "Which statement about a reversing starter and speed is correct?",
+  "a": "It selects direction only and does not change speed",
+  "x": [
+   "It changes speed by varying the coil voltage at reversal",
+   "It lowers speed by swapping the neutral",
+   "It raises speed in the reverse direction"
+  ],
+  "why": "Speed is set by supply frequency and poles, not by the contactor pair."
+ },
+ {
+  "q": "Why should a large rotating motor be allowed to slow before reversal?",
+  "a": "Reversing at speed draws very high current and stresses the drive",
+  "x": [
+   "The overload relay needs time to reset between directions",
+   "The contactor coil must cool down between directions",
+   "The supply voltage has to recover for ten seconds"
+  ],
+  "why": "Plugging current can exceed the starting current and shock the load."
+ },
+ {
+  "q": "What is \"plugging\" of a motor?",
+  "a": "Reversing the supply while the rotor still turns",
+  "x": [
+   "Connecting the motor in star during the whole running time",
+   "Disconnecting the motor from the earth bar",
+   "Charging a capacitor across the windings"
+  ],
+  "why": "Reversing the field makes the motor brake against its rotation."
+ },
+ {
+  "q": "A 5.5 kW motor shaft output is at 87 % efficiency. What is the electrical input power?",
+  "a": "About 6.3 kW",
+  "x": [
+   "About 4.8 kW",
+   "About 5.5 kW",
+   "About 7.7 kW"
+  ],
+  "why": "Input = 5.5 / 0.87 ≈ 6.32 kW."
+ },
+ {
+  "q": "A motor draws 16 A on a 400 V three-phase supply. What is the apparent power?",
+  "a": "About 11.1 kVA",
+  "x": [
+   "About 6.4 kVA",
+   "About 3.7 kVA",
+   "About 19.2 kVA"
+  ],
+  "why": "S = 1.732 × 400 × 16 ≈ 11 085 VA."
+ },
+ {
+  "q": "Which parts are common to both the FWD and REV rungs of the control circuit?",
+  "a": "STOP button and overload 95-96 contact",
+  "x": [
+   "START buttons and the seal-in contacts of both contactors",
+   "KM1 13-14 and KM2 13-14",
+   "REV START button and KM2 coil"
+  ],
+  "why": "The stop path and protection contacts are in series ahead of both rungs."
+ },
+ {
+  "q": "Which conductor in the power circuit is never switched by KM1 or KM2?",
+  "a": "The protective earth PE",
+  "x": [
+   "The phase L1",
+   "The phase L3",
+   "The phase L2"
+  ],
+  "why": "The PE conductor goes direct from the bar to the motor.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "Which phase terminal is left unswapped by KM2 in the usual circuit?",
+  "a": "L2 to T2",
+  "x": [
+   "L1 to T1",
+   "L3 to T3",
+   "None, all three are swapped"
+  ],
+  "why": "Swapping L1 and L3 leaves L2 in the middle."
+ },
+ {
+  "q": "What is the result of wiring KM2 21-22 in series with its own coil instead of the KM1 coil?",
+  "a": "KM2 opens its own coil path and cannot hold in",
+  "x": [
+   "KM1 is locked out of operation and the motor stays forward",
+   "The motor reverses automatically",
+   "The overload relay trips at once"
+  ],
+  "why": "The NC contact opens as soon as KM2 pulls in, dropping its coil."
+ },
+ {
+  "q": "Forward works, but the reverse contactor will not pull in when REV is pressed. What is the most likely cause?",
+  "a": "KM1 21-22 is open or REV rung wiring is broken",
+  "x": [
+   "KM2 seal-in is wired across STOP and holds in permanently",
+   "The motor is wired in star",
+   "The overload relay is set too high"
+  ],
+  "why": "A break in the REV rung or a dirty NC contact in KM1 blocks the coil."
+ },
+ {
+  "q": "The REV contactor pulls in and chatters loudly when the interlock is wired. What is the most likely cause?",
+  "a": "The interlock contact is in series with its own coil",
+  "x": [
+   "The overload is set too low",
+   "The motor has six leads",
+   "The supply is 50 Hz"
+  ],
+  "why": "The contactor opens its own coil path as soon as it closes."
+ },
+ {
+  "q": "Both coils are energised while a mechanical interlock is fitted. What is the likely result?",
+  "a": "One armature stays blocked and its coil may overheat",
+  "x": [
+   "Both contactors close and share the load between them evenly",
+   "The motor runs at half speed",
+   "The overload relay resets"
+  ],
+  "why": "A blocked armature leaves the coil drawing inrush current."
+ },
+ {
+  "q": "How can you check a mechanical interlock with the power off?",
+  "a": "Push one armature in and try to close the other by hand",
+  "x": [
+   "Measure the PE resistance of the contactor with a megohmmeter",
+   "Check the overload dial setting",
+   "Measure the coil resistance of both coils"
+  ],
+  "why": "It must not be possible to close both contactors by hand."
+ },
+ {
+  "q": "Which test shows the electrical interlock contact is healthy at rest?",
+  "a": "Continuity across KM1 21-22 and KM2 21-22 with power off",
+  "x": [
+   "A high resistance across KM1 21-22 and KM2 21-22 at rest",
+   "Continuity across KM1 13-14 at rest",
+   "Zero volts across the overload coil"
+  ],
+  "why": "NC contacts should read closed when the contactor is released."
+ },
+ {
+  "q": "Which instrument checks the phase sequence at the starter input?",
+  "a": "Phase-sequence indicator",
+  "x": [
+   "Megohmmeter set to the 500 V test range for the winding",
+   "Clamp-on thermometer",
+   "Tachometer"
+  ],
+  "why": "It shows whether the supply is clockwise or not."
+ },
+ {
+  "q": "What is a safe way to check rotation direction on a new installation?",
+  "a": "Jog the uncoupled motor and watch the shaft or fan",
+  "x": [
+   "Run the coupled load at full speed and watch the current",
+   "Check the overload dial colour",
+   "Measure the PE conductor"
+  ],
+  "why": "Check first with the load disconnected."
+ },
+ {
+  "q": "Why check the motor fan before reversing a large two-pole motor?",
+  "a": "Some motors have fans made for only one direction",
+  "x": [
+   "The fan only works on a star-connected motor winding set",
+   "The fan stops the interlock",
+   "The fan needs 400 V DC"
+  ],
+  "why": "Direction-specific fans cool poorly when reversed."
+ },
+ {
+  "q": "What is the effect of swapping two phases at the supply side of the starter?",
+  "a": "Both forward and reverse directions are exchanged",
+  "x": [
+   "Only the reverse direction changes, with forward unchanged",
+   "The motor runs at half speed",
+   "Nothing changes"
+  ],
+  "why": "FWD then runs the old reverse direction."
+ },
+ {
+  "q": "Why is the reversing time delay useful in some applications?",
+  "a": "It lets the motor slow and the arc clear before the opposite closes",
+  "x": [
+   "It doubles the motor torque at the moment of the reversal",
+   "It lowers the supply voltage",
+   "It keeps both contactors closed longer"
+  ],
+  "why": "A pause reduces the plugging current."
+ },
+ {
+  "q": "How can a reversing drive achieve soft ramping in both directions?",
+  "a": "Use a VFD or a reversing soft starter",
+  "x": [
+   "Add two fuses in series with each of the two motor leads",
+   "Use a thermistor on each coil",
+   "Add a neon lamp across the coil"
+  ],
+  "why": "Electronic drives set ramp time and direction."
+ },
+ {
+  "q": "What extra safety equipment does a hoist normally have with a reversing starter?",
+  "a": "A brake and end-of-travel limit switches",
+  "x": [
+   "A tachometer and a frequency counter",
+   "A neutral conductor and a capacitor",
+   "A star point and a timer"
+  ],
+  "why": "Brake and limits protect the load and the end position."
+ },
+ {
+  "q": "Which supply condition ensures a short between phases is cleared quickly?",
+  "a": "Upstream breaker or fuses sized for the circuit",
+  "x": [
+   "Setting the overload relay to zero for the faster response",
+   "Using a longer STOP button",
+   "Using a smaller coil"
+  ],
+  "why": "The upstream device clears short circuits that the interlock failed to prevent."
+ },
+ {
+  "q": "What happens if the supply voltage disappears while running forward?",
+  "a": "The coil drops out and the motor stays off on return",
+  "x": [
+   "The motor reverses by itself when the supply returns",
+   "The motor runs on reverse at once",
+   "The REV coil closes at once"
+  ],
+  "why": "Seal-in contacts drop out and need a new START."
+ },
+ {
+  "q": "Does the electrical interlock alone protect against a welded main contact?",
+  "a": "No, an NC auxiliary may stay open too, and it needs checking",
+  "x": [
+   "Yes, the interlock opens the main poles when they weld in",
+   "Yes, it opens the main poles",
+   "Yes, it replaces the overload"
+  ],
+  "why": "Welded poles remain closed; the NC aux contact is the monitor only."
+ },
+ {
+  "q": "What is the main benefit of a push-button interlock beyond safety?",
+  "a": "Direction can be changed without pressing STOP first",
+  "x": [
+   "It allows both directions to run together at half speed",
+   "It removes the need for contactors",
+   "It reduces motor speed"
+  ],
+  "why": "Pressing the opposite button opens the running rung."
+ },
+ {
+  "q": "What would happen if the reversal were made by swapping L2 and L3 instead of L1 and L3?",
+  "a": "The motor still reverses, since any two phases work",
+  "x": [
+   "The motor stays in the same direction as before swapping",
+   "The motor stops",
+   "Nothing runs"
+  ],
+  "why": "Any two swapped phases flip the sequence."
+ },
+ {
+  "q": "Why can a very short reversal delay damage a motor drive?",
+  "a": "High plugging current and torque shock the coupling",
+  "x": [
+   "The coil overheats and the overload relay resets itself",
+   "The overload resets",
+   "The contactor poles oxidise"
+  ],
+  "why": "High transient torque shocks gears and couplings."
+ },
+ {
+  "q": "Why is a start-stop-reverse circuit with two contactors preferred over manually swapping leads?",
+  "a": "It allows remote safe reversal without opening the panel",
+  "x": [
+   "It reduces the motor power and the supply voltage together",
+   "It removes the PE",
+   "It raises the supply voltage"
+  ],
+  "why": "Swapping leads is manual and risky."
+ },
+ {
+  "q": "Why are interlock contacts normally closed rather than normally open?",
+  "a": "An NC contact lets the opposite coil run only while this contactor is released",
+  "x": [
+   "An NC contact carries the motor current for the opposite direction",
+   "An NC contact reduces the coil voltage of the running contactor",
+   "An NC contact stores the direction of the last run"
+  ],
+  "why": "It passes control power when the other contactor is off and blocks it when that contactor is on."
+ },
+ {
+  "q": "What would happen if an interlock contact were wired as NO instead of NC?",
+  "a": "Neither contactor could pull in from rest",
+  "x": [
+   "Both contactors could close together",
+   "The motor would reverse automatically",
+   "The overload would trip at once"
+  ],
+  "why": "A NO contact is open at rest, so it blocks both coils until the other contactor is closed."
+ },
+ {
+  "q": "What does \"break before make\" mean for a reversing changeover?",
+  "a": "The first contactor opens before the second one closes",
+  "x": [
+   "The second contactor closes before the first one has opened",
+   "Both contactors close for a short time together",
+   "The overload opens before the contactor closes"
+  ],
+  "why": "The running contactor must drop out before the opposite one makes."
+ },
+ {
+  "q": "What does a changeover push-button with one NC and one NO section give?",
+  "a": "Starts one rung and breaks the opposite rung with one press",
+  "x": [
+   "Starts both rungs at once and holds the overload bypassed",
+   "Keeps both rungs closed for ten seconds",
+   "Bypasses the overload during reversal"
+  ],
+  "why": "The NC part opens the other coil path as the NO part closes."
+ },
+ {
+  "q": "Why is a push-button interlock alone not enough for safety?",
+  "a": "It does not stop a welded contactor or a wiring fault",
+  "x": [
+   "It needs a mechanical bar between the buttons",
+   "It removes the STOP function",
+   "It can only be used on single-phase motors"
+  ],
+  "why": "It works only on button presses, not on contactor failure."
+ },
+ {
+  "q": "Even when a PLC drives the coils, where should the interlock remain?",
+  "a": "In the hardware wiring or contacts",
+  "x": [
+   "Only in the HMI screen and the PLC alarm list of the plant",
+   "Only in the HMI screen",
+   "Only in the motor terminal box"
+  ],
+  "why": "A software fault must not be able to close both contactors.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Neither direction works and neither contactor pulls in. What is the most likely cause?",
+  "a": "An open common circuit such as a tripped overload or blown control fuse",
+  "x": [
+   "A swapped L1 and L3 on KM2 or a wrong direction of rotation",
+   "A welded KM1 contact",
+   "Wrong rotation direction"
+  ],
+  "why": "Both rungs share the same stop and protection path."
+ },
+ {
+  "q": "Forward runs normally but the motor hums in reverse. What is the most likely cause?",
+  "a": "A loose terminal or worn pole on KM2",
+  "x": [
+   "START wired as NO contact and the seal-in missing too",
+   "The STOP is wired NC",
+   "KM1 seal-in is missing"
+  ],
+  "why": "One KM2 phase is not carrying current, so the motor single-phases."
+ },
+ {
+  "q": "You press REV and measure 0 V across the KM2 coil. Where is the fault?",
+  "a": "Upstream of the coil, in the control path",
+  "x": [
+   "Inside the coil winding",
+   "In the motor winding",
+   "At the PE bar"
+  ],
+  "why": "No voltage reaches the coil, so the break is in the circuit feeding it."
+ },
+ {
+  "q": "You press REV and measure full control voltage across the KM2 coil but it does not pull in. What is likely?",
+  "a": "A defective coil or a mechanically jammed armature",
+  "x": [
+   "An open STOP button or a tripped overload relay in series",
+   "A tripped overload relay",
+   "A missing seal-in contact"
+  ],
+  "why": "The coil has voltage but fails to close, so the coil or mechanism is faulty."
+ },
+ {
+  "q": "The motor runs backwards when FWD is pressed on first power-up. What is the usual fix?",
+  "a": "Isolate, then swap two phases at the supply or motor",
+  "x": [
+   "Replace the FWD button and increase the overload setting",
+   "Increase the overload setting",
+   "Swap A1 and A2 on KM1"
+  ],
+  "why": "Phase sequence decides direction; swapping two phases corrects it."
+ },
+ {
+  "q": "Should KM1 and KM2 have the same current rating?",
+  "a": "Yes, each must carry the full motor current",
+  "x": [
+   "No, KM2 only needs half of the rating of KM1 contactor",
+   "No, KM1 can be smaller as it runs less",
+   "Yes, but only the overload must match"
+  ],
+  "why": "Both contactors carry the same load current when running."
+ },
+ {
+  "q": "To what value is the overload relay normally set in a reversing starter?",
+  "a": "The motor nameplate full-load current",
+  "x": [
+   "Twice the motor nameplate current",
+   "The contactor thermal current",
+   "Half the motor nameplate current"
+  ],
+  "why": "The relay protects the motor, whatever the direction."
+ },
+ {
+  "q": "A 3 kW motor on 400 V has efficiency 0.82 and power factor 0.8. What is its full-load current?",
+  "a": "About 6.6 A",
+  "x": [
+   "About 4.3 A",
+   "About 9.1 A",
+   "About 13 A"
+  ],
+  "why": "I = 3000 / (1.732 × 400 × 0.8 × 0.82) ≈ 6.6 A."
+ },
+ {
+  "q": "A six-pole 50 Hz motor is used in a hoist. What is its synchronous speed?",
+  "a": "1000 rpm",
+  "x": [
+   "1500 rpm",
+   "750 rpm",
+   "3000 rpm"
+  ],
+  "why": "ns = 120 × 50 / 6 = 1000 rpm.",
+  "src": "chapman"
+ },
+ {
+  "q": "Which device upstream clears a short circuit if both contactors close together?",
+  "a": "The circuit breaker or fuses",
+  "x": [
+   "The overload relay",
+   "The seal-in contact",
+   "The STOP button"
+  ],
+  "why": "The overload is too slow for a short circuit."
+ },
+ {
+  "q": "Why does a short circuit through two closed contactors cause heavy damage?",
+  "a": "It is limited only by the supply impedance",
+  "x": [
+   "The motor adds extra resistance",
+   "The overload relay limits the current",
+   "The coils limit the current"
+  ],
+  "why": "Nothing in the path restrains the current except the cable and supply."
+ },
+ {
+  "q": "What is the usual way to get a free, reversible rotation direction label?",
+  "a": "Define forward as the direction when KM1 is closed",
+  "x": [
+   "Define forward as the direction with KM2 closed in the circuit",
+   "Define it by the colour of the motor",
+   "Define it by the number of poles"
+  ],
+  "why": "The label is set by how KM1 is wired to the phases."
+ },
+ {
+  "q": "What is a limitation of electrical interlocking alone?",
+  "a": "The operator must press STOP before changing direction",
+  "x": [
+   "It cannot protect the motor against overload on either side",
+   "It needs six motor leads",
+   "It needs an extra timer relay"
+  ],
+  "why": "The opposite coil is blocked until the running contactor drops out."
+ },
+ {
+  "q": "What is the typical main use of the NC auxiliary 21-22 in a reversing circuit?",
+  "a": "To block the opposite contactor coil",
+  "x": [
+   "To hold in its own coil",
+   "To signal an overload trip",
+   "To connect the motor to PE"
+  ],
+  "why": "It forms the interlock in the opposite coil circuit."
+ },
+ {
+  "q": "If KM1 is energised while KM2 is already closed and no interlock exists, what happens?",
+  "a": "The two contactors short L1 and L3",
+  "x": [
+   "The motor runs at double speed",
+   "The motor stops but is safe",
+   "KM2 drops out at once"
+  ],
+  "why": "Two closed paths join L1 and L3 through the phase swap."
+ },
+ {
+  "q": "What happens to the control if the overload 95-96 contact opens during forward running?",
+  "a": "The common path opens and KM1 drops out",
+  "x": [
+   "Only KM2 drops out and KM1 keeps running in forward",
+   "The motor reverses",
+   "Nothing happens"
+  ],
+  "why": "The overload contact is in the common path, so any running contactor drops out."
+ },
+ {
+  "q": "Can the same overload relay terminals 95-96 and 97-98 be used for a trip lamp?",
+  "a": "Yes, 97-98 can switch an indicator lamp on trip",
+  "x": [
+   "No, only 95-96 exists and it carries the motor current",
+   "No, 97-98 carries the motor current",
+   "Yes, 95-96 closes on trip"
+  ],
+  "why": "97-98 is the NO contact that closes on trip.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "Which contactor conductors would you check first for a wrong swap in the reverse circuit?",
+  "a": "KM2 terminals T1 and T3 against L1 and L3",
+  "x": [
+   "KM1 coil terminals A1 and A2 against the supply voltage",
+   "STOP button terminals",
+   "PE bar"
+  ],
+  "why": "KM2 must connect L1 to T3 and L3 to T1."
+ }
+]

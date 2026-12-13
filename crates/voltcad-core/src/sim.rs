@@ -115,7 +115,7 @@ impl Sim {
     /// Let go of a push button. Latching devices (E-stop, breakers, switches) stay where they are.
     pub fn release(&mut self, designator: &str) -> Result<()> {
         for i in self.operable(designator)? {
-            if matches!(self.project.components[i].kind, Kind::PushNO | Kind::PushNC) {
+            if crate::config::momentary(&self.project.components[i]) {
                 self.project.components[i].actuated = false;
             }
         }

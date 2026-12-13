@@ -510,7 +510,7 @@ pub fn bom_csv_with(p: &Project, cols: [bool; 5]) -> String {
 fn bom_full(p: &Project) -> String {
     let mut rows: Vec<(String, String, Vec<String>)> = Vec::new();
     for c in p.components.iter().filter(|c| c.kind != Kind::Ground && !c.kind.is_linked_contact()) {
-        let name = c.kind.info().name.to_string();
+        let name = crate::config::name(c);
         // Strip terminals share a tag; list them as X1:1, X1:2 ... on one row.
         let (des, value) = if c.kind == Kind::Terminal { (format!("{}:{}", c.designator, c.value), String::new()) } else { (c.designator.clone(), c.value.clone()) };
         match rows.iter_mut().find(|r| r.0 == name && r.1 == value) {

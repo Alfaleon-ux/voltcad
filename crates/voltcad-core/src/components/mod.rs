@@ -349,6 +349,9 @@ pub struct Component {
     /// Sensor test state: the environment value (lux, °C, mm, bar...) set in the hover popover.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub env: Option<f64>,
+    /// Datasheet settings that aren't in `value` (see `config`); missing in files from VoltCAD ≤ 1.5.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub cfg: std::collections::BTreeMap<String, String>,
     /// Index into `Project::sheets` (0 = first sheet).
     #[serde(default)]
     pub sheet: u16,
@@ -369,6 +372,7 @@ impl Component {
             actuated: false,
             position: 0,
             env: None,
+            cfg: Default::default(),
             sheet: 0,
         }
     }
@@ -490,11 +494,35 @@ fn contact_nc(out: &mut Vec<Prim>, x: f32, closed: bool) {
     out.push(if closed { l(x, 14.0, x + 10.0, -17.0) } else { l(x, 14.0, x - 10.0, -12.0) });
 }
 
+/// Turn the delay arc (the last one drawn) the other way: delayed on release instead of on operation.
+fn off_delay_mark(o: &mut [Prim]) {
+    if let Some(Prim::Poly(pts, _)) = o.last_mut() {
+        pts.iter_mut().for_each(|p| p.x = -37.0 - p.x);
+    }
+}
+
 /// Symbol geometry. `closed` is the electrical state of switching contacts; `angle` turns the motor rotor mark.
 pub fn symbol(c: &Component, closed: bool, angle: f32) -> Vec<Prim> {
     use Kind::*;
     if let Some(d) = c.kind.lib() {
-        return crate::library::render(d, closed, c.position, &c.value);
+        let mut o = crate::library::render(d, closed, c.position, &c.value, crate::config::flipped(c));
+        if let Some(code) = crate::config::colour_code(c) {
+            o.push(text(-27.0, 14.0, code, 7.0));
+        }
+        if d.draw.iter().any(|e| e.get(0).and_then(|t| t.as_str()) == Some("delay")) && c.cfg.contains_key("function") {
+            off_delay_mark(&mut o);
+        }
+        // A 3-wire sensor set away from its library version says what its output is now.
+        if ["output", "contact"].iter().any(|k| c.cfg.contains_key(*k))
+            && let Some(crate::library::Model::Sensor { out, nc, .. }) = crate::config::model(c).as_deref()
+            && (out == "pnp" || out == "npn")
+        {
+            let n = o.len();
+            o.retain(|p| !matches!(p, Prim::Text(_, s, _) if s.starts_with("PNP") || s.starts_with("NPN")));
+            // Photo sensors keep their TB / RR / DF label there, so the output goes below it.
+            o.push(text(32.0, if o.len() < n { 8.0 } else { 17.0 }, &format!("{} {}", out.to_uppercase(), if *nc { "NC" } else { "NO" }), 7.0));
+        }
+        return o;
     }
     let mut o = Vec::new();
     match c.kind {
@@ -541,6 +569,13 @@ pub fn symbol(c: &Component, closed: bool, angle: f32) -> Vec<Prim> {
                 o.push(poly(&[(x, -10.0), (x + 6.0, -10.0), (x + 6.0, 0.0), (x - 4.0, 0.0), (x - 4.0, 10.0), (x, 10.0)], false));
                 o.push(l(x, 10.0, x, 40.0));
             }
+            // Trip class and reset mode, between the heaters.
+            if let Some(class) = c.cfg.get("class") {
+                o.push(text(-10.0, 15.0, class, 6.0));
+            }
+            if crate::config::auto_reset(c) {
+                o.push(text(10.0, 15.0, "AUT", 6.0));
+            }
         }
         OverloadNC => {
             contact_nc(&mut o, 0.0, closed);
@@ -564,6 +599,13 @@ pub fn symbol(c: &Component, closed: bool, angle: f32) -> Vec<Prim> {
             } else {
                 o.push(poly(&[(-18.0 + off, -6.0), (-22.0 + off, -6.0), (-22.0 + off, 8.0), (-18.0 + off, 8.0)], false));
             }
+            if c.cfg.get("action").is_some_and(|a| a == "PUSH-PUSH") {
+                // Detent: the button stays where it is pushed.
+                o.push(poly(&[(-15.0, 1.0), (-13.0, 5.0), (-11.0, 1.0)], false));
+            }
+            if let Some(code) = crate::config::colour_code(c) {
+                o.push(text(-25.0, 14.0, code, 7.0));
+            }
         }
         ContactorCoil => {
             o.push(l(0.0, -40.0, 0.0, -10.0));
@@ -576,6 +618,9 @@ pub fn symbol(c: &Component, closed: bool, angle: f32) -> Vec<Prim> {
             o.push(Prim::Circle(Vec2::ZERO, 12.0));
             o.push(l(-8.5, -8.5, 8.5, 8.5));
             o.push(l(-8.5, 8.5, 8.5, -8.5));
+            if let Some(code) = crate::config::colour_code(c) {
+                o.push(text(-16.0, 14.0, code, 7.0));
+            }
         }
         Motor3Ph => {
             o.push(l(-20.0, -40.0, -20.0, -13.3));
@@ -742,6 +787,9 @@ pub fn symbol(c: &Component, closed: bool, angle: f32) -> Vec<Prim> {
             // delayed-action "parachute" mark
             o.push(l(-5.0, 1.0, -16.0, 1.0));
             o.push(arc(-21.0, 1.0, 5.0, -90.0, 90.0));
+            if c.cfg.contains_key("function") {
+                off_delay_mark(&mut o);
+            }
         }
         TimerCoil | Solenoid => {
             o.push(l(0.0, -40.0, 0.0, -10.0));
@@ -749,7 +797,13 @@ pub fn symbol(c: &Component, closed: bool, angle: f32) -> Vec<Prim> {
             o.push(poly(&[(-16.0, -10.0), (16.0, -10.0), (16.0, 10.0), (-16.0, 10.0)], true));
             if c.kind == TimerCoil {
                 o.push(l(-8.0, -10.0, -8.0, 10.0));
-                o.push(text(4.0, 0.0, "T", 9.0));
+                let mark = match crate::config::timer_function(c) {
+                    crate::config::OFF_DELAY => "OFF",
+                    crate::config::INTERVAL => "INT",
+                    crate::config::FLASHER => "FL",
+                    _ => "T",
+                };
+                o.push(text(4.0, 0.0, mark, if mark.len() > 1 { 7.0 } else { 9.0 }));
             } else {
                 o.push(l(-16.0, 10.0, 16.0, -10.0));
             }

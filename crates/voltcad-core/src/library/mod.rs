@@ -67,23 +67,23 @@ pub enum Model {
     /// Reacts to the real world: `param` (light, temperature, distance...) is set from the environment
     /// popover and saved as the part's test state. `out`: ldr, ntc, ptc, rtd, tc_k, tc_j, ma, v010,
     /// switch, pnp, npn, encoder. Switching outputs close at `set` (rising, or falling when `below`), NC inverts.
-    Sensor { param: String, unit: String, min: f64, max: f64, def: f64, set: f64, out: String, below: bool, nc: bool },
+    Sensor { param: String, unit: String, min: f64, max: f64, def: f64, set: f64, out: String, below: bool, nc: bool, gain: f64 },
 }
 
 /// Electrical output of a sensor at environment value `x`: (value, unit). Switching outputs give 1 / 0.
 pub fn sensor_output(m: &Model, x: f64) -> (f64, &'static str) {
-    let Model::Sensor { min, max, set, out, below, nc, .. } = m else { return (0.0, "") };
+    let Model::Sensor { min, max, set, out, below, nc, gain, .. } = m else { return (0.0, "") };
     let frac = ((x - min) / (max - min).max(1e-9)).clamp(0.0, 1.0);
     match out.as_str() {
         "ldr" => ((10e3 * (x.max(0.1) / 10.0).powf(-0.7)).clamp(100.0, 1e6), "Ω"),
         "ntc" => (10e3 * (3950.0 * (1.0 / (x + 273.15) - 1.0 / 298.15)).exp(), "Ω"),
         "ptc" => (100.0 + 1e4 / (1.0 + (-(x - 120.0) / 4.0).exp()), "Ω"),
-        "rtd" => (100.0 * (1.0 + 0.00385 * x), "Ω"),
+        "rtd" => (gain * 100.0 * (1.0 + 0.00385 * x), "Ω"),
         "tc_k" => (41e-6 * x, "V"),
         "tc_j" => (52e-6 * x, "V"),
         "ma" => (0.004 + 0.016 * frac, "A"),
         "v010" => (10.0 * frac, "V"),
-        "encoder" => (x / 60.0 * 100.0, "Hz"),
+        "encoder" => (gain * x / 60.0 * 100.0, "Hz"),
         _ => {
             let hit = if *below { x <= *set } else { x >= *set };
             ((hit != *nc) as u8 as f64, "")
@@ -112,7 +112,7 @@ pub struct LibDef {
     pub iso_model: &'static str,
 }
 
-fn leak(s: &str) -> &'static str {
+pub(crate) fn leak(s: &str) -> &'static str {
     Box::leak(s.to_string().into_boxed_str())
 }
 
@@ -163,6 +163,7 @@ fn parse_model(m: &Value, npins: usize) -> Model {
                 out: s("out").to_string(),
                 below: m.get("below").and_then(Value::as_bool).unwrap_or(false),
                 nc: m.get("nc").and_then(Value::as_bool).unwrap_or(false),
+                gain: 1.0,
             }
         }
         "short" if npins > 1 => Model::Short,
@@ -174,8 +175,8 @@ fn parse_model(m: &Value, npins: usize) -> Model {
 mod packs;
 pub use packs::*;
 
-/// Drawing primitives for a library symbol in its current state.
-pub fn render(def: &LibDef, active: bool, pos: u8, value: &str) -> Vec<Prim> {
+/// Drawing primitives for a library symbol in its current state. `flip` swaps its NO and NC contacts.
+pub fn render(def: &LibDef, active: bool, pos: u8, value: &str, flip: bool) -> Vec<Prim> {
     let mut o = Vec::new();
     let l = |o: &mut Vec<Prim>, x1: f32, y1: f32, x2: f32, y2: f32| o.push(Prim::Line(vec2(x1, y1), vec2(x2, y2)));
     let d = |o: &mut Vec<Prim>, x1: f32, y1: f32, x2: f32, y2: f32| o.push(Prim::Dash(vec2(x1, y1), vec2(x2, y2)));
@@ -192,6 +193,11 @@ pub fn render(def: &LibDef, active: bool, pos: u8, value: &str) -> Vec<Prim> {
         // Optional trailing condition string on primitives and contact macros.
         let cond_at = |i: usize, default: &str| Cond::parse(e.get(i).and_then(Value::as_str).unwrap_or(default));
         let shown = |i: usize| e.get(i).and_then(Value::as_str).is_none_or(|c| Cond::parse(c).eval(active, pos));
+        let tag = match tag {
+            "no" if flip => "nc",
+            "nc" if flip => "no",
+            t => t,
+        };
         match tag {
             "no" => {
                 let closed = cond_at(2, "act").eval(active, pos);

@@ -122,7 +122,9 @@ pub fn breaker_rating(value: &str, mccb: bool) -> (f64, char) {
     for tok in value.split_whitespace() {
         let up = tok.to_ascii_uppercase();
         let first = up.chars().next().unwrap_or(' ');
-        if matches!(first, 'B' | 'C' | 'D') && up.len() > 1 && up[1..].parse::<f64>().is_ok() {
+        if matches!(up.as_str(), "B" | "C" | "D") {
+            curve = first;
+        } else if matches!(first, 'B' | 'C' | 'D') && up.len() > 1 && up[1..].parse::<f64>().is_ok() {
             curve = first;
             amps = up[1..].parse().ok();
         } else if let Some(n) = up.strip_suffix('A').and_then(|n| n.parse::<f64>().ok()) {
@@ -130,6 +132,31 @@ pub fn breaker_rating(value: &str, mccb: bool) -> (f64, char) {
         }
     }
     (amps.filter(|a| *a > 0.0).unwrap_or(16.0), curve)
+}
+
+/// Output of a timer relay: ON-DELAY (A), OFF-DELAY (C), INTERVAL (H) or FLASHER (D, starts with a pause).
+fn timer(s: &mut CompState, c: &crate::components::Component, h: f64, delay: f64, t: f64, events: &mut Vec<String>) {
+    use crate::config::{FLASHER, INTERVAL, OFF_DELAY};
+    let was = s.output;
+    let function = crate::config::timer_function(c);
+    if function == OFF_DELAY {
+        s.timer = if s.energized || !s.output { 0.0 } else { s.timer + h };
+        s.output = s.energized || s.output && s.timer < delay;
+        if was && !s.output {
+            events.push(format!("t={t:.3}s  {} off-delay elapsed", c.designator));
+        }
+        return;
+    }
+    s.timer = if s.energized { s.timer + h } else { 0.0 };
+    s.output = s.energized
+        && match function {
+            INTERVAL => s.timer < delay,
+            FLASHER => (s.timer / delay.max(1e-3)) as u64 % 2 == 1,
+            _ => s.timer >= delay,
+        };
+    if s.energized && was != s.output && function != FLASHER && (function != INTERVAL || was) {
+        events.push(format!("t={t:.3}s  {} timer elapsed ({delay} s)", c.designator));
+    }
 }
 
 fn rated_v(value: &str, default: f64) -> f64 {
@@ -318,7 +345,7 @@ impl Runtime {
                 Kind::Lib(_) => {
                     let d = c.kind.lib().unwrap();
                     let rated = rated_v(&c.value, 24.0);
-                    match &d.model {
+                    match crate::config::model(c).as_deref().unwrap_or(&d.model) {
                         Model::Switch { poles, coil, .. } => {
                             if let Some((a, b)) = coil {
                                 add(r(pin(*a), pin(*b), 2400.0), &mut elems); // 24 V control input, 10 mA
@@ -538,7 +565,7 @@ impl Runtime {
             let (ci, e, cond) = self.lib_poles[k];
             let active = self.lib_active(p, ci);
             self.state[ci].closed = active;
-            let on = cond.eval(active, p.components[ci].position);
+            let on = cond.eval(active, p.components[ci].position) != crate::config::flipped(&p.components[ci]);
             if let Elem::R { g, .. } = &mut self.sim.elems[e] {
                 *g = if on { SW_ON } else { SW_OFF };
             }
@@ -556,8 +583,16 @@ impl Runtime {
         }
         // Sensors follow their environment value (the test state set in the hover popover).
         for (ci, c) in p.components.iter().enumerate() {
-            let Some(m @ Model::Sensor { out, def, .. }) = c.kind.lib().map(|d| &d.model) else { continue };
-            let (val, _) = crate::library::sensor_output(m, c.env.unwrap_or(*def));
+            if !matches!(c.kind.lib().map(|d| &d.model), Some(Model::Sensor { .. })) {
+                continue;
+            }
+            let model = crate::config::model(c);
+            let Some(m @ Model::Sensor { out, def, .. }) = model.as_deref() else { continue };
+            let (mut val, _) = crate::library::sensor_output(m, c.env.unwrap_or(*def));
+            // A 3-wire sensor's output only works while its supply (BN +, BU -) is within limits.
+            if matches!(out.as_str(), "pnp" | "npn") && !crate::config::supply_ok(c, self.state[ci].ema) {
+                val = 0.0;
+            }
             self.state[ci].reading = val;
             let Some(&e) = self.comp_elems[ci].first() else { continue };
             match (&mut self.sim.elems[e], out.as_str()) {
@@ -660,30 +695,21 @@ impl Runtime {
             }
         };
         match &d.model {
+            Model::Sensor { out, .. } if matches!(out.as_str(), "pnp" | "npn") => {
+                let v = vdiff(self, 0, 1);
+                let s = &mut self.state[ci];
+                s.ema += (v - s.ema) * k(0.005);
+            }
             Model::Coil { off_delay } => {
                 let v = vdiff(self, 0, 1);
                 let rated = rated_v(&c.value, 24.0);
                 let delay = parse_seconds(&c.value).unwrap_or(3.0);
                 let s = &mut self.state[ci];
                 coil(s, v, rated);
-                match off_delay {
-                    None => s.output = s.energized,
-                    Some(false) => {
-                        s.timer = if s.energized { s.timer + h } else { 0.0 };
-                        s.output = s.energized && s.timer >= delay;
-                    }
-                    Some(true) => {
-                        if s.energized {
-                            s.output = true;
-                            s.timer = 0.0;
-                        } else if s.output {
-                            s.timer += h;
-                            if s.timer >= delay {
-                                s.output = false;
-                                events.push(format!("t={t:.3}s  {} off-delay elapsed", c.designator));
-                            }
-                        }
-                    }
+                if off_delay.is_none() {
+                    s.output = s.energized;
+                } else {
+                    timer(s, c, h, delay, t, events);
                 }
             }
             Model::Switch { coil: Some((a, b)), .. } => {
@@ -695,6 +721,7 @@ impl Runtime {
                 let peak = currents.iter().fold(0.0f64, |m, i| m.max(i.abs()));
                 let residual: f64 = currents.iter().sum();
                 let rated = rated_v(&c.value, 16.0);
+                let curve = &if matches!(curve, 'B' | 'C' | 'D') { breaker_rating(&c.value, false).1 } else { *curve };
                 let s = &mut self.state[ci];
                 s.i_rms2 += (currents.iter().map(|i| i * i).fold(0.0, f64::max) - s.i_rms2) * k(0.02);
                 s.extra[2] += (residual * residual - s.extra[2]) * k(0.02);
@@ -874,16 +901,7 @@ impl Runtime {
                     }
                     if c.kind == Kind::TimerCoil && !dc {
                         let delay = parse_seconds(&c.value).unwrap_or(3.0);
-                        if s.energized {
-                            s.timer += h;
-                            if !s.output && s.timer >= delay {
-                                s.output = true;
-                                events.push(format!("t={t:.3}s  {} timer elapsed ({delay} s)", c.designator));
-                            }
-                        } else {
-                            s.timer = 0.0;
-                            s.output = false;
-                        }
+                        timer(s, c, h, delay, t, &mut events);
                     }
                 }
                 Kind::Fuse => {
@@ -895,8 +913,12 @@ impl Runtime {
                     if !s.tripped && !dc {
                         // shortcut: gG-like melting — instant above 10×In, else I²t from 1.25×In (≈5 s at 2×In).
                         let ratio = s.reading / rated;
-                        if i.abs() > 10.0 * rated * 2f64.sqrt() {
+                        let am = crate::config::is_am(&c.value);
+                        if i.abs() > if am { 19.0 } else { 10.0 } * rated * 2f64.sqrt() {
                             s.heat = 1.0;
+                        } else if am {
+                            // aM link: holds motor starting currents, melts adiabatically above about 5 × In.
+                            s.heat = if ratio > 5.0 { s.heat + h * ratio * ratio / 62.0 } else { (s.heat - h / 60.0).max(0.0) };
                         } else if ratio > 1.25 {
                             s.heat += h * (ratio * ratio - 1.5625) / 12.2;
                         } else {
@@ -934,15 +956,21 @@ impl Runtime {
                             events.push(format!("t={t:.3}s  {} overload tripped on phase loss ({:.1} A / {:.1} A)", c.designator, hi, lo));
                         }
                     } else if !dc {
-                        // shortcut: simplified class-10 thermal image (≈6 s at 6× setting), no ambient compensation.
+                        // shortcut: one-body thermal image scaled to the trip class, no ambient compensation.
                         if ratio > 1.05 {
-                            s.heat += h * (ratio * ratio - 1.0) / 210.0;
+                            s.heat += h * (ratio * ratio - 1.0) / crate::config::trip_k(c);
                         } else {
                             s.heat = (s.heat - h / 60.0).max(0.0);
                         }
                         if s.heat >= 1.0 && !s.tripped {
                             s.tripped = true;
                             events.push(format!("t={t:.3}s  {} overload tripped at {:.1} A (setting {setting} A)", c.designator, s.reading));
+                        }
+                        // The bimetals need no more than their trip temperature; half-cooled, an automatic relay resets.
+                        s.heat = s.heat.min(1.0);
+                        if s.tripped && s.heat < 0.5 && crate::config::auto_reset(c) {
+                            s.tripped = false;
+                            events.push(format!("t={t:.3}s  {} overload reset by itself", c.designator));
                         }
                     }
                 }

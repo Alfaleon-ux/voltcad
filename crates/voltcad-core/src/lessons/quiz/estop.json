@@ -1,0 +1,1130 @@
+[
+ {
+  "q": "An E-stop contact must be...",
+  "a": "Normally closed and positively opening",
+  "x": [
+   "Normally open and spring closing",
+   "Normally open and latched shut",
+   "Normally closed with a delayed opening"
+  ],
+  "why": "Using an NC contact means a broken wire or loose terminal also stops the machine, and positive opening forces welded contacts apart.",
+  "src": "iec60947_5_5"
+ },
+ {
+  "q": "What colours does an emergency stop actuator and its background have?",
+  "a": "Red actuator on a yellow background",
+  "x": [
+   "Yellow actuator on a red background",
+   "Green actuator on a white background",
+   "Red actuator on a black background"
+  ],
+  "why": "Red on yellow is the recognised colour combination for emergency stop devices.",
+  "src": "iso13850"
+ },
+ {
+  "q": "What is the main purpose of an emergency stop?",
+  "a": "To bring hazardous motion to a stop quickly in an emergency",
+  "x": [
+   "To stop the machine at the end of each normal production cycle",
+   "To isolate the machine safely for maintenance work on it",
+   "To save energy while the machine is idle between shifts"
+  ],
+  "why": "It is a complementary measure used when someone is in danger or machinery is about to be damaged.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Why must an E-stop stay latched when pressed?",
+  "a": "So the machine cannot restart until someone deliberately resets it",
+  "x": [
+   "So it can be released without leaving any stop condition active",
+   "So it passes current while the machine runs in normal operation",
+   "So it can only be pressed once during each working shift"
+  ],
+  "why": "Mechanical latching holds the stop state until a manual reset, so a released button does not restart motion.",
+  "src": "iec60947_5_5"
+ },
+ {
+  "q": "Does releasing the E-stop button restart the machine?",
+  "a": "No, a separate deliberate start is needed after reset",
+  "x": [
+   "Yes, it restarts as soon as the button springs back up",
+   "Yes, but only after a fixed delay of about ten seconds",
+   "No, but the machine restarts whenever the supply is cycled"
+  ],
+  "why": "Resetting the E-stop must not itself cause restart; the operator then gives a new start command.",
+  "src": "iso13850"
+ },
+ {
+  "q": "How is a typical mushroom E-stop reset?",
+  "a": "By twisting, pulling or using a key to unlatch it",
+  "x": [
+   "By pressing it a second time with considerably more force",
+   "By switching the control supply off and then on again",
+   "By tapping the PE terminal of the button with a screwdriver"
+  ],
+  "why": "Common release types are twist, pull and key; the button stays down until unlatched by hand."
+ },
+ {
+  "q": "What is meant by a positively-opening (direct-opening) contact?",
+  "a": "A contact forced open by the actuator even if the contacts have welded",
+  "x": [
+   "A contact that opens by gravity alone after a short delay",
+   "A contact opened by its spring whenever the button is free",
+   "A contact that opens only when the coil current falls to zero"
+  ],
+  "why": "The opening force is transmitted mechanically, so a welded contact is still driven apart.",
+  "src": "iec60947_5_5"
+ },
+ {
+  "q": "What does stop category 0 mean?",
+  "a": "Immediate removal of power to the machine actuators",
+  "x": [
+   "A stop that waits for the end of the machine cycle",
+   "Controlled stop with power held after standstill",
+   "A stop only under software control"
+  ],
+  "why": "Category 0 is an uncontrolled stop by immediate power removal.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "What does stop category 1 mean?",
+  "a": "A controlled stop with power removed once standstill is reached",
+  "x": [
+   "An immediate removal of power from every machine actuator",
+   "A stop at the end of a cycle with power held on",
+   "A stop that needs two operators to confirm before it acts"
+  ],
+  "why": "Category 1 keeps power on to brake or decelerate the machine, then removes it.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which stop categories may an emergency stop use?",
+  "a": "Category 0 or category 1",
+  "x": [
+   "Category 2 only",
+   "Any category including a pause",
+   "Category 3 only"
+  ],
+  "why": "An E-stop must remove power immediately or after a controlled stop; category 2 leaves power on and is not acceptable.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "When is a category 1 emergency stop preferable to category 0?",
+  "a": "When the load has high inertia and braking is safer than coasting",
+  "x": [
+   "When the load must stop in the shortest conceivable time with no control",
+   "When no braking device is installed on the load",
+   "When the motor is supplied from a battery only"
+  ],
+  "why": "Controlled braking prevents hazards such as a crane load swinging or a big flywheel coasting."
+ },
+ {
+  "q": "Where is the E-stop contact wired in a start-stop circuit?",
+  "a": "In series with the start circuits, ahead of STOP and START",
+  "x": [
+   "In parallel with the START pushbutton holding contact",
+   "In series with the motor power lines on the load side only",
+   "Between the 0 V rail and the PE terminal of the panel"
+  ],
+  "why": "An NC contact in series with the control supply breaks every start path when pressed."
+ },
+ {
+  "q": "How are several E-stop buttons wired together?",
+  "a": "All their NC contacts in series",
+  "x": [
+   "All their NC contacts in parallel",
+   "All their NO contacts in series",
+   "One NC and the rest NO in parallel"
+  ],
+  "why": "Any single pressed button then opens the series circuit and stops the machine."
+ },
+ {
+  "q": "Why are NC contacts used in the E-stop circuit instead of NO?",
+  "a": "A wire break or loose terminal also causes a stop",
+  "x": [
+   "NC contacts have a lower contact resistance than NO ones",
+   "NO contacts are unable to carry the coil current",
+   "NC contacts are always cheaper to buy and to wire"
+  ],
+  "why": "The circuit is fail-safe: loss of continuity gives the same result as pressing the button."
+ },
+ {
+  "q": "Which standard covers electrical emergency stop devices with mechanical latching?",
+  "a": "IEC 60947-5-5",
+  "x": [
+   "IEC 60947-4-1",
+   "IEC 60617",
+   "IEC 61131-2"
+  ],
+  "why": "IEC 60947-5-5 specifies electrical emergency stop devices with mechanical latching function.",
+  "src": "iec60947_5_5"
+ },
+ {
+  "q": "Which standard gives principles for the design of the emergency stop function?",
+  "a": "ISO 13850",
+  "x": [
+   "ISO 12100",
+   "IEC 60529",
+   "IEC 60751"
+  ],
+  "why": "ISO 13850 is the standard dedicated to the emergency stop function on machinery.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Which ISO standard deals with safety-related parts of control systems and performance levels?",
+  "a": "ISO 13849-1",
+  "x": [
+   "ISO 13850",
+   "IEC 61558-1",
+   "IEC 61812-1"
+  ],
+  "why": "ISO 13849-1 covers the design of safety-related control parts and defines performance levels.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "Which standard covers risk assessment and risk reduction for machinery?",
+  "a": "ISO 12100",
+  "x": [
+   "ISO 13850",
+   "IEC 60947-5-5",
+   "IEC 60364-4-41"
+  ],
+  "why": "ISO 12100 gives the general principles of risk assessment and risk reduction.",
+  "src": "iso12100"
+ },
+ {
+  "q": "Is an emergency stop a substitute for guards and safeguarding?",
+  "a": "No, it is only a complementary protective measure",
+  "x": [
+   "Yes, as long as a red mushroom button has been fitted",
+   "Yes, for any machine supplied at 400 V or below",
+   "No, but it fully replaces the risk assessment"
+  ],
+  "why": "It supports other protective measures but never replaces guarding.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Should an E-stop be used as the isolating device for maintenance?",
+  "a": "No, use a proper isolator or lockable disconnector",
+  "x": [
+   "Yes, because it removes all power to every part of the machine",
+   "Yes, provided the button has been latched in",
+   "No, but it can replace a lockable isolator on small machines"
+  ],
+  "why": "The E-stop does not provide verified isolation; use a lockable isolating switch."
+ },
+ {
+  "q": "Where must emergency stop devices be located?",
+  "a": "At every operator position where an emergency could arise",
+  "x": [
+   "Only at the door of the main control cabinet",
+   "Only at the entrance of the machine hall",
+   "Only on the first machine of the production line"
+  ],
+  "why": "People need quick access to a stop from every work position.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Must the E-stop work in every operating mode?",
+  "a": "Yes, it must be available and effective at all times",
+  "x": [
+   "No, only in automatic mode of operation",
+   "No, only while the machine is actually running",
+   "Yes, but only in the manual mode of operation"
+  ],
+  "why": "The emergency stop function must stay active in every mode of operation.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Does the E-stop override other control functions?",
+  "a": "Yes, it has priority over all other functions and operations",
+  "x": [
+   "No, the start pushbutton has priority over it",
+   "Yes, but only once a timer has expired",
+   "No, only the PLC program decides what has priority"
+  ],
+  "why": "Pressing it must cause the stop regardless of other commands.",
+  "src": "iso13850"
+ },
+ {
+  "q": "What is a dual-channel E-stop?",
+  "a": "Two independent NC contacts feeding a safety relay",
+  "x": [
+   "Two buttons wired in parallel to the same coil",
+   "One NC contact and one NO contact in the same button",
+   "Two buttons that must be pressed together to act"
+  ],
+  "why": "Two channels give redundancy: one failed contact does not remove the stop function."
+ },
+ {
+  "q": "What does a safety relay add over a simple series contact circuit?",
+  "a": "Monitoring of both channels and fault detection",
+  "x": [
+   "A louder alarm that sounds for the operator",
+   "A higher coil voltage on the connected contactors",
+   "An extra START button for the machine operator"
+  ],
+  "why": "It checks that both channels switch together and can detect a fault such as a stuck contact.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "What do the forced-guided contacts in a safety relay allow?",
+  "a": "The control to check that the contacts really opened",
+  "x": [
+   "Faster pull-in of the coil than ordinary relays have",
+   "Use on DC supplies only, never on AC supplies",
+   "Operation without any control power connected"
+  ],
+  "why": "Forced guidance links contacts so a welded one is detected by the monitoring circuit."
+ },
+ {
+  "q": "Which circuit starts a safety relay after the E-stop is reset?",
+  "a": "A reset circuit with a separate NO pushbutton",
+  "x": [
+   "An extra NC contact connected across the supply",
+   "A permanent link across the reset terminals",
+   "The PE conductor of the panel connected to the relay"
+  ],
+  "why": "A deliberate reset action is needed before the outputs close again, depending on the relay configuration."
+ },
+ {
+  "q": "Which 24 V device normally ends up de-energised when the E-stop opens in a simple circuit?",
+  "a": "The main contactor coil",
+  "x": [
+   "The control transformer primary",
+   "The PE conductor",
+   "The pushbutton lamp always"
+  ],
+  "why": "Opening the stop path drops the contactor coil, which opens the motor main contacts."
+ },
+ {
+  "q": "Why does the main contactor open when the E-stop contact opens?",
+  "a": "Its coil loses supply and the spring opens the contacts",
+  "x": [
+   "The main contacts are driven open by the push of the button",
+   "Its coil is reversed by the button",
+   "The overload relay trips automatically"
+  ],
+  "why": "De-energising the coil lets the return spring open the main contacts."
+ },
+ {
+  "q": "How does a three-wire (momentary start) circuit behave after E-stop reset?",
+  "a": "It stays off until START is pressed again",
+  "x": [
+   "It restarts immediately when the E-stop is reset",
+   "It restarts after a built-in time delay",
+   "It restarts only when the PLC is switched on"
+  ],
+  "why": "The seal-in is lost on stopping, so a new START is needed."
+ },
+ {
+  "q": "Why can a two-wire (maintained) start circuit be dangerous with an E-stop?",
+  "a": "The machine can restart as soon as the E-stop is reset",
+  "x": [
+   "The coil can never be energised again after the stop",
+   "It makes the E-stop contacts weld together",
+   "It disconnects the PE conductor from the panel"
+  ],
+  "why": "A maintained start command is still active, so resetting the E-stop restarts the motor."
+ },
+ {
+  "q": "Is a standard PLC output alone a valid way to implement the E-stop?",
+  "a": "No, the stop path should be hardwired or use safety-rated devices",
+  "x": [
+   "Yes, any standard PLC input is always enough on its own",
+   "Yes, provided the PLC has a back-up battery fitted",
+   "No, because the PLC would react too quickly to the button"
+  ],
+  "why": "A single standard PLC program can fail or be altered; the stop needs a hardwired or safety-rated path.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "What happens in a hardwired E-stop circuit when a wire breaks?",
+  "a": "The circuit opens and the machine stops",
+  "x": [
+   "The machine continues without a stop path",
+   "The E-stop applies the brake automatically",
+   "The transformer overloads"
+  ],
+  "why": "An NC series circuit opens when the wire breaks, which is the fail-safe direction."
+ },
+ {
+  "q": "What should be checked when the E-stop is pressed and the machine does not stop?",
+  "a": "The contact block, wiring and any bypass or welded contactor",
+  "x": [
+   "Only the colour of the mushroom head and its label",
+   "Only whether the pilot lamp bulb is still lit",
+   "Only the data on the motor nameplate"
+  ],
+  "why": "Check each element of the stop path including contactor contacts."
+ },
+ {
+  "q": "What are the typical terminal numbers of an NC contact block on an E-stop?",
+  "a": "11-12 and 21-22",
+  "x": [
+   "13-14 and 23-24",
+   "A1 and A2",
+   "95 and 96"
+  ],
+  "why": "NC contacts use function digits 1 and 2, so 11-12 and 21-22.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "What do contacts 13-14 on a contact block indicate?",
+  "a": "A normally open contact",
+  "x": [
+   "A normally closed contact",
+   "A coil connection",
+   "An overload trip contact"
+  ],
+  "why": "Function digits 3 and 4 identify a normally open contact.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "What does a rope-pull switch along a conveyor do?",
+  "a": "Acts as an emergency stop along the full length",
+  "x": [
+   "It starts the conveyor for the operator at any point",
+   "It measures the belt speed along the conveyor",
+   "It changes the belt direction from any point"
+  ],
+  "why": "A pull cord lets someone stop the conveyor from any point along the line."
+ },
+ {
+  "q": "What type of machine needs an E-stop?",
+  "a": "Every machine with hazardous motion",
+  "x": [
+   "Only machines above 7.5 kW of rated power",
+   "Only machines installed in outdoor areas",
+   "Only machines that are controlled by a PLC"
+  ],
+  "why": "A risk assessment normally requires it wherever moving parts can cause harm.",
+  "src": "iso12100"
+ },
+ {
+  "q": "Which example is a typical E-stop application?",
+  "a": "A conveyor, press or lift",
+  "x": [
+   "A desk lamp on a bench",
+   "A phone charger in a socket",
+   "A room thermostat on a wall"
+  ],
+  "why": "Machines with hazardous moving parts need an emergency stop."
+ },
+ {
+  "q": "Where are E-stop pushbuttons often fitted on a crane or hoist?",
+  "a": "On the pendant control as well as at the panel",
+  "x": [
+   "Only inside the motor terminal box of the hoist",
+   "Only on the hook block at the end of the rope",
+   "Nowhere, because hoists already have brakes"
+  ],
+  "why": "The pendant must have an emergency stop within reach of the operator."
+ },
+ {
+  "q": "What does ISO 13849-1 call the classification of safety function reliability levels?",
+  "a": "Performance Level (PL)",
+  "x": [
+   "Short-circuit rating (Icu)",
+   "Duty class (S1 to S9)",
+   "Utilisation category (AC-1 to AC-4)"
+  ],
+  "why": "PL a to e describes how well a safety function resists failure.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "Which performance level is the highest in ISO 13849-1?",
+  "a": "PL e",
+  "x": [
+   "PL a",
+   "PL f",
+   "PL z"
+  ],
+  "why": "The levels run from PL a (lowest) to PL e (highest).",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "Machine will not start and nothing happens. What is a likely cause related to the E-stop?",
+  "a": "The E-stop is latched in or its contact block fell off",
+  "x": [
+   "The motor is wired in star instead of delta",
+   "The START pushbutton has a red cap fitted",
+   "The ambient temperature in the panel is low"
+  ],
+  "why": "An open E-stop contact breaks the control path so no coil can pull in."
+ },
+ {
+  "q": "Machine restarts when the E-stop is released. What is the likely cause?",
+  "a": "A two-wire (maintained) start circuit",
+  "x": [
+   "A loose mushroom head on the pushbutton",
+   "A blown control fuse on the transformer",
+   "A wrongly coloured coil on the contactor"
+  ],
+  "why": "A held-in start signal re-energises the coil once the stop path closes."
+ },
+ {
+  "q": "Pressing the E-stop does not drop the main contactor. What is the most likely cause?",
+  "a": "The E-stop contact is not in the coil circuit or the contact block is loose",
+  "x": [
+   "The motor is too cold to respond to the button",
+   "The pushbutton lamp is dim or not working",
+   "The motor nameplate is unreadable"
+  ],
+  "why": "An E-stop that does not interrupt the coil circuit cannot stop the contactor."
+ },
+ {
+  "q": "Safety relay does not reset after the E-stop is released. What do you check first?",
+  "a": "Both channels are closed and the reset circuit is wired",
+  "x": [
+   "The room temperature around the control cabinet",
+   "The motor nameplate data and its direction",
+   "The colour of the mushroom head used on the button"
+  ],
+  "why": "A safety relay needs both channels healthy and a valid reset before it switches on."
+ },
+ {
+  "q": "Safety relay shows a fault when only one E-stop channel opens. What does this indicate?",
+  "a": "Channel discrepancy, e.g. a stuck or welded contact",
+  "x": [
+   "It is normal operation and shows no fault",
+   "The motor is running in the wrong direction",
+   "The coil voltage is too high for the relay"
+  ],
+  "why": "Both channels should open together, so a mismatch is flagged as a fault."
+ },
+ {
+  "q": "E-stop circuit drops randomly. What is a likely cause?",
+  "a": "A loose terminal or damaged cable in the stop path",
+  "x": [
+   "A badly printed label on the button",
+   "A cable of the wrong colour in the duct",
+   "The ambient lighting level in the cabinet"
+  ],
+  "why": "An intermittent open in the NC path stops the machine like a pressed button."
+ },
+ {
+  "q": "Control supply is fine but the E-stop circuit reads 0 V after the button. What does this mean?",
+  "a": "The stop path is open at or before the point measured",
+  "x": [
+   "The machine is running correctly in that state",
+   "The coil is shorted at the supply side",
+   "The button is working correctly at that point"
+  ],
+  "why": "0 V after a point in the series chain means an open contact or break upstream."
+ },
+ {
+  "q": "With the supply off, what should an unpressed E-stop NC block read?",
+  "a": "Near 0 Ω (continuity)",
+  "x": [
+   "Open circuit (infinite resistance)",
+   "About 24 V on the meter",
+   "About 400 V on the meter"
+  ],
+  "why": "An unpressed NC contact closes the circuit."
+ },
+ {
+  "q": "What should the NC contact read once the button is pressed?",
+  "a": "Open circuit",
+  "x": [
+   "Near 0 Ω with a good continuity",
+   "About 24 V on the meter",
+   "About 400 V on the meter"
+  ],
+  "why": "Pressing opens the NC contact and breaks continuity."
+ },
+ {
+  "q": "With the supply on, a meter across an opened E-stop contact reads what?",
+  "a": "About the control voltage",
+  "x": [
+   "0 V, because an open contact drops no voltage",
+   "About 400 V only, whatever the control voltage",
+   "A random value that changes from reading to reading"
+  ],
+  "why": "An open contact in a live series circuit carries the full control voltage across it."
+ },
+ {
+  "q": "Why test E-stops regularly?",
+  "a": "To confirm the stop path still works",
+  "x": [
+   "To increase the speed of the motor",
+   "To clean the dust from the panel",
+   "To reset the timers inside the control circuit"
+  ],
+  "why": "The device can fail silently, so periodic functional tests are needed."
+ },
+ {
+  "q": "How should you test an E-stop device safely?",
+  "a": "With the machine running safely, press it and confirm the stop",
+  "x": [
+   "By bypassing the contact with a jumper wire",
+   "By pulling out the PE conductor from the panel",
+   "By removing the control fuse from its holder"
+  ],
+  "why": "A functional test proves the stop works in the actual machine state."
+ },
+ {
+  "q": "A 24 V relay coil draws 150 mA. What power does the coil use?",
+  "a": "3.6 W",
+  "x": [
+   "0.16 W",
+   "36 W",
+   "160 W"
+  ],
+  "why": "P = V × I = 24 × 0.15 = 3.6 W."
+ },
+ {
+  "q": "Four E-stop stations each have two NC channel contacts. How many NC contacts are in the circuit?",
+  "a": "8",
+  "x": [
+   "4",
+   "2",
+   "16"
+  ],
+  "why": "4 stations × 2 contacts = 8."
+ },
+ {
+  "q": "A 24 V relay coil of 480 Ω is fed from 24 V. What current flows?",
+  "a": "50 mA",
+  "x": [
+   "0.5 A",
+   "20 A",
+   "11.5 A"
+  ],
+  "why": "I = 24/480 = 0.05 A = 50 mA."
+ },
+ {
+  "q": "What should happen to hazardous motion when the E-stop is pressed on a motor with a brake?",
+  "a": "Power is removed and the brake applies",
+  "x": [
+   "The motor accelerates to the maximum speed",
+   "The brake releases so the load can run on",
+   "The contactor welds together in the closed position"
+  ],
+  "why": "A spring brake applies when its supply is removed, helping a quick stop."
+ },
+ {
+  "q": "Is a stop button (normal STOP) the same as an E-stop?",
+  "a": "No, STOP is for normal operation and E-stop is for emergencies",
+  "x": [
+   "Yes, they are identical in function and construction",
+   "Yes, as long as both buttons are coloured red",
+   "No, STOP is only for DC circuits and E-stop for AC"
+  ],
+  "why": "The normal stop is a control function; the E-stop is a safety function with latching."
+ },
+ {
+  "q": "What must happen to hazardous motion on loss of supply to an E-stop circuit?",
+  "a": "It must stop (fail-safe)",
+  "x": [
+   "It must continue to run until the end of the cycle",
+   "It must speed up to clear the hazard",
+   "It must reverse direction to unwind the load"
+  ],
+  "why": "Loss of power in the stop path de-energises the coils."
+ },
+ {
+  "q": "Why shouldn't an E-stop be a push-to-make (NO) button?",
+  "a": "A broken wire would leave no stop capability",
+  "x": [
+   "A normally open button is too noisy when operated",
+   "A normally open button is too heavy to latch",
+   "A normally open button has no mechanical latching"
+  ],
+  "why": "An NO circuit would give no stop if it failed."
+ },
+ {
+  "q": "Which state do the main contacts of a contactor take when the E-stop is pressed?",
+  "a": "Open",
+  "x": [
+   "Closed, welded together by the stop",
+   "Reversed, so the motor changes direction",
+   "Unchanged, until the overload relay trips"
+  ],
+  "why": "The coil drops out and the main contacts open."
+ },
+ {
+  "q": "Which device ensures that the E-stop restart needs a new START command?",
+  "a": "Seal-in (latching) contact on the contactor",
+  "x": [
+   "An autotransformer feeding the coil supply",
+   "A thermal fuse inside the pushbutton",
+   "A surge arrestor across the coil terminals"
+  ],
+  "why": "The seal-in contact drops when the coil loses power, so a new START is required."
+ },
+ {
+  "q": "Can an E-stop contact be used as a signalling input only?",
+  "a": "No, it must act on the power-carrying path",
+  "x": [
+   "Yes, a PLC input signal alone is enough",
+   "Yes, provided a 5 V supply is used for it",
+   "No, because the contact is always painted red"
+  ],
+  "why": "The E-stop function must remove power, not just send a signal."
+ },
+ {
+  "q": "Why use two channels into a safety relay?",
+  "a": "So one fault cannot cancel the stop",
+  "x": [
+   "To double the response speed of the stop",
+   "To reduce the control voltage on the relay",
+   "To remove the need for the control fuse"
+  ],
+  "why": "Redundancy covers single faults.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "Which of these is an example of an uncontrolled stop?",
+  "a": "Removing power from a coasting motor (category 0)",
+  "x": [
+   "Braking a motor down a ramp, then removing power",
+   "Using a VFD ramp to stop and then power off",
+   "Holding position with servo power switched on"
+  ],
+  "why": "Removing power with no control of deceleration is stop category 0.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which of these is an example of a controlled stop before power removal?",
+  "a": "A VFD ramps the motor to a halt, then power is removed",
+  "x": [
+   "The main contactor opens at once with no delay",
+   "The mains plug is pulled out of the socket",
+   "A fuse blows and the motor coasts to a stop"
+  ],
+  "why": "That is stop category 1.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Where are stop category 1 time delays usually set?",
+  "a": "On a delay relay that opens power after braking",
+  "x": [
+   "On the pilot lamp fitted in the pushbutton",
+   "On the mushroom head of the button itself",
+   "On the PE terminal of the control cabinet"
+  ],
+  "why": "The delay lets the drive or brake bring the load to rest before power is cut.",
+  "src": "iec61812_1"
+ },
+ {
+  "q": "Which type of relay provides the delay in a category 1 stop?",
+  "a": "A time-delay relay",
+  "x": [
+   "A flasher relay for lamps",
+   "A level relay for tanks",
+   "A pressure relay for pumps"
+  ],
+  "why": "A time relay keeps power on for the braking period.",
+  "src": "iec61812_1"
+ },
+ {
+  "q": "Which of the following would NOT be accepted as an E-stop device?",
+  "a": "A normal STOP pushbutton in green",
+  "x": [
+   "A latching rope-pull switch along the conveyor",
+   "A red mushroom head on a yellow background",
+   "A red mushroom button on a handheld pendant"
+  ],
+  "why": "An E-stop must be an identifiable red device with latching.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Which action is acceptable after an E-stop has been used?",
+  "a": "Find the cause, then reset and give a deliberate start",
+  "x": [
+   "Reset and rely on an automatic restart of the machine",
+   "Bypass the stop path so that work can go on",
+   "Hold the button down while the machine is running"
+  ],
+  "why": "The cause should be cleared before restart."
+ },
+ {
+  "q": "What is the effect of resetting the E-stop alone?",
+  "a": "It enables the circuit but does not start the machine",
+  "x": [
+   "It starts the machine at once",
+   "It switches off the control supply",
+   "It resets the motor overload relay"
+  ],
+  "why": "Reset only releases the lock; starting needs a separate command.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Which risk arises if the E-stop is wired in parallel with other devices?",
+  "a": "One closed branch would defeat the stop",
+  "x": [
+   "Contacts would run cooler and last longer",
+   "The transformer would run at a slower speed",
+   "The motor would turn faster than before"
+  ],
+  "why": "Parallel wiring lets another branch keep the circuit energised."
+ },
+ {
+  "q": "Why are E-stop buttons wired in series and not in parallel?",
+  "a": "Any one must be able to break the circuit",
+  "x": [
+   "To save cable in the cabinet and on site",
+   "For a lower voltage on the control wiring",
+   "For quieter operation of the contactor"
+  ],
+  "why": "Series means any single open contact interrupts the circuit."
+ },
+ {
+  "q": "How is a cross-fault between the two E-stop channels detected?",
+  "a": "By the safety relay monitoring both channels",
+  "x": [
+   "By the PE conductor of the control panel",
+   "By the motor running at the rated speed",
+   "By the lamp on the pushbutton station"
+  ],
+  "why": "Cross-fault detection compares the channel signals."
+ },
+ {
+  "q": "What should be done if the contact block of an E-stop falls off?",
+  "a": "Treat it as a failure: refit, then test the stop path",
+  "x": [
+   "Ignore it, since the button will still work",
+   "Paint over the gap and carry on working",
+   "Replace the block with a normally open one"
+  ],
+  "why": "A missing block can break the stop path."
+ },
+ {
+  "q": "Can an E-stop be wired through the PLC only?",
+  "a": "Not alone; a hardwired path should also exist",
+  "x": [
+   "Yes, a PLC alone is always enough",
+   "Only for 400 V machine supplies",
+   "Only if the PLC housing is painted red"
+  ],
+  "why": "A PLC failure could leave the stop ineffective.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "After an E-stop trip, which should be checked before reset?",
+  "a": "That the hazard is cleared",
+  "x": [
+   "That the pilot lamps are all on",
+   "That the cabinet door is closed",
+   "That the fuse holder has a red cap"
+  ],
+  "why": "Reset only after the people and machine are safe.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Which action is correct for an E-stop that is damaged?",
+  "a": "Replace it before running the machine",
+  "x": [
+   "Tape it up and keep using it",
+   "Paint over the damaged part of it",
+   "Remove it and leave the machine without it"
+  ],
+  "why": "A damaged device may fail to stop the machine."
+ },
+ {
+  "q": "Does an E-stop remove the need for an overload relay?",
+  "a": "No, they protect against different things",
+  "x": [
+   "Yes, they do exactly the same job",
+   "Yes, as long as the button is latched",
+   "No, but only on DC machines"
+  ],
+  "why": "The overload relay protects the motor; the E-stop protects people."
+ },
+ {
+  "q": "How many E-stop buttons are needed on a machine with two work stations?",
+  "a": "At least one at each station",
+  "x": [
+   "One in total for the whole machine",
+   "None, if the machine has an overload relay",
+   "Three in the control room only"
+  ],
+  "why": "Each station must offer quick access to a stop.",
+  "src": "iso13850"
+ },
+ {
+  "q": "What does stop category 2 mean?",
+  "a": "A controlled stop with power left available to the actuators",
+  "x": [
+   "An immediate removal of power from every actuator",
+   "A controlled stop that is followed by removal of all power",
+   "A stop that is carried out only by the PLC program"
+  ],
+  "why": "In category 2 the machine stops under control but power stays on, so it is not allowed for an emergency stop.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "What is emergency switching-off meant to prevent?",
+  "a": "Electric shock or fire hazards caused by electrical energy",
+  "x": [
+   "Mechanical hazards from moving machine parts only",
+   "Overheating of the motor during continuous normal duty",
+   "Nuisance tripping of the motor overload relay in use"
+  ],
+  "why": "Emergency switching-off removes the electrical supply when electricity itself is the danger.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which stop category must emergency switching-off use?",
+  "a": "Category 0",
+  "x": [
+   "Category 1",
+   "Category 2",
+   "Category 3"
+  ],
+  "why": "Removing the supply is done directly, so it is an uncontrolled stop of category 0.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Why is a single-channel E-stop circuit weaker than a dual-channel one?",
+  "a": "One welded or failed contact can leave no stop function",
+  "x": [
+   "It needs a higher control voltage to operate correctly",
+   "It cannot be wired in series with other buttons at all",
+   "It always latches in the pressed position for good"
+  ],
+  "why": "With only one contact in the stop path, a single fault can remove the protective function.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "One contactor's main contacts have welded closed. What happens when the E-stop is pressed?",
+  "a": "The coil drops but the motor stays powered",
+  "x": [
+   "The motor reverses its direction of rotation",
+   "The control transformer is disconnected",
+   "The overload relay opens the contacts again"
+  ],
+  "why": "The coil loses supply, but a welded pole keeps passing current, so a second contactor is used in high-risk designs."
+ },
+ {
+  "q": "Why are two contactors sometimes put in series in the motor circuit with an E-stop?",
+  "a": "So one welded contactor does not stop the motor from being switched off",
+  "x": [
+   "So the motor receives twice the normal starting current",
+   "So the coil voltage on each contactor can be halved",
+   "So that no overload relay is needed for the motor"
+  ],
+  "why": "Redundancy means that if one contactor fails closed, the other can still remove power.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "What is the first event in the chain when an E-stop is pressed in a basic circuit?",
+  "a": "Its NC contact opens the coil supply path",
+  "x": [
+   "The motor main contacts open at the same moment",
+   "The motor speed falls to zero before anything else",
+   "The control transformer is switched off at the feeder"
+  ],
+  "why": "The coil only drops after the NC contact has opened, then the main contacts follow."
+ },
+ {
+  "q": "What happens to the seal-in contact when the E-stop opens the circuit?",
+  "a": "It opens when the contactor drops out",
+  "x": [
+   "It stays closed and keeps holding the coil in",
+   "It welds in the closed position at once",
+   "It reverses the motor direction on release"
+  ],
+  "why": "The auxiliary contact follows the contactor, so the hold-in path is gone after the stop."
+ },
+ {
+  "q": "A conveyor belt at 0.5 m/s stops uniformly in 1.2 s. How far does it travel while stopping?",
+  "a": "0.3 m",
+  "x": [
+   "0.6 m",
+   "0.42 m",
+   "0.9 m"
+  ],
+  "why": "With constant deceleration, distance = v × t / 2 = 0.5 × 1.2 / 2 = 0.3 m."
+ },
+ {
+  "q": "A VFD ramps from 50 Hz to zero in 5 s on a category 1 stop. What is the ramp rate?",
+  "a": "10 Hz/s",
+  "x": [
+   "0.1 Hz/s",
+   "250 Hz/s",
+   "55 Hz/s"
+  ],
+  "why": "50 Hz / 5 s = 10 Hz per second."
+ },
+ {
+  "q": "Which standard covers electromechanical control circuit devices such as pushbuttons?",
+  "a": "IEC 60947-5-1",
+  "x": [
+   "IEC 60947-3 on switches and disconnectors",
+   "IEC 60898-1 on household breakers",
+   "IEC 61008-1 on residual current breakers"
+  ],
+  "why": "Part 5-1 of IEC 60947 covers electromechanical control circuit devices.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Why do many machines require a manual reset after an E-stop?",
+  "a": "So a person checks that the hazard area is safe before restarting",
+  "x": [
+   "So the motor can cool down for about ten minutes first",
+   "So the contactor coil can be replaced by the technician",
+   "So the supply voltage can be measured at the panel"
+  ],
+  "why": "A deliberate reset makes a person confirm the situation before motion is allowed again.",
+  "src": "iso13850"
+ },
+ {
+  "q": "Pressing the E-stop at station 1 stops the machine but station 2 has no effect. What is likely?",
+  "a": "Station 2 contact is bridged or not in the series chain",
+  "x": [
+   "The motor overload relay is set too low for the load",
+   "The control transformer is too small for the coils",
+   "The supply phase sequence is reversed at the infeed"
+  ],
+  "why": "An NC contact that is jumpered or not wired in series cannot break the circuit."
+ },
+ {
+  "q": "After E-stop reset the safety relay stays off while both channels read closed. What is likely?",
+  "a": "The reset pushbutton circuit is open or not wired",
+  "x": [
+   "The motor is too heavy for the contactor rating",
+   "The supply frequency is far too high",
+   "The PE conductor is the wrong colour"
+  ],
+  "why": "A manual reset circuit needs a closing contact before the relay's outputs energise."
+ },
+ {
+  "q": "Why must an E-stop contact have a rating suited to the control voltage and current?",
+  "a": "An overstressed contact can weld or wear and fail to open",
+  "x": [
+   "Contacts only operate correctly when the current is low",
+   "The button would otherwise not light up when pressed",
+   "The PE terminal would need a bigger load to balance it"
+  ],
+  "why": "A contact used above its rating can degrade, risking failure of the safety function.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "When is stopping a machine with category 0 power removal preferred?",
+  "a": "When the quickest removal of energy is wanted and coasting is harmless",
+  "x": [
+   "When the load needs a slow controlled ramp to avoid damage",
+   "When the machine has a heavy swinging load on it",
+   "When a VFD must hold torque until it reaches standstill"
+  ],
+  "why": "Category 0 suits machines that are safe to coast down after power is removed.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Where are a machine's E-stop buttons usually wired relative to the control transformer?",
+  "a": "From the secondary fuse through all E-stop contacts to the coils",
+  "x": [
+   "On the primary side of the transformer across two phases",
+   "Between the transformer secondary and the PE terminal",
+   "In parallel with the START button of the motor starter"
+  ],
+  "why": "The stop path starts at the secondary and passes through all E-stop contacts before the coils."
+ },
+ {
+  "q": "What does the pushed-in position of a latched mushroom button show?",
+  "a": "A stop command is active and the circuit is open",
+  "x": [
+   "The machine is running normally at full speed",
+   "The coil voltage on the contactor is correct",
+   "The motor overload relay has tripped"
+  ],
+  "why": "The button stays down so everyone can see that the E-stop is active.",
+  "src": "iec60947_5_5"
+ },
+ {
+  "q": "Why is the E-stop usually the first device in the stop path chain?",
+  "a": "So it overrides every other command downstream",
+  "x": [
+   "So it can be reached from the transformer only",
+   "So it uses less cable",
+   "So it is easier to paint"
+  ],
+  "why": "Placing it ahead of other control contacts makes sure nothing after it can bypass it."
+ },
+ {
+  "q": "Which wiring error would make an E-stop button useless without anyone noticing?",
+  "a": "Connecting its contacts in parallel with a held-in circuit",
+  "x": [
+   "Using a button with a larger mushroom head fitted",
+   "Choosing a longer cable run between stations",
+   "Painting the button box yellow instead of grey"
+  ],
+  "why": "A parallel bridge around the contact keeps the circuit alive when the button opens."
+ },
+ {
+  "q": "What protects against the E-stop wires touching each other (a cross-fault) in dual-channel wiring?",
+  "a": "Safety relay cross-fault detection",
+  "x": [
+   "A larger fuse in the control supply",
+   "A bigger mushroom head on the button",
+   "A longer cable between the two stations"
+  ],
+  "why": "The relay compares both channels and detects a short between them.",
+  "src": "iso13849_1"
+ },
+ {
+  "q": "Which fault in the E-stop series circuit is fail-safe, because it stops the machine by itself?",
+  "a": "An open circuit from a broken conductor",
+  "x": [
+   "A short across the NC contacts of one button",
+   "A bypass link fitted over the contact",
+   "A weld on the pole of the main contactor"
+  ],
+  "why": "A broken conductor is fail-safe: it opens the circuit and stops the machine."
+ },
+ {
+  "q": "Which wire fault in an E-stop circuit is dangerous?",
+  "a": "A short across the NC contact",
+  "x": [
+   "A broken conductor",
+   "A loose terminal on the coil side",
+   "A blown fuse"
+  ],
+  "why": "A short bridges the contact, so pressing the button does not interrupt the circuit."
+ },
+ {
+  "q": "Why must the E-stop contact block be firmly attached to the button?",
+  "a": "A detached block may fail to open when the button is pressed",
+  "x": [
+   "It makes the whole button assembly a little lighter",
+   "It stores energy for the brake release",
+   "It lowers the control voltage on the wiring"
+  ],
+  "why": "A loose block may not be moved by the actuator, so it can fail to break the circuit.",
+  "src": "iec60947_5_5"
+ },
+ {
+  "q": "Which of these markings identifies an auxiliary NC contact?",
+  "a": "21-22",
+  "x": [
+   "13-14",
+   "A1-A2",
+   "97-98"
+  ],
+  "why": "21-22 is a normally closed auxiliary contact; 13-14 is normally open.",
+  "src": "iec60947_5_1"
+ },
+ {
+  "q": "Which design choice makes the E-stop independent from a PLC fault?",
+  "a": "A hardwired stop path that cuts power to the coils directly",
+  "x": [
+   "Using only the PLC output to drop the coils",
+   "Adding a metal screen around the PLC",
+   "Using a larger PLC with more outputs"
+  ],
+  "why": "A hardwired path keeps working if the PLC program or hardware fails.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "How does a technician find an open contact in a live series E-stop chain?",
+  "a": "Measure voltage along the chain and find where it drops to zero",
+  "x": [
+   "Disconnect all the wires at once and then reconnect them",
+   "Replace every button in the chain with a new one",
+   "Measure the motor winding resistance with the supply on"
+  ],
+  "why": "Voltage is present up to the open contact and absent beyond it."
+ }
+]

@@ -2,9 +2,11 @@
 //! same code runs in the desktop app, in tests and in the browser (wasm32).
 
 pub mod components;
+pub mod config;
 pub mod examples;
 pub mod export;
 pub mod geom;
+pub mod glossary;
 pub mod iso;
 pub mod layout;
 pub mod lessons;

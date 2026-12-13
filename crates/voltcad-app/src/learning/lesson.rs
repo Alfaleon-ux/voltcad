@@ -304,7 +304,7 @@ impl VoltApp {
                     ui.add_space(M);
                     ui.horizontal_wrapped(|ui| {
                         self.bookmark_button(ui, &l.id);
-                        if hub::pill(ui, "START QUIZ", !l.quiz.is_empty()).clicked() {
+                        if hub::pill(ui, "START QUIZ", !lessons::bank(&l.id).is_empty()).clicked() {
                             act = Some(Act::Quiz);
                         }
                     });
@@ -320,10 +320,12 @@ impl VoltApp {
         let done = self.settings.completed_lessons.contains(&l.id);
         let (show, motion) = (self.settings.show_mascot, !self.settings.reduce_motion);
         let several = self.visible_lessons(None).len() > 1;
-        let line = match (l.quiz.len(), done) {
+        let n = lessons::bank(&l.id).len();
+        let ten = format!("{} OF {n} QUESTIONS", n.min(lessons::ROUND));
+        let line = match (n, done) {
             (0, _) => "THAT'S THE LESSON.".to_string(),
-            (q, true) => format!("DONE! {q} QUESTION{} TO REVISIT?", if q == 1 { "" } else { "S" }),
-            (q, false) => format!("{q} QUESTION{}. READY?", if q == 1 { "" } else { "S" }),
+            (_, true) => format!("DONE! {ten} TO REVISIT?"),
+            (_, false) => format!("{ten}. READY?"),
         };
         hub::frame(ui, 16, |ui| {
             let left = |ui: &mut Ui| {
@@ -336,7 +338,7 @@ impl VoltApp {
                     }
                 }
                 hub::text(ui, RichText::new(&line).monospace().size(T_BODY).strong().color(ink()));
-                hub::pill(ui, "START QUIZ", !l.quiz.is_empty()).clicked().then_some(Act::Quiz)
+                hub::pill(ui, "START QUIZ", !lessons::bank(&l.id).is_empty()).clicked().then_some(Act::Quiz)
             };
             let nav = |ui: &mut Ui, back: bool| hub::pill(ui, if back { "← PREV" } else { "NEXT →" }, several).clicked().then_some(Act::Step(if back { -1 } else { 1 }));
             if ui.available_width() >= 640.0 {

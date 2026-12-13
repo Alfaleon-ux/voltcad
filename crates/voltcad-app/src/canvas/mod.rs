@@ -326,11 +326,11 @@ impl Canvas {
     fn env_controls(&mut self, ui: &mut Ui, c: &mut Component, live: Option<(bool, f64)>) -> bool {
         let mut changed = false;
         let small = |s: String| egui::RichText::new(s).monospace().size(11.5);
-        ui.label(small(format!("{} // {}", c.designator, c.kind.info().name.to_uppercase())).color(ink()));
+        ui.label(small(format!("{} // {}", c.designator, voltcad_core::config::name(c).to_uppercase())).color(ink()));
         ui.label(small("TEST STATE (SAVED WITH THE FILE)".into()).size(9.5).color(dim()));
         ui.add_space(4.0);
-        match c.kind.lib().map(|d| &d.model) {
-            Some(m @ Model::Sensor { param, unit, min, max, def, set, out, below, nc }) => {
+        match crate::config::model(c).as_deref() {
+            Some(m @ Model::Sensor { param, unit, min, max, def, set, out, below, nc, .. }) => {
                 let mut x = c.env.unwrap_or(*def);
                 ui.label(small(format!("{param} ({unit})")).color(dim()));
                 if ui.add(egui::Slider::new(&mut x, *min..=*max).suffix(format!(" {unit}"))).changed() {
@@ -358,7 +358,7 @@ impl Canvas {
                 });
             }
             _ => {
-                let momentary = matches!(c.kind, Kind::PushNO | Kind::PushNC) || matches!(c.kind.lib().map(|d| &d.model), Some(Model::Switch { op: Op::Momentary, .. }));
+                let momentary = crate::config::momentary(c);
                 ui.horizontal(|ui| {
                     if momentary {
                         let b = ui.add(egui::Button::new(small("HOLD TO PRESS".into())).min_size(vec2(120.0, 28.0)));
@@ -759,8 +759,9 @@ impl Canvas {
                         painter.rect_filled(Rect::from_two_pos(xf(vec2(-16.0, -10.0)), xf(vec2(16.0, 10.0))), 0.0, ink());
                     }
                     Kind::PilotLamp | Kind::Led | Kind::Buzzer if s.glow > 0.05 => {
-                        painter.circle_filled(xf(Vec2::ZERO), 21.0 * zs, ink().gamma_multiply(0.12 * s.glow));
-                        painter.circle_filled(xf(Vec2::ZERO), 12.0 * zs, ink().gamma_multiply(s.glow));
+                        let col = crate::config::colour(c).map_or(ink(), crate::theme::lens_color);
+                        painter.circle_filled(xf(Vec2::ZERO), 21.0 * zs, col.gamma_multiply(0.2 * s.glow));
+                        painter.circle_filled(xf(Vec2::ZERO), 12.0 * zs, col.gamma_multiply(s.glow));
                     }
                     Kind::Heater if s.glow > 0.05 => {
                         painter.rect_filled(Rect::from_two_pos(xf(vec2(-8.0, -20.0)), xf(vec2(8.0, 20.0))), 0.0, ink().gamma_multiply(0.6 * s.glow));
@@ -950,7 +951,7 @@ impl Canvas {
                 if let (Some(ci), Some(model)) = (hovered_comp, lib_model) {
                     match model {
                         Model::Breaker { .. } if r.state[ci].tripped => r.reset_breaker(p, ci),
-                        Model::Switch { op: Op::Momentary, .. } => {
+                        Model::Switch { op: Op::Momentary, .. } if crate::config::momentary(&p.components[ci]) => {
                             p.components[ci].actuated = true;
                             self.held = Some(ci);
                         }
@@ -959,7 +960,7 @@ impl Canvas {
                             c.position = c.position.saturating_add(1) % n;
                             c.actuated = c.position != 0;
                         }
-                        Model::Switch { op: Op::Toggle, .. } | Model::Breaker { .. } => {
+                        Model::Switch { op: Op::Toggle | Op::Momentary, .. } | Model::Breaker { .. } => {
                             let c = &mut p.components[ci];
                             c.actuated = !c.actuated;
                         }
@@ -970,7 +971,7 @@ impl Canvas {
                     let tripped = p.components.iter().zip(&r.state).any(|(k, s)| k.kind == Kind::Overload && k.designator == des && s.tripped);
                     let c = &mut p.components[ci];
                     match c.kind {
-                        Kind::PushNO | Kind::PushNC => {
+                        Kind::PushNO | Kind::PushNC if crate::config::momentary(c) => {
                             c.actuated = true;
                             self.held = Some(ci);
                         }

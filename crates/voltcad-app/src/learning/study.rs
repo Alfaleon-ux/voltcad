@@ -137,7 +137,7 @@ impl VoltApp {
         let id = iso::models().get(k).map_or("", |m| m.id.as_str());
         if let Some(i) = LESSONS.iter().find(|x| x.0 == id).and_then(|x| lessons().iter().position(|l| l.id == x.1)) {
             self.hub.lesson = i;
-            (self.hub.quiz_q, self.hub.quiz_pick, self.hub.quiz_right) = (0, None, 0);
+            self.hub.reset_quiz();
         }
     }
 

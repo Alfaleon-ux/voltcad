@@ -259,7 +259,7 @@ impl Netlist {
         s += "\n* COMPONENTS\n";
         for (ci, c) in p.components.iter().enumerate() {
             let pins: Vec<String> = (0..c.pin_count()).map(|i| format!("{}={}", c.pin_label(i), self.pin_net_name(ci, i))).collect();
-            s += &format!("{:<6} {:<28} {:<14} {}\n", c.designator, c.kind.info().name, c.value, pins.join(" "));
+            s += &format!("{:<6} {:<28} {:<14} {}\n", c.designator, crate::config::name(c), c.value, pins.join(" "));
         }
         s
     }

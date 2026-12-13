@@ -173,6 +173,7 @@ impl Project {
         p.migrate()?;
         p.validate()?;
         p.clamp_sheets();
+        crate::config::sync(&mut p);
         Ok(p)
     }
 
@@ -207,6 +208,7 @@ impl Project {
             c.rot %= 4;
             c.position = c.position.min(7);
             c.env = c.env.filter(|x| x.is_finite());
+            crate::config::clean(c);
         }
         if self.wires.iter().any(|w| w.points.len() > 10_000 || w.points.iter().any(|q| !fin(q[0]) || !fin(q[1]))) {
             return Err("a wire has invalid points".into());

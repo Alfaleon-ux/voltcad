@@ -13,10 +13,11 @@ fn main() -> eframe::Result {
     let lesson = value("--lesson").cloned();
     let explode: f32 = value("--explode").and_then(|v| v.parse().ok()).unwrap_or(0.0);
     let size = value("--size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?])).unwrap_or([1600.0f32, 900.0]);
+    let select = value("--select").cloned();
     let play = args.iter().any(|a| a == "--play");
     let hub = args.iter().position(|a| a == "--hub").and_then(|i| args.get(i + 1)).cloned();
     // A project passed on the command line (Windows double-click, `open VoltCAD.app --args file.voltcad`).
-    let file = args.iter().skip(1).enumerate().find(|(k, a)| !a.starts_with("--") && (*k == 0 || !matches!(args[*k].as_str(), "--screenshot" | "--icons" | "--hub" | "--study" | "--lesson" | "--explode" | "--size")) && [".voltcad", ".json", ".ron"].iter().any(|e| a.to_lowercase().ends_with(e))).map(|(_, a)| std::path::PathBuf::from(a));
+    let file = args.iter().skip(1).enumerate().find(|(k, a)| !a.starts_with("--") && (*k == 0 || !matches!(args[*k].as_str(), "--screenshot" | "--icons" | "--hub" | "--study" | "--lesson" | "--explode" | "--size" | "--select")) && [".voltcad", ".json", ".ron"].iter().any(|e| a.to_lowercase().ends_with(e))).map(|(_, a)| std::path::PathBuf::from(a));
     // --icons <folder>: write the Voltå icon PNGs (used by scripts/make-icons.sh), then quit.
     if let Some(dir) = args.iter().position(|a| a == "--icons").and_then(|i| args.get(i + 1)) {
         for size in [16u32, 32, 64, 128, 256, 512, 1024] {
@@ -66,7 +67,7 @@ fn main() -> eframe::Result {
         if let Some(f) = file {
             a.open_file(f);
         }
-        // --hub home|learning|settings|feedback|donate: open a hub (for screenshots and links).
+        // --hub home|learning|glossary|quiz|settings|feedback|donate: open a hub (for screenshots and links).
         if let Some(h) = hub {
             use voltcad_app::hubs::HubKind::*;
             let k = match h.as_str() {
@@ -74,11 +75,12 @@ fn main() -> eframe::Result {
                 "settings" => Some(Settings),
                 "feedback" => Some(Feedback),
                 "donate" => Some(Donate),
-                "learning" => Some(Learning),
+                "learning" | "glossary" | "quiz" => Some(Learning),
                 _ => None,
             };
             if let Some(k) = k {
                 a.open_hub(k);
+                a.show_learn_view(&h);
             }
         }
         if let Some(k) = study.and_then(|id| voltcad_core::iso::find(&id)) {
@@ -86,6 +88,10 @@ fn main() -> eframe::Result {
         }
         if let Some(i) = lesson.and_then(|id| voltcad_core::lessons::lessons().iter().position(|l| l.id == id)) {
             a.open_lesson(i);
+        }
+        // --select <tag>: select a part, so its settings are in view (for screenshots).
+        if let Some(tag) = select {
+            a.select_tag(&tag);
         }
         // --play: start the simulation (for screenshots).
         if play {

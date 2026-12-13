@@ -1195,7 +1195,7 @@ impl VoltApp {
         for r in &mut rows {
             let c = &self.project.components[r.1];
             let n = self.project.components.iter().filter(|k| k.kind == Kind::Terminal && k.designator == c.designator).count();
-            let name = if short_name(c.kind).is_empty() { c.kind.info().name.to_uppercase() } else { short_name(c.kind).to_string() };
+            let name = if short_name(c.kind).is_empty() { voltcad_core::config::name(c).to_uppercase() } else { short_name(c.kind).to_string() };
             let value = c.value.to_uppercase();
             r.2 = if c.kind == Kind::Terminal {
                 format!("{name} ({n}P)")
@@ -1206,6 +1206,7 @@ impl VoltApp {
             };
         }
         let list_h = 260.0;
+        let mut listed = false;
         egui::ScrollArea::vertical().id_salt("devlist").max_height(list_h).auto_shrink([false, true]).show(ui, |ui| {
             for (tag, ci, desc) in rows.iter().filter(|r| q.is_empty() || r.0.to_uppercase().contains(&q) || r.2.contains(&q)) {
                 let members: Vec<usize> = self.project.components.iter().enumerate().filter(|(_, k)| &k.designator == tag && k.kind != Kind::Ground).map(|(i, _)| i).collect();
@@ -1229,6 +1230,7 @@ impl VoltApp {
                         ui.painter().line_segment([pos2(r.left(), r.bottom() + 1.0), pos2(r.right(), r.bottom() + 1.0)], Stroke::new(1.0, ink()));
                     }
                     if resp.clicked() {
+                        listed = true;
                         self.canvas.sel = Sel::Comp(*ci);
                         self.canvas.highlight.extend(members.iter().copied());
                     }
@@ -1236,10 +1238,17 @@ impl VoltApp {
                 ui.add_space(XS);
             }
         });
+        // A part picked on the sheet brings its properties into view; a click in the list above leaves the list where it is.
+        let seen = egui::Id::unique("props_sel");
+        let before = ui.data(|d| d.get_temp::<Sel>(seen));
+        ui.data_mut(|d| d.insert_temp(seen, self.canvas.sel));
         if !matches!(self.canvas.sel, Sel::None) {
             ui.add_space(XS);
-            ui.separator();
-            egui::ScrollArea::vertical().id_salt("props").show(ui, |ui| self.properties(ui));
+            let line = ui.separator();
+            if !listed && before != Some(self.canvas.sel) {
+                line.scroll_to_me(Some(egui::Align::TOP));
+            }
+            self.properties(ui);
         }
     }
 
@@ -1305,7 +1314,7 @@ impl VoltApp {
         match self.canvas.sel {
             Sel::Comp(ci) if ci < self.project.components.len() => {
                 let kind = self.project.components[ci].kind;
-                ui.label(t(format!("PROPERTIES // {}", kind.info().name)).size(T_CAPTION).color(dim()));
+                ui.label(t(format!("PROPERTIES // {}", voltcad_core::config::name(&self.project.components[ci]))).size(T_CAPTION).color(dim()));
                 egui::Grid::new("props").num_columns(2).spacing([10.0, 5.0]).show(ui, |ui| {
                     let c = &mut self.project.components[ci];
                     ui.label(t("TAG").color(dim()));
@@ -1341,6 +1350,7 @@ impl VoltApp {
                         ui.end_row();
                     }
                 });
+                self.datasheet_fields(ui, ci, edit);
                 if let Some(rt) = &self.rt {
                     let s = &rt.state[ci];
                     let c = &self.project.components[ci];
@@ -1393,6 +1403,69 @@ impl VoltApp {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// The settings this device has on its datasheet: contact form, colour, range, trip class, output...
+    fn datasheet_fields(&mut self, ui: &mut Ui, ci: usize, edit: bool) {
+        use crate::config::{self, Ctl};
+        let fields = config::fields(&self.project.components[ci]);
+        let source = config::source(&self.project.components[ci]);
+        if fields.is_empty() && source.is_empty() {
+            return;
+        }
+        ui.add_space(XS);
+        ui.label(t("SETTINGS // DATASHEET").size(T_CAPTION).color(dim()));
+        let mut change = None;
+        egui::Grid::new(("datasheet", ci)).num_columns(2).spacing([10.0, 5.0]).show(ui, |ui| {
+            for f in &fields {
+                let name = ui.label(t(f.label).color(dim()));
+                ui.add_enabled_ui(edit, |ui| match &f.ctl {
+                    Ctl::Choice(o) if o.len() <= 3 && o.iter().map(String::len).sum::<usize>() < 18 => {
+                        ui.horizontal(|ui| {
+                            for v in o {
+                                if ui.add(egui::Button::selectable(*v == f.now, t(v))).clicked() {
+                                    change = Some((f.key, v.clone()));
+                                }
+                            }
+                        });
+                    }
+                    Ctl::Choice(o) => {
+                        let shown = if f.now.is_empty() { "CHOOSE" } else { &f.now };
+                        let combo = egui::ComboBox::from_id_salt((ci, f.key)).width(150.0).selected_text(t(shown)).show_ui(ui, |ui| {
+                            for v in o {
+                                if ui.selectable_label(*v == f.now, t(v)).clicked() {
+                                    change = Some((f.key, v.clone()));
+                                }
+                            }
+                        });
+                        combo.response.labelled_by(name.id);
+                    }
+                    Ctl::Number { min, max, unit } => {
+                        let mut v: f64 = f.now.parse().unwrap_or(*min);
+                        let step = (v.abs() * 0.01).max(0.01);
+                        let drag = egui::DragValue::new(&mut v).range(*min..=*max).speed(step).max_decimals(2).suffix(format!(" {unit}"));
+                        if ui.add(drag).on_hover_text(format!("{min} to {max} {unit}: drag, or click and type")).labelled_by(name.id).changed() {
+                            change = Some((f.key, v.to_string()));
+                        }
+                    }
+                });
+                ui.end_row();
+            }
+        });
+        if !source.is_empty() {
+            ui.add(egui::Label::new(RichText::new(source).size(T_CAPTION).color(dim())).wrap());
+        }
+        if let Some((key, v)) = change {
+            config::set(&mut self.project, ci, key, &v);
+        }
+    }
+
+    /// `--select <tag>`: select the first part with this tag.
+    pub fn select_tag(&mut self, tag: &str) {
+        if let Some(i) = self.project.components.iter().position(|c| c.designator == tag) {
+            self.canvas.sel = Sel::Comp(i);
+            self.settings.panels = [true, false, false];
         }
     }
 
@@ -1878,6 +1951,7 @@ impl eframe::App for VoltApp {
                 hs.finish()
             };
             if h != self.nl_hash {
+                crate::config::sync(&mut self.project);
                 self.nl = netlist::build(&self.project);
                 self.nl_hash = h;
             }

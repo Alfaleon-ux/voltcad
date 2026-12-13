@@ -1,0 +1,1112 @@
+[
+ {
+  "q": "An aM fuse protects against...",
+  "a": "Short circuit only (motor back-up)",
+  "x": [
+   "Overload only, for the motor windings",
+   "Both overload and short circuit in any circuit",
+   "Earth leakage current in the supply cable"
+  ],
+  "why": "aM is a partial-range fuse for short circuits; overload protection must come from an overload relay."
+ },
+ {
+  "q": "What does the first letter in a fuse class such as gG indicate?",
+  "a": "g means full-range breaking capacity",
+  "x": [
+   "g means a gap fitted in the link",
+   "g means a ground connection",
+   "g means the fuse is for generators only"
+  ],
+  "why": "Fuse classes starting with g can interrupt from the smallest melting current up to the rated breaking capacity.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "What does the letter a mean in a fuse class such as aM?",
+  "a": "Partial-range breaking capacity",
+  "x": [
+   "Full-range breaking capacity from the smallest overload",
+   "Alternating current use only, not for DC",
+   "Automatic reset after the fault has cleared"
+  ],
+  "why": "a-class fuses clear only high overcurrents and need a separate device for small overloads.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "What does the second letter G in gG indicate?",
+  "a": "General use, mainly cable and line protection",
+  "x": [
+   "Generator protection, for alternator output circuits only",
+   "Ground fault sensing with a built-in test key",
+   "Glass body, with a visible wire element inside"
+  ],
+  "why": "gG fuses are the standard full-range type for general industrial and installation use.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "What does the second letter M in aM indicate?",
+  "a": "Protection of motor circuits",
+  "x": [
+   "Maximum current rating for the highest load only",
+   "Measuring circuits such as voltage transformers",
+   "Manual reset by pressing the cap after a fault"
+  ],
+  "why": "aM fuses are designed to ride through motor starting current and clear short circuits.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "What does the class letter combination aR describe?",
+  "a": "A partial-range fuse for semiconductor protection",
+  "x": [
+   "A full-range fuse for semiconductors",
+   "A partial-range fuse for general cable protection",
+   "A resettable fuse that closes again after cooling"
+  ],
+  "why": "R stands for semiconductor protection, and a means partial-range breaking capacity."
+ },
+ {
+  "q": "What does the class gR describe?",
+  "a": "A full-range fuse for semiconductor protection",
+  "x": [
+   "A partial-range fuse for motor short-circuit back-up",
+   "A general fuse that protects a long cable run",
+   "A glass fuse for a small electronic control circuit"
+  ],
+  "why": "gR fuses protect power electronics such as thyristors and drives over the full range."
+ },
+ {
+  "q": "Which fuse class is a full-range fuse for general cable protection?",
+  "a": "gG",
+  "x": [
+   "aM",
+   "aR",
+   "gR"
+  ],
+  "why": "gG covers both overload and short circuit with a single element.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "Which fuse class is used for motor short-circuit back-up and needs a separate overload relay?",
+  "a": "aM",
+  "x": [
+   "gG",
+   "gR",
+   "aR"
+  ],
+  "why": "The partial-range aM fuse leaves overload to the relay."
+ },
+ {
+  "q": "Which fuse type is chosen to protect thyristors and rectifiers inside drives?",
+  "a": "Semiconductor fuse (aR or gR)",
+  "x": [
+   "A standard gG cable fuse of the same current rating",
+   "An aM motor fuse of the same current rating",
+   "A glass control fuse of a few amperes"
+  ],
+  "why": "Semiconductor fuses are very fast, so they limit let-through energy to a level the devices survive."
+ },
+ {
+  "q": "A fuse protects a circuit by...",
+  "a": "Melting a calibrated element to open the circuit",
+  "x": [
+   "Bending a bimetal strip until a contact opens",
+   "Pulling in a coil that opens a contact",
+   "Sensing the voltage and sending a trip signal to a relay"
+  ],
+  "why": "The sacrificial link melts when the current is too high for long enough."
+ },
+ {
+  "q": "Can a blown fuse be reset?",
+  "a": "No, the fuse link must be replaced",
+  "x": [
+   "Yes, by pressing the indicator on its cap",
+   "Yes, once it has cooled down for a few minutes",
+   "Yes, by turning it a quarter turn in the holder"
+  ],
+  "why": "The melted element is destroyed, so a new fuse link is needed."
+ },
+ {
+  "q": "What should a replacement fuse match to the original?",
+  "a": "The same class, rated current and voltage",
+  "x": [
+   "Only the same colour of the end cap",
+   "Only the same length of the cartridge body",
+   "Only the same maker and the same batch number"
+  ],
+  "why": "A different type or rating could leave the cable or equipment unprotected."
+ },
+ {
+  "q": "Why must you never replace a fuse with a larger rating to stop it from blowing?",
+  "a": "The cable and equipment may overheat unprotected",
+  "x": [
+   "The fuse would glow too brightly in the holder",
+   "The supply would turn into DC at the fuse",
+   "The larger fuse would not fit the fuse holder"
+  ],
+  "why": "The fuse is sized to protect the cable, so a larger one defeats its purpose."
+ },
+ {
+  "q": "Why must a blown fuse never be bridged with a wire?",
+  "a": "The circuit would have no overcurrent protection",
+  "x": [
+   "The wire would be too heavy for the holder",
+   "The voltage across the circuit would double at any time",
+   "The wire would act as a lamp and light up"
+  ],
+  "why": "A wire does not melt in a controlled way, which risks fire and damage."
+ },
+ {
+  "q": "In a three-phase circuit, which conductors are fused?",
+  "a": "The phase conductors, never the PE",
+  "x": [
+   "Only the PE conductor of the circuit",
+   "Only the neutral conductor of the circuit",
+   "Only the 24 V control wires of the circuit"
+  ],
+  "why": "The PE must stay continuous for safety, so it is never fused.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "Why must a fuse never be fitted in the protective earth conductor?",
+  "a": "If it blows, exposed metal parts could become live with no earth path",
+  "x": [
+   "It would raise the voltage of the phase conductors in a fault",
+   "It would block the neutral return current of the circuit",
+   "It would melt the cable on the supply side of the circuit"
+  ],
+  "why": "A broken earth path removes the protection against electric shock.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "A fuse blows repeatedly soon after it is replaced. What is the most likely cause?",
+  "a": "A short or earth fault downstream",
+  "x": [
+   "The fuse is too clean for the holder",
+   "The panel is too dry in the room",
+   "The cable run is too long to carry the load"
+  ],
+  "why": "A persistent fault draws high current each time the supply is restored."
+ },
+ {
+  "q": "A fuse blows only when a motor starts. What is a likely cause?",
+  "a": "Wrong fuse type or too small a rating for the start current",
+  "x": [
+   "The motor is too quiet when it starts up under load",
+   "The fuse is too new and has not aged in the holder",
+   "The pilot lamp on the control station door has blown"
+  ],
+  "why": "A gG fuse that is too small, or the wrong class, cannot ride through the start current."
+ },
+ {
+  "q": "What is the right fuse class for the short-circuit protection of a motor feeder with an overload relay?",
+  "a": "aM",
+  "x": [
+   "gR",
+   "aR",
+   "gG sized at the motor full-load current"
+  ],
+  "why": "The aM fuse is made for motors and coordinates with the overload relay."
+ },
+ {
+  "q": "What is the combination used for motor feeders in a typical starter?",
+  "a": "aM fuse plus overload relay",
+  "x": [
+   "A gG fuse alone, with no relay at all",
+   "An aR fuse plus a pilot lamp on the door",
+   "An overload relay alone, with no fuse upstream"
+  ],
+  "why": "The fuse clears short circuits and the relay protects against overload."
+ },
+ {
+  "q": "Fuses in control transformer circuits are usually placed...",
+  "a": "On both the primary and secondary sides",
+  "x": [
+   "Only in the neutral of the supply",
+   "Only in the earth wire of the transformer",
+   "Only in the load wiring after the contactor"
+  ],
+  "why": "The primary fuse protects the transformer and the secondary one protects the control circuit."
+ },
+ {
+  "q": "Why can a control transformer primary fuse blow at switch-on?",
+  "a": "Magnetizing inrush when the supply is connected",
+  "x": [
+   "The pilot lamps on the secondary draw too much in practice",
+   "The secondary coil is too small for the load",
+   "The fuse body is too long for the holder"
+  ],
+  "why": "Transformers draw a short high inrush, so the fuse must tolerate it."
+ },
+ {
+  "q": "Which type of fuse is better for a transformer with a high inrush?",
+  "a": "A slow (time-delay) type",
+  "x": [
+   "A very fast type for semiconductors",
+   "A glass type with no delay",
+   "A type with no rating"
+  ],
+  "why": "A time-delay fuse rides through the inrush while still clearing real faults."
+ },
+ {
+  "q": "The secondary side of a 24 V control transformer is fused to protect...",
+  "a": "The control wiring and devices from short circuits",
+  "x": [
+   "The motor winding and its terminal box",
+   "The supply cable to the whole building",
+   "The earth electrode in the ground"
+  ],
+  "why": "A short in the control wiring would otherwise overload the transformer."
+ },
+ {
+  "q": "Which standard covers the general requirements for low-voltage fuses?",
+  "a": "IEC 60269-1",
+  "x": [
+   "IEC 60898-1",
+   "IEC 60947-4-1",
+   "IEC 61558-1"
+  ],
+  "why": "IEC 60269-1 sets the general requirements for low-voltage fuses.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "Which standard covers switch-disconnectors and fuse-combination units?",
+  "a": "IEC 60947-3",
+  "x": [
+   "IEC 60947-4-1",
+   "IEC 60529",
+   "IEC 61800-2"
+  ],
+  "why": "Part 3 of IEC 60947 covers switches, disconnectors, switch-disconnectors and fuse-combination units.",
+  "src": "iec60947_3"
+ },
+ {
+  "q": "What is a fuse-switch disconnector used for?",
+  "a": "Switching and isolating a circuit that has fuse links",
+  "x": [
+   "Measuring the voltage on a pilot lamp in the door",
+   "Resetting a tripped overload relay by hand on the door",
+   "Reducing the supply voltage for the control circuits"
+  ],
+  "why": "It lets a person safely open the circuit before the fuse links are touched.",
+  "src": "iec60947_3"
+ },
+ {
+  "q": "What are NH fuses?",
+  "a": "Blade-contact high-rated fuses for industrial feeders",
+  "x": [
+   "Small glass fuses soldered into electronic equipment boards",
+   "Resettable fuses for lamps and sockets",
+   "Miniature fuses built into plugs"
+  ],
+  "why": "NH fuses are large knife-blade types used in distribution panels and motor feeders."
+ },
+ {
+  "q": "What is the blown-fuse indicator (striker) used for?",
+  "a": "To show visually that the fuse has operated",
+  "x": [
+   "To reset the fuse after a fault",
+   "To measure the current in the fuse",
+   "To change the rated current of the fuse at any time"
+  ],
+  "why": "It pops out to indicate the element melted, and may operate a micro switch."
+ },
+ {
+  "q": "When a fuse in a live circuit has blown, what voltage is measured across its terminals?",
+  "a": "The full supply voltage across the open fuse",
+  "x": [
+   "Zero volts, since the fuse has no current",
+   "A few millivolts, because of its resistance",
+   "Exactly half of the supply voltage"
+  ],
+  "why": "The open fuse is in series with the load, so the supply appears across it."
+ },
+ {
+  "q": "How can you test a removed fuse for continuity?",
+  "a": "Use an ohmmeter to check for near-zero resistance",
+  "x": [
+   "Measure the supply voltage across it live",
+   "Weigh it and compare with a new fuse",
+   "Heat it with a lighter and watch the element"
+  ],
+  "why": "A good fuse reads close to 0 Ω and a blown one reads open circuit."
+ },
+ {
+  "q": "Why should you check the cause of a blown fuse before fitting a new one?",
+  "a": "A fault could still be present and blow the new fuse or cause damage",
+  "x": [
+   "A new fuse must first be warmed in the holder before use",
+   "A fuse can only be fitted after one month has passed",
+   "The fuse holder must be cooled with a fan before fitting"
+  ],
+  "why": "Replacing without finding the fault risks repeated blow-outs and damage."
+ },
+ {
+  "q": "A three-phase motor hums and does not start, and one of three fuses has blown. What is the situation?",
+  "a": "The motor is on two phases (single-phasing)",
+  "x": [
+   "The motor has a short circuit in the winding",
+   "The motor has reversed its direction of rotation",
+   "The control voltage is too high for the coil"
+  ],
+  "why": "One phase is missing, so the motor cannot develop starting torque."
+ },
+ {
+  "q": "What does the breaking capacity of a fuse describe?",
+  "a": "The highest fault current it can safely interrupt",
+  "x": [
+   "The time it needs to cool down after melting in practice",
+   "The highest rated voltage of the circuit",
+   "The length of cable that it can protect"
+  ],
+  "why": "A fuse with too low a breaking capacity could rupture on a large fault."
+ },
+ {
+  "q": "How does the breaking capacity of an industrial gG fuse generally compare with that of an MCB?",
+  "a": "It is generally much higher",
+  "x": [
+   "It is generally much lower",
+   "It is generally about the same",
+   "It is not defined for fuses at all"
+  ],
+  "why": "Industrial fuses can interrupt very high fault currents safely."
+ },
+ {
+  "q": "What does I²t mean for a fuse?",
+  "a": "The let-through energy during the clearing of a fault",
+  "x": [
+   "The insulation resistance of the fuse over time",
+   "The inrush current of the load over time in the circuit",
+   "The charge of the capacitor inside the fuse over time"
+  ],
+  "why": "A lower I²t means less thermal stress on the downstream equipment."
+ },
+ {
+  "q": "A fuse is current-limiting. What does that mean?",
+  "a": "It cuts the fault current before it reaches its peak value",
+  "x": [
+   "It raises the load current at the peak of the cycle",
+   "It limits the supply voltage across the load terminals",
+   "It delays the fault current by several minutes"
+  ],
+  "why": "Fast melting limits the peak current and the energy let through."
+ },
+ {
+  "q": "Which is true about a fuse compared with a breaker for a very high fault current?",
+  "a": "A fuse is typically faster and limits current strongly",
+  "x": [
+   "A fuse cannot clear very high currents at all",
+   "A fuse trips only by a thermal element inside",
+   "A fuse has no breaking capacity rating at all"
+  ],
+  "why": "Fuses can clear very high fault currents within a fraction of a half-cycle."
+ },
+ {
+  "q": "What is discrimination between two fuses in series?",
+  "a": "Only the fuse nearest the fault operates",
+  "x": [
+   "Both fuses always operate for every fault",
+   "Neither fuse operates for a fault",
+   "The larger fuse always operates first"
+  ],
+  "why": "Properly graded fuses let the small downstream one open while the upstream one stays intact."
+ },
+ {
+  "q": "For good discrimination between two fuses in series, the upstream fuse should be...",
+  "a": "A higher rating than the downstream one",
+  "x": [
+   "A lower rating than the downstream fuse",
+   "The same rating as the downstream fuse",
+   "A DC rating while the downstream is AC"
+  ],
+  "why": "A suitably higher rating ensures the downstream one melts first."
+ },
+ {
+  "q": "Can a 230 V rated fuse be used in a 690 V circuit?",
+  "a": "No, its voltage rating is too low for the circuit",
+  "x": [
+   "Yes, since the fuse is a passive device",
+   "Yes, if it is a small fuse of a few amperes",
+   "Yes, if the cable run is short"
+  ],
+  "why": "The arc may not extinguish if the voltage rating is exceeded."
+ },
+ {
+  "q": "A 400/24 V, 100 VA control transformer has what primary current?",
+  "a": "0.25 A",
+  "x": [
+   "0.42 A",
+   "2.5 A",
+   "4.2 A"
+  ],
+  "why": "100 VA / 400 V = 0.25 A."
+ },
+ {
+  "q": "A 400/24 V, 100 VA control transformer has what secondary current?",
+  "a": "4.17 A",
+  "x": [
+   "0.25 A",
+   "2.4 A",
+   "6.0 A"
+  ],
+  "why": "100 VA / 24 V ≈ 4.17 A."
+ },
+ {
+  "q": "A 24 V control circuit draws 2 A. Which fuse rating suits it best?",
+  "a": "A 3 A or 4 A fuse",
+  "x": [
+   "A 1 A fuse, matching half of the load",
+   "A 63 A fuse for all control circuits",
+   "A 200 A fuse to avoid any blow-out"
+  ],
+  "why": "The fuse must be above the load current but low enough to protect the wiring."
+ },
+ {
+  "q": "A 10 A fuse carries 20 A. By what factor is the heating (I²R) raised?",
+  "a": "4",
+  "x": [
+   "2",
+   "1",
+   "8"
+  ],
+  "why": "Heat varies with I², so doubling the current gives four times the heat."
+ },
+ {
+  "q": "Which statement about an aM fuse and an overload is correct?",
+  "a": "An aM fuse alone does not protect from a small prolonged overload",
+  "x": [
+   "An aM fuse gives full protection from small overloads",
+   "An aM fuse works as an overload relay",
+   "An aM fuse acts on voltage drops"
+  ],
+  "why": "Partial-range fuses cover only high overcurrents, so a relay is still required."
+ },
+ {
+  "q": "Which combination gives full protection of a motor branch circuit?",
+  "a": "aM fuse + contactor + overload relay",
+  "x": [
+   "An aM fuse alone, with no other device",
+   "A contactor alone, with no fuse",
+   "A pilot lamp and a push button"
+  ],
+  "why": "Short circuits are cleared by the fuse and overload by the relay."
+ },
+ {
+  "q": "A motor starter has an aM fuse but no overload relay. What is missing?",
+  "a": "Overload protection",
+  "x": [
+   "Short-circuit protection",
+   "A control transformer",
+   "A start button"
+  ],
+  "why": "Partial-range aM fuses do not cover small prolonged overloads."
+ },
+ {
+  "q": "What happens to the arc when a fuse element melts in an HRC fuse?",
+  "a": "Quartz sand around the element cools and extinguishes it",
+  "x": [
+   "Oil around the element cools and quenches it",
+   "Water around the element cools and quenches it at any time",
+   "A blast of air from the end cap blows it out"
+  ],
+  "why": "The sand filling absorbs the energy and quenches the arc."
+ },
+ {
+  "q": "What does HRC mean in HRC fuse?",
+  "a": "High rupturing capacity",
+  "x": [
+   "High resistance coil",
+   "Heat recovery cartridge",
+   "Half rated current"
+  ],
+  "why": "HRC fuses are filled with sand and can interrupt large fault currents."
+ },
+ {
+  "q": "How is a fuse shown in an IEC schematic?",
+  "a": "A rectangle with a line through it",
+  "x": [
+   "A circle with a cross inside it",
+   "A zig-zag line with two terminals",
+   "A triangle with a line through it"
+  ],
+  "why": "The standard symbol is a rectangle with the conductor passing through.",
+  "src": "iec60617"
+ },
+ {
+  "q": "Which prefix letter is used for a fuse on a schematic under IEC 81346-2?",
+  "a": "F",
+  "x": [
+   "K",
+   "Q",
+   "S"
+  ],
+  "why": "Fuses are protective devices, so they are marked F, as in F1.",
+  "src": "iec81346_2"
+ },
+ {
+  "q": "A fuse blows when a new motor is first started. What should be checked?",
+  "a": "The fuse class and size against the starting current",
+  "x": [
+   "The colour of the cable insulation on the supply",
+   "The date of manufacture printed on the fuse",
+   "The brightness of the pilot lamp on the door"
+  ],
+  "why": "A wrong class such as gG that is too small can blow on starting."
+ },
+ {
+  "q": "The fuse holder looks discoloured and the fuse is warm. What is the likely cause?",
+  "a": "A loose or corroded contact causing heat",
+  "x": [
+   "A good, tight connection",
+   "A low supply frequency",
+   "A blown pilot lamp"
+  ],
+  "why": "A poor contact adds resistance and heats the holder."
+ },
+ {
+  "q": "After a short circuit, all three fuses are blown. What is the most likely fault type?",
+  "a": "A three-phase or phase-to-phase fault",
+  "x": [
+   "A pilot lamp fault in the control circuit",
+   "A single phase to earth fault only",
+   "A missing neutral conductor"
+  ],
+  "why": "Currents high enough to blow all fuses indicate a fault between phases."
+ },
+ {
+  "q": "Before replacing a blown fuse, what should be done?",
+  "a": "Isolate the circuit and prove it dead",
+  "x": [
+   "Remove the neutral from the supply",
+   "Turn the dial on the overload relay in practice",
+   "Bridge the holder with a wire"
+  ],
+  "why": "Safe isolation is needed even when only the fuse is being changed."
+ },
+ {
+  "q": "What is a safe way to remove a cartridge fuse from its holder?",
+  "a": "Use the correct fuse puller with the circuit isolated",
+  "x": [
+   "Use a metal spanner on the cartridge while the circuit is live",
+   "Use pliers on the cartridge while the circuit is live",
+   "Use bare fingers on the cartridge while the circuit is live"
+  ],
+  "why": "An insulated puller reduces the risk of contact with live parts."
+ },
+ {
+  "q": "A cable has a current capacity of 25 A. Which gG fuse should be used at most?",
+  "a": "25 A",
+  "x": [
+   "32 A",
+   "40 A",
+   "50 A"
+  ],
+  "why": "The fuse rating should not exceed the cable's capacity."
+ },
+ {
+  "q": "What is the typical let-through energy of a semiconductor fuse compared with a gG fuse?",
+  "a": "Much lower",
+  "x": [
+   "Much higher",
+   "Identical",
+   "Infinite"
+  ],
+  "why": "Semiconductor fuses are very fast so they protect the sensitive devices."
+ },
+ {
+  "q": "A fuse protects a thyristor drive. Why is a normal gG fuse not suitable?",
+  "a": "It is too slow to protect the semiconductor",
+  "x": [
+   "It is too fast and would blow at normal load",
+   "It has too high a voltage rating for the drive",
+   "It is too small in size for the drive"
+  ],
+  "why": "Semiconductors are damaged by energy that a slow fuse would let through."
+ },
+ {
+  "q": "What does the rated voltage of a fuse refer to?",
+  "a": "The highest circuit voltage at which it can interrupt safely",
+  "x": [
+   "The voltage printed on its label only, not a limit",
+   "The voltage of the end cap colour code on the cartridge",
+   "The voltage of the pilot lamp that is fitted beside it"
+  ],
+  "why": "Above this voltage the arc may not extinguish."
+ },
+ {
+  "q": "Why does a fuse have a lower rated current in a hot enclosure?",
+  "a": "Ambient heat reduces the continuous current it can carry",
+  "x": [
+   "Heat lowers the supply voltage at the fuse",
+   "Heat increases the length of the element in the fuse",
+   "Heat changes the colour of the cartridge body only"
+  ],
+  "why": "The fuse element warms from its surroundings, so derating may be needed."
+ },
+ {
+  "q": "Which type of fuse is suited for protecting a motor feeder against short circuit in a 400 V board?",
+  "a": "An aM fuse of the NH or cylindrical type",
+  "x": [
+   "A 10 A glass fuse for control circuits",
+   "A semiconductor stud fuse for drives",
+   "A 1 A fuse for instruments"
+  ],
+  "why": "aM is designed for motor starting and sized for short circuit."
+ },
+ {
+  "q": "What is the role of the fuse in a coordination type 2 starter?",
+  "a": "To clear short circuits so the contactor and relay are not damaged",
+  "x": [
+   "To measure the motor speed during normal operation",
+   "To open at normal load current when the motor is hot",
+   "To start the motor from the control station"
+  ],
+  "why": "Coordination keeps the starter parts fit for service after a fault.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "When is a fuse preferable to a breaker?",
+  "a": "When a very high fault current must be limited quickly at low cost",
+  "x": [
+   "When the circuit needs frequent resetting by the operator",
+   "When the breaker needs remote tripping from a control room",
+   "When no isolation is allowed anywhere in the circuit"
+  ],
+  "why": "Fuses are simple, strongly current-limiting and economical."
+ },
+ {
+  "q": "When is a breaker preferable to a fuse?",
+  "a": "When quick resetting and remote tripping are needed",
+  "x": [
+   "When single-use is desired",
+   "When highest breaking capacity at lowest cost is needed",
+   "When no handle is wanted"
+  ],
+  "why": "Breakers can be reset and fitted with remote trip coils."
+ },
+ {
+  "q": "Which statement is true for the neutral conductor in a TN-C system?",
+  "a": "It must not be fused, because it also serves as protective earth",
+  "x": [
+   "It must always be fused in every system type",
+   "It must be fused with an aM fuse in every case",
+   "It must be fused with a gR fuse in every case"
+  ],
+  "why": "In a TN-C system the PEN conductor is never interrupted by a fuse.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "Which fuse class would be fitted in a variable-speed drive's input to protect the rectifier bridge?",
+  "a": "aR or gR",
+  "x": [
+   "aM",
+   "gG",
+   "A 1 A glass"
+  ],
+  "why": "Rectifier diodes need ultra-fast fuses."
+ },
+ {
+  "q": "A fuse marked 500 V AC is used on a 400 V three-phase supply. Is the voltage rating adequate?",
+  "a": "Yes, 500 V is above 400 V",
+  "x": [
+   "No, the fuse rating must be lower than 400 V",
+   "No, the fuse must be rated 24 V",
+   "No, the fuse must be a DC type"
+  ],
+  "why": "The fuse rating is higher than the circuit voltage."
+ },
+ {
+  "q": "What is the main function of a gG fuse in a motor circuit that has no separate overload relay?",
+  "a": "It provides both overload and short-circuit protection of the cable",
+  "x": [
+   "It provides short-circuit protection only, leaving the cable open to overload",
+   "It provides overload protection of the motor winding only",
+   "It provides earth-leakage protection of the motor frame"
+  ],
+  "why": "A full-range gG fuse sized for the cable covers both cases, but it does not protect the motor against a prolonged mild overload as well as a relay does.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "Which fuse type is normally used to protect the primary of a control transformer?",
+  "a": "A gG or time-delay cartridge fuse sized for the inrush",
+  "x": [
+   "An aR semiconductor fuse sized at the nominal primary current",
+   "A bimetal overload relay sized at the nominal primary current",
+   "An RCD with a 30 mA trip current on the primary side"
+  ],
+  "why": "The primary fuse must tolerate the magnetizing inrush yet clear short circuits."
+ },
+ {
+  "q": "What does the 'class' letter pair in gG describe, taken together?",
+  "a": "Full-range fuse for general line and cable protection",
+  "x": [
+   "Partial-range fuse for motor circuits",
+   "Partial-range fuse for semiconductors",
+   "Full-range fuse for generator windings"
+  ],
+  "why": "The first letter gives the breaking range and the second the type of protected object.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "Which fuse would protect the DC link of a variable-speed drive with a power semiconductor bridge?",
+  "a": "A semiconductor fuse rated for the DC voltage",
+  "x": [
+   "A gG fuse rated for 400 V AC",
+   "A glass fuse with a 1 A rating",
+   "An aM fuse with a 63 A rating"
+  ],
+  "why": "Semiconductors need very fast fuses and the rating must cover the DC voltage involved."
+ },
+ {
+  "q": "A fuse in a live motor circuit is found blown while the other two are intact. What is the immediate danger?",
+  "a": "The motor may run on two phases and overheat",
+  "x": [
+   "The motor will run faster and wear out",
+   "The supply will become DC",
+   "The motor will reverse its direction"
+  ],
+  "why": "Single-phasing raises current in the remaining phases and can burn out the windings."
+ },
+ {
+  "q": "What does the overload relay do that an aM fuse cannot?",
+  "a": "It trips on a prolonged mild overcurrent",
+  "x": [
+   "It clears a bolted short circuit within a millisecond",
+   "It isolates the motor from earth leakage",
+   "It limits the peak fault current of the supply"
+  ],
+  "why": "The aM fuse is a short-circuit-only device, so the relay handles slow overloads."
+ },
+ {
+  "q": "An aM fuse is rated 16 A. Which description fits it best?",
+  "a": "It carries 16 A continuously and clears short circuits only",
+  "x": [
+   "It melts at once at 16 A and clears overloads",
+   "It is rated 16 V and clears overloads",
+   "It is rated at 16 kA breaking capacity"
+  ],
+  "why": "aM fuses are partial-range, so their rating is for continuous current and short-circuit clearing."
+ },
+ {
+  "q": "Why are motor circuits not usually protected by gG fuses alone?",
+  "a": "A fuse that rides through the start would not catch moderate overloads",
+  "x": [
+   "gG fuses cannot be used on three-phase circuits",
+   "gG fuses do not carry any load current",
+   "gG fuses are limited to 24 V circuits"
+  ],
+  "why": "A fuse large enough for the start current is too large to protect the motor from lesser overloads."
+ },
+ {
+  "q": "What is the main reason for fitting a fuse in series with each phase of a three-phase motor feeder?",
+  "a": "A fault on any phase is cleared by the fuse in that phase",
+  "x": [
+   "Each phase needs a different current",
+   "Fuses make the phases balanced",
+   "Fuses raise the voltage in each phase"
+  ],
+  "why": "Each phase carries current to the fault, so each needs a protective device."
+ },
+ {
+  "q": "In a 400 V TN-S system, which conductor is normally NOT fitted with a fuse in a motor feeder?",
+  "a": "The PE conductor",
+  "x": [
+   "The L1 conductor",
+   "The L2 conductor",
+   "The L3 conductor"
+  ],
+  "why": "Protective earth continuity must not be broken by a protective device.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "What can a very high fuse rating in an old installation cause?",
+  "a": "Cables overheating without the fuse melting",
+  "x": [
+   "The fuse blowing at a lower current",
+   "The supply voltage rising above its normal level",
+   "The motor running in reverse"
+  ],
+  "why": "An oversized fuse allows currents above the cable's rating to continue."
+ },
+ {
+  "q": "Which of these describes a time-delay (slow) fuse?",
+  "a": "It tolerates short high inrush currents without melting",
+  "x": [
+   "It blows at once for any overcurrent",
+   "It never blows on a short circuit",
+   "It resets itself after a fault"
+  ],
+  "why": "The delay lets motor starts and transformer inrush pass."
+ },
+ {
+  "q": "What happens to the resistance of a fuse element as it carries current close to its melting point?",
+  "a": "It rises as the element heats",
+  "x": [
+   "It falls to zero",
+   "It stays exactly the same",
+   "It becomes infinite long before melting"
+  ],
+  "why": "Metal resistance increases with temperature, which adds to the heating."
+ },
+ {
+  "q": "A control transformer 400/24 V of 160 VA has what rated primary current?",
+  "a": "0.4 A",
+  "x": [
+   "0.67 A",
+   "4 A",
+   "6.7 A"
+  ],
+  "why": "160 VA / 400 V = 0.4 A."
+ },
+ {
+  "q": "A control transformer 400/24 V of 160 VA has what rated secondary current?",
+  "a": "6.67 A",
+  "x": [
+   "0.4 A",
+   "4 A",
+   "9.6 A"
+  ],
+  "why": "160 VA / 24 V ≈ 6.67 A."
+ },
+ {
+  "q": "A control transformer 400/230 V of 250 VA has what secondary current?",
+  "a": "1.09 A",
+  "x": [
+   "0.63 A",
+   "2.5 A",
+   "10.4 A"
+  ],
+  "why": "250 VA / 230 V ≈ 1.09 A."
+ },
+ {
+  "q": "A 400 V three-phase heater of 9 kW (pf = 1) draws about what current?",
+  "a": "13 A",
+  "x": [
+   "22 A",
+   "39 A",
+   "9 A"
+  ],
+  "why": "I = 9000 / (√3 × 400) ≈ 13 A."
+ },
+ {
+  "q": "A 230 V single-phase 2.3 kW resistive heater draws what current?",
+  "a": "10 A",
+  "x": [
+   "5 A",
+   "23 A",
+   "1 A"
+  ],
+  "why": "I = 2300 W / 230 V = 10 A."
+ },
+ {
+  "q": "What is the current in a 24 V DC control circuit with 48 W of load?",
+  "a": "2 A",
+  "x": [
+   "0.5 A",
+   "1152 A",
+   "24 A"
+  ],
+  "why": "I = P / V = 48 / 24 = 2 A."
+ },
+ {
+  "q": "A cable protected by a 20 A gG fuse carries 30 A continuously. What do you expect?",
+  "a": "The cable overheats and the fuse eventually melts or ages",
+  "x": [
+   "The fuse stays cold and the cable runs cool",
+   "The supply voltage doubles across the fuse",
+   "The cable becomes thinner along its whole length"
+  ],
+  "why": "30 A is 1.5 times the fuse rating, so the fuse will not last, and the situation is unsafe."
+ },
+ {
+  "q": "A motor draws 7 times the full-load current for 3 s at start. Which fuse property is needed?",
+  "a": "It must not melt at that current for that time",
+  "x": [
+   "It must melt in under 0.01 s",
+   "It must be rated at DC only",
+   "It must be a glass type"
+  ],
+  "why": "The time-current curve of the fuse must stay above the start current and duration."
+ },
+ {
+  "q": "Which standard class letter marks a fuse suited for cable protection in a distribution board per IEC 60269?",
+  "a": "gG",
+  "x": [
+   "aM",
+   "aR",
+   "gR"
+  ],
+  "why": "gG is the full-range general-purpose class for cable protection.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "What is the usual unit for the breaking capacity of an industrial fuse?",
+  "a": "kA",
+  "x": [
+   "kV",
+   "kW",
+   "kHz"
+  ],
+  "why": "Breaking capacity is a current value, expressed in kiloamperes."
+ },
+ {
+  "q": "Which of these is NOT an effect of replacing a blown fuse with a bigger one?",
+  "a": "Better protection of the cable",
+  "x": [
+   "Higher risk of fire",
+   "Cable overload without trip",
+   "Bypassing the design protection"
+  ],
+  "why": "A larger fuse reduces protection, not improves it."
+ },
+ {
+  "q": "What is a fuse's main limitation compared with a breaker for frequent faults?",
+  "a": "It has to be replaced after each operation",
+  "x": [
+   "It cannot clear a short circuit by itself at 400 V",
+   "It cannot be used at 400 V",
+   "It has no rated current"
+  ],
+  "why": "A breaker can be reset; a fuse link is destroyed."
+ },
+ {
+  "q": "A gG fuse and an MCB both protect the same 16 A cable. What is a typical difference?",
+  "a": "The fuse must be replaced after it operates, the MCB can be reset",
+  "x": [
+   "The fuse can be reset by hand, the MCB must be replaced",
+   "Only the MCB can clear a short circuit",
+   "Only the fuse can protect against overload"
+  ],
+  "why": "Both devices give overload and short-circuit protection, but the fuse link is destroyed in operation."
+ },
+ {
+  "q": "Why are fuse links in a three-phase motor feeder often replaced as a set after a short circuit?",
+  "a": "The surviving fuses may have been stressed by the same fault current",
+  "x": [
+   "Because a set has the same colour",
+   "Because the sand has to be mixed",
+   "Because the breaker will not reset otherwise"
+  ],
+  "why": "Fuses carrying a fault can change their characteristic without visible damage."
+ },
+ {
+  "q": "A cartridge fuse is marked 400 V AC, 32 A, gG. What does 32 A represent?",
+  "a": "The continuous rated current of the fuse",
+  "x": [
+   "The current at which it melts at once",
+   "The highest fault current that the fuse can interrupt",
+   "The voltage drop across the fuse"
+  ],
+  "why": "The rated current is the value the fuse can carry continuously without melting.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "Which fuse construction fills the cartridge with sand so the arc is quenched?",
+  "a": "A high rupturing capacity (HRC) cartridge",
+  "x": [
+   "A plain glass tube with a wire",
+   "A resettable polymer element",
+   "A bimetal strip in a ceramic tube"
+  ],
+  "why": "The sand absorbs the arc energy and lets the fuse clear very high fault currents."
+ },
+ {
+  "q": "A motor feeder has aM fuses but the overload relay was removed for testing and left out. What is the result?",
+  "a": "Prolonged mild overloads go undetected",
+  "x": [
+   "Short circuits go undetected",
+   "The fuse becomes a breaker",
+   "The motor starts faster"
+  ],
+  "why": "The partial-range fuse does not operate for small sustained overloads."
+ },
+ {
+  "q": "What is the safest way to identify the correct replacement fuse for an existing holder?",
+  "a": "Read the class, rated current and voltage printed on the old fuse",
+  "x": [
+   "Choose one with the same cap colour only",
+   "Choose the largest that fits the holder",
+   "Choose one by weight"
+  ],
+  "why": "Class, current and voltage determine the protection, not appearance.",
+  "src": "iec60269_1"
+ },
+ {
+  "q": "Why do semiconductor fuses have higher purchase cost than gG fuses of the same current?",
+  "a": "They are made for very fast operation with low let-through energy",
+  "x": [
+   "They contain precious metals only",
+   "They are heavier and longer by design",
+   "They use a coil for resetting"
+  ],
+  "why": "Their construction gives very fast melting to protect power electronics."
+ },
+ {
+  "q": "A control cabinet fuse for a 24 V DC circuit must be rated for...",
+  "a": "The DC voltage and breaking duty of that circuit",
+  "x": [
+   "The AC mains voltage only",
+   "The cabinet colour",
+   "The room temperature only"
+  ],
+  "why": "DC arcs are harder to extinguish, so the fuse must be rated for DC."
+ },
+ {
+  "q": "How do the two ends of a good fuse link read on an ohmmeter?",
+  "a": "Close to 0 Ω",
+  "x": [
+   "Open circuit",
+   "About 1 MΩ",
+   "About 230 Ω"
+  ],
+  "why": "A continuous element has very low resistance; an open reading means it has blown."
+ },
+ {
+  "q": "After a fuse has blown and been replaced, the new one blows again at once. What does this indicate most strongly?",
+  "a": "A persistent short circuit or earth fault",
+  "x": [
+   "A fuse that is too cold",
+   "A supply with too low a frequency in practice",
+   "A fuse that is the wrong colour"
+  ],
+  "why": "The fault current is still present each time the circuit is energised."
+ },
+ {
+  "q": "What does a fuse indicator showing 'operated' tell you about the circuit?",
+  "a": "That the fuse has interrupted a fault and needs to be replaced",
+  "x": [
+   "That the circuit is working normally",
+   "That the fuse needs to be reset",
+   "That the supply is DC"
+  ],
+  "why": "The striker or indicator displays the operated state of the element."
+ },
+ {
+  "q": "What is the main benefit of a time-current curve when choosing fuses for a motor?",
+  "a": "It shows whether the fuse rides through the start but clears faults",
+  "x": [
+   "It shows the cost of the fuse",
+   "It shows the colour code of the fuse",
+   "It shows the weight of the fuse"
+  ],
+  "why": "Comparing the start current duration with the melting curve avoids nuisance blowing."
+ },
+ {
+  "q": "When a fuse feeds a 400 V motor, what is the main danger of single-phasing after one fuse blows?",
+  "a": "The motor overheats while running on two phases",
+  "x": [
+   "The motor overspeeds on one phase",
+   "The control voltage doubles",
+   "The earth conductor becomes live permanently"
+  ],
+  "why": "The remaining phases draw extra current and the windings overheat."
+ },
+ {
+  "q": "What does the arc voltage of a fuse do in limiting the fault current?",
+  "a": "It opposes the supply and forces the current down",
+  "x": [
+   "It raises the fault current",
+   "It acts only after one minute",
+   "It has no role in clearing"
+  ],
+  "why": "The rising arc voltage in the melted element drives the current to zero."
+ }
+]

@@ -1,0 +1,1097 @@
+[
+ {
+  "q": "At half the rated frequency a V/f drive gives about...",
+  "a": "Half voltage",
+  "x": [
+   "Full voltage",
+   "Double voltage",
+   "Zero voltage"
+  ],
+  "why": "A V/f drive keeps the voltage-to-frequency ratio constant, so the flux stays near rated.",
+  "src": "chapman"
+ },
+ {
+  "q": "A VFD changes motor speed mainly by changing the...",
+  "a": "Frequency of the supplied voltage",
+  "x": [
+   "Number of poles in the winding",
+   "Colour code of the motor cable",
+   "Phase sequence of the incoming supply"
+  ],
+  "why": "Synchronous speed follows the supply frequency, and the drive makes that frequency adjustable.",
+  "src": "chapman"
+ },
+ {
+  "q": "What are the main power stages inside a standard VFD, from input to output?",
+  "a": "Rectifier, DC bus, then inverter",
+  "x": [
+   "Inverter, DC bus, then rectifier",
+   "Transformer, rectifier, then contactor",
+   "Thyristor ramp, bypass, then filter"
+  ],
+  "why": "AC is rectified, smoothed on a DC bus, and then an inverter builds new AC.",
+  "src": "iec61800_2"
+ },
+ {
+  "q": "What does the inverter of a VFD use to build the output waveform?",
+  "a": "IGBTs switched with pulse-width modulation",
+  "x": [
+   "Mechanical contactors switched at 50 Hz",
+   "A rotating generator on the motor shaft",
+   "Relays that chop the DC bus at 50 times a second"
+  ],
+  "why": "Fast IGBT switching with PWM gives an average voltage that follows a sine wave.",
+  "src": "iec61800_2"
+ },
+ {
+  "q": "What does PWM stand for in a VFD?",
+  "a": "Pulse-width modulation",
+  "x": [
+   "Phase-wire monitoring",
+   "Power-winding matching",
+   "Peak-wave multiplier"
+  ],
+  "why": "Pulse width is varied so the average output approximates a sinusoid."
+ },
+ {
+  "q": "What does the DC bus capacitor do in a VFD?",
+  "a": "Smooths the rectified voltage and stores energy",
+  "x": [
+   "Reverses the motor direction",
+   "Measures the motor speed and reports it to the PLC",
+   "Limits the short-circuit current"
+  ],
+  "why": "It holds the DC link steady between rectifier pulses and inverter demands."
+ },
+ {
+  "q": "Roughly what DC bus voltage does a 400 V three-phase VFD have at no load?",
+  "a": "About 560 V",
+  "x": [
+   "About 400 V",
+   "About 230 V",
+   "About 800 V"
+  ],
+  "why": "The rectified peak is 400 × √2 ≈ 566 V on an unloaded bus."
+ },
+ {
+  "q": "What is the synchronous speed of a 4-pole motor at 50 Hz?",
+  "a": "1500 rpm",
+  "x": [
+   "3000 rpm",
+   "1000 rpm",
+   "750 rpm"
+  ],
+  "why": "n = 120 × f / p = 120 × 50 / 4 = 1500 rpm.",
+  "src": "chapman"
+ },
+ {
+  "q": "What is the synchronous speed of a 2-pole motor at 50 Hz?",
+  "a": "3000 rpm",
+  "x": [
+   "1500 rpm",
+   "1000 rpm",
+   "6000 rpm"
+  ],
+  "why": "n = 120 × 50 / 2 = 3000 rpm.",
+  "src": "chapman"
+ },
+ {
+  "q": "A 4-pole motor is run by a VFD at 25 Hz. What is the synchronous speed?",
+  "a": "750 rpm",
+  "x": [
+   "1500 rpm",
+   "375 rpm",
+   "3000 rpm"
+  ],
+  "why": "n = 120 × 25 / 4 = 750 rpm.",
+  "src": "chapman"
+ },
+ {
+  "q": "A V/f drive for a 400 V 50 Hz motor runs at 25 Hz. About what voltage does it output?",
+  "a": "200 V",
+  "x": [
+   "400 V",
+   "100 V",
+   "283 V"
+  ],
+  "why": "The V/f ratio is held, so 400 V × 25/50 = 200 V."
+ },
+ {
+  "q": "A V/f drive for a 400 V 50 Hz motor runs at 40 Hz. About what voltage does it output?",
+  "a": "320 V",
+  "x": [
+   "400 V",
+   "250 V",
+   "500 V"
+  ],
+  "why": "400 V × 40/50 = 320 V."
+ },
+ {
+  "q": "Why does a V/f drive keep the volts-per-hertz ratio constant below base speed?",
+  "a": "To keep the flux and available torque near rated",
+  "x": [
+   "To raise the motor speed above synchronous",
+   "To reduce the number of poles",
+   "To reduce the DC bus ripple when the load is light"
+  ],
+  "why": "Too much V/f saturates the core, too little weakens the flux and torque.",
+  "src": "chapman"
+ },
+ {
+  "q": "Above the rated frequency the drive cannot raise the voltage any further. What does the motor do?",
+  "a": "Field weakening: constant power, falling torque",
+  "x": [
+   "Produces more torque than at base speed",
+   "Keeps constant torque and gains power as it speeds up",
+   "Reverses its direction of rotation"
+  ],
+  "why": "Voltage is limited by the supply, so flux and torque fall as frequency rises.",
+  "src": "chapman"
+ },
+ {
+  "q": "What is the common name for a speed range above the rated frequency at fixed voltage?",
+  "a": "Field-weakening region",
+  "x": [
+   "Regenerative braking region",
+   "Overvoltage region",
+   "Locked-rotor region"
+  ],
+  "why": "The flux is weakened because V/f falls.",
+  "src": "chapman"
+ },
+ {
+  "q": "Which control type is the simplest and cheapest, usually for pumps and fans?",
+  "a": "V/f (scalar) control",
+  "x": [
+   "Closed-loop vector with encoder",
+   "Direct torque with brake",
+   "Servo position control"
+  ],
+  "why": "Scalar control needs only the supply motor data and no feedback."
+ },
+ {
+  "q": "Which control type needs no speed sensor but estimates the rotor speed from the motor model?",
+  "a": "Sensorless vector control",
+  "x": [
+   "Plain V/f control",
+   "Closed-loop encoder control",
+   "Single-phase control"
+  ],
+  "why": "The drive computes motor flux and torque from measured currents."
+ },
+ {
+  "q": "Which control type has an encoder on the motor shaft?",
+  "a": "Closed-loop vector control",
+  "x": [
+   "Open-loop V/f control with slip",
+   "Sensorless vector control",
+   "Soft starter"
+  ],
+  "why": "Feedback of the true speed gives the best accuracy and low-speed torque."
+ },
+ {
+  "q": "Which of these is a use for closed-loop vector control with an encoder?",
+  "a": "Machine tool spindles and hoists at low speed",
+  "x": [
+   "A small ventilation fan",
+   "A pump with only two speeds",
+   "A pump with a fixed flow and no speed demand at all"
+  ],
+  "why": "Encoder feedback gives accurate speed and torque down to zero speed."
+ },
+ {
+  "q": "Which drive type can be supplied from a single-phase input and still feed a three-phase motor?",
+  "a": "Single-phase-input drives for small motors",
+  "x": [
+   "Any soft starter",
+   "A DOL starter fitted with an output filter",
+   "A star-delta starter"
+  ],
+  "why": "The inverter creates a three-phase output whatever the input."
+ },
+ {
+  "q": "Where do the incoming mains supply wires connect on a VFD?",
+  "a": "L1, L2 and L3",
+  "x": [
+   "U, V and W",
+   "The DC+ and DC- terminals",
+   "13 and 14"
+  ],
+  "why": "Supply to L1/L2/L3; the motor to U/V/W."
+ },
+ {
+  "q": "Where does the motor cable connect on a VFD?",
+  "a": "U, V and W",
+  "x": [
+   "L1, L2 and L3",
+   "A1 and A2",
+   "95 and 96"
+  ],
+  "why": "Output terminals U/V/W feed the motor."
+ },
+ {
+  "q": "How is the direction of a VFD-fed motor normally reversed?",
+  "a": "By reverse command or by swapping two motor wires",
+  "x": [
+   "By changing the DC bus capacitor",
+   "By lowering the voltage to zero",
+   "By interchanging the earth wire and one motor phase"
+  ],
+  "why": "Reverse command changes the output phase sequence electronically."
+ },
+ {
+  "q": "What is the usual fix to reverse the direction of rotation at commissioning?",
+  "a": "Swap two of the motor phases U, V, W",
+  "x": [
+   "Swap the two supply wires L1 and N",
+   "Swap the supply wires L1 and L2 at the input",
+   "Replace the DC bus capacitor"
+  ],
+  "why": "Swapping any two motor phases reverses the rotating field."
+ },
+ {
+  "q": "Why is a shielded cable used between the VFD and the motor?",
+  "a": "To reduce EMI from the PWM output",
+  "x": [
+   "To increase the motor voltage",
+   "To reduce the motor speed",
+   "To allow a contactor at the output"
+  ],
+  "why": "The fast switching edges radiate noise; the shield contains it and returns it to the drive."
+ },
+ {
+  "q": "How should the motor cable shield be bonded?",
+  "a": "360° at both ends",
+  "x": [
+   "At one end by a pigtail only",
+   "Not at all",
+   "To the neutral only"
+  ],
+  "why": "A 360° bond gives low-impedance return of the common-mode current for good EMC."
+ },
+ {
+  "q": "Why should the motor cable and signal cables be kept apart?",
+  "a": "To prevent noise coupling into control signals",
+  "x": [
+   "To keep the cable from heating up at full load",
+   "To make the motor run faster",
+   "To lower the supply frequency"
+  ],
+  "why": "The motor cable carries fast edges that can disturb analog and digital signals."
+ },
+ {
+  "q": "Why must a contactor not be opened on the VFD output while the drive runs?",
+  "a": "It can cause overvoltage and damage the inverter",
+  "x": [
+   "It makes the motor go faster",
+   "It makes the motor accelerate faster with more torque",
+   "It increases the ramp time"
+  ],
+  "why": "Interrupting the output current can produce voltage spikes in the inverter."
+ },
+ {
+  "q": "When is it acceptable for a contactor on the VFD output to switch?",
+  "a": "When the output is stopped and interlocked",
+  "x": [
+   "Only while the motor runs at full speed",
+   "Only when the drive runs below its base frequency",
+   "Only while the drive is accelerating"
+  ],
+  "why": "Make-before-run switching with the drive blocked prevents inrush and spikes."
+ },
+ {
+  "q": "Which is a typical set of control terminals on a VFD?",
+  "a": "Digital inputs, analog reference, fault relay",
+  "x": [
+   "L1, L2 and L3 only",
+   "A1, A2 and 13-14 only",
+   "Only the power terminals L1, L2, L3, U, V and W"
+  ],
+  "why": "Digital run, stop and direction, analog setpoint, relay output for faults."
+ },
+ {
+  "q": "Which analog signals are typical for the speed reference?",
+  "a": "0-10 V or 4-20 mA",
+  "x": [
+   "0-1 kV or 4-20 A",
+   "230 V AC or 400 V AC",
+   "1-5 kV or 0-100 A"
+  ],
+  "why": "These are standard industrial analog levels."
+ },
+ {
+  "q": "A 4-20 mA speed reference is used for 0 to 50 Hz. What frequency does 12 mA give?",
+  "a": "25 Hz",
+  "x": [
+   "12 Hz",
+   "24 Hz",
+   "37.5 Hz"
+  ],
+  "why": "12 mA is mid-range: (12 - 4)/16 = 50 % of 50 Hz."
+ },
+ {
+  "q": "A 4-20 mA reference for 0 to 50 Hz. What does 4 mA give?",
+  "a": "0 Hz",
+  "x": [
+   "4 Hz",
+   "20 Hz",
+   "50 Hz"
+  ],
+  "why": "4 mA is the bottom of the range, so the minimum frequency."
+ },
+ {
+  "q": "What is the usual result of a 4-20 mA reference falling to 0 mA?",
+  "a": "A loss-of-signal alarm or a stop, per setting",
+  "x": [
+   "A fast reverse at full speed",
+   "An immediate full-speed run",
+   "A motor reversal at the minimum speed setting"
+  ],
+  "why": "Under 4 mA means a broken wire, so drives typically fault or fall back."
+ },
+ {
+  "q": "What does the fault relay on a VFD do?",
+  "a": "Changes state on a trip, to signal a PLC or alarm",
+  "x": [
+   "Controls the motor speed",
+   "Powers the motor cable",
+   "Switches the motor cable between U, V and W phases"
+  ],
+  "why": "Potential-free contacts report a trip to the control system."
+ },
+ {
+  "q": "What data should be entered into a VFD at commissioning?",
+  "a": "Motor nameplate voltage, current, frequency, speed",
+  "x": [
+   "The motor's paint colour",
+   "The paint colour and the cable length of the panel",
+   "The panel's door lock number"
+  ],
+  "why": "The drive protects and controls the motor based on these parameters."
+ },
+ {
+  "q": "What does the motor rated current parameter in the drive set?",
+  "a": "The base for the drive's motor overload protection",
+  "x": [
+   "The mains supply voltage",
+   "The reference level for the analog speed input signal",
+   "The PWM carrier frequency"
+  ],
+  "why": "The thermal model works out from the entered current."
+ },
+ {
+  "q": "What does an autotune (motor identification) run do?",
+  "a": "Measures motor parameters for better control",
+  "x": [
+   "Reverses the motor permanently",
+   "Sets the ramp times from the cable length data",
+   "Reduces the DC bus voltage"
+  ],
+  "why": "The drive identifies resistance and inductance to improve vector control."
+ },
+ {
+  "q": "Overcurrent trip on acceleration. What is the most likely cause?",
+  "a": "Ramp too short or wrong motor data",
+  "x": [
+   "Deceleration time too long",
+   "Supply voltage slightly high",
+   "Control cable longer than 20 metres in the duct"
+  ],
+  "why": "The accel torque demand exceeds the drive current limit, or the motor data is wrong."
+ },
+ {
+  "q": "Overvoltage trip on deceleration. What is the most likely cause?",
+  "a": "The load regenerates into the DC bus",
+  "x": [
+   "The supply voltage is about 10 % below rated",
+   "The motor is undersized",
+   "The supply has a missing phase"
+  ],
+  "why": "The decelerating motor acts as a generator and raises the bus voltage."
+ },
+ {
+  "q": "What can be fitted to absorb the regenerative energy of a quick stop?",
+  "a": "A braking chopper with a braking resistor",
+  "x": [
+   "A larger DC bus fuse",
+   "A larger motor with a higher rated current",
+   "A series capacitor"
+  ],
+  "why": "The resistor dissipates energy that would otherwise raise the DC bus."
+ },
+ {
+  "q": "Which action avoids an overvoltage trip without extra hardware?",
+  "a": "Lengthen the deceleration time",
+  "x": [
+   "Shorten the deceleration time",
+   "Increase the carrier frequency",
+   "Reduce the cable length"
+  ],
+  "why": "A slower deceleration produces less regenerated energy per second."
+ },
+ {
+  "q": "Which action restores the energy to the mains rather than burning it in a resistor?",
+  "a": "A regenerative (active front end) drive",
+  "x": [
+   "A larger input choke on the supply side",
+   "A longer motor cable",
+   "A higher carrier frequency"
+  ],
+  "why": "Regenerative units feed energy back to the supply."
+ },
+ {
+  "q": "Undervoltage trip at starting. What is the most likely cause?",
+  "a": "The supply voltage dips or a phase is missing",
+  "x": [
+   "The acceleration time is set longer than needed",
+   "The motor is too small",
+   "The carrier frequency is too low"
+  ],
+  "why": "A low DC bus level means weak supply or input fault."
+ },
+ {
+  "q": "The drive trips on overtemperature. What is the most likely cause?",
+  "a": "Blocked cooling, a dead fan or high ambient",
+  "x": [
+   "The speed reference is stuck at the 4 mA level",
+   "The motor is running in the wrong direction",
+   "The control wire is the wrong colour"
+  ],
+  "why": "The heat sink cannot dissipate losses."
+ },
+ {
+  "q": "The drive trips on earth fault when the motor starts. What should be suspected first?",
+  "a": "Damaged motor cable or winding insulation",
+  "x": [
+   "A deceleration time that is set far too long",
+   "A low carrier frequency",
+   "A missing control wire"
+  ],
+  "why": "A leakage to earth on the motor side shows as an earth fault."
+ },
+ {
+  "q": "The motor runs, but slower than the reference suggests, at heavy load. What can be a cause?",
+  "a": "The drive is in current limit or motor overloaded",
+  "x": [
+   "The motor cable is shorter than 5 metres",
+   "The supply frequency is higher than the motor rating",
+   "The shield is bonded at both ends"
+  ],
+  "why": "The drive limits current, so acceleration or speed drops."
+ },
+ {
+  "q": "What does a motor overload trip on a VFD indicate?",
+  "a": "Motor current exceeded the thermal model limit",
+  "x": [
+   "The input fuse has blown on one phase",
+   "The DC bus was charged above its safe trip limit",
+   "The cable shield is open"
+  ],
+  "why": "It protects the motor's winding from overheating."
+ },
+ {
+  "q": "A VFD gives full speed immediately although the potentiometer is at zero. What should be checked first?",
+  "a": "The reference source setting and wiring",
+  "x": [
+   "The winding resistance of the motor at 20 °C",
+   "The mains frequency",
+   "The motor cable shield"
+  ],
+  "why": "A wrong source parameter or a floating analog input can set full speed."
+ },
+ {
+  "q": "A motor runs hot at very low speed under constant torque with a shaft fan. What is the most likely reason?",
+  "a": "Reduced cooling airflow at low speed",
+  "x": [
+   "The supply voltage is too high",
+   "The PWM frequency is too low",
+   "The supply frequency is slightly below 50 Hz"
+  ],
+  "why": "The shaft-mounted fan slows with the motor, so cooling falls."
+ },
+ {
+  "q": "Which measure helps for long continuous running at low speed?",
+  "a": "A separate forced-ventilation fan on the motor",
+  "x": [
+   "Removing the motor overload",
+   "Raising the supply voltage",
+   "Fitting a bigger braking resistor to the drive"
+  ],
+  "why": "Independent cooling keeps airflow at low speed."
+ },
+ {
+  "q": "Which affinity law applies for a centrifugal fan or pump? Power is proportional to...",
+  "a": "The cube of the speed",
+  "x": [
+   "The speed",
+   "The square of the speed",
+   "The square root of the speed"
+  ],
+  "why": "Flow ~ N, pressure ~ N², power ~ N³."
+ },
+ {
+  "q": "A fan speed is cut to 80 % of rated. What is the approximate power?",
+  "a": "About 51 %",
+  "x": [
+   "About 80 %",
+   "About 64 %",
+   "About 20 %"
+  ],
+  "why": "0.8³ = 0.512."
+ },
+ {
+  "q": "A pump runs at 50 % speed. About what share of full power does it take?",
+  "a": "About 12.5 %",
+  "x": [
+   "About 6.25 %",
+   "About 25 %",
+   "About 75 %"
+  ],
+  "why": "0.5³ = 0.125."
+ },
+ {
+  "q": "Flow of a centrifugal pump at 70 % of rated speed is approximately...",
+  "a": "70 % of rated flow",
+  "x": [
+   "49 % of rated flow",
+   "34 % of rated flow",
+   "84 % of rated flow"
+  ],
+  "why": "Flow is proportional to speed."
+ },
+ {
+  "q": "Pressure (head) of a centrifugal pump at 50 % speed is about...",
+  "a": "25 % of rated",
+  "x": [
+   "50 % of rated",
+   "12.5 % of rated",
+   "75 % of rated"
+  ],
+  "why": "Head ~ N², so 0.5² = 0.25."
+ },
+ {
+  "q": "Why do fans and pumps give large energy savings with a VFD?",
+  "a": "Power falls with the cube of speed",
+  "x": [
+   "The drive has no losses",
+   "The motor is cooler at all speeds",
+   "The supply voltage is reduced to zero"
+  ],
+  "why": "Small speed cuts reduce power much more than proportionally."
+ },
+ {
+  "q": "Which load has a constant-torque characteristic that a VFD must handle at all speeds?",
+  "a": "A conveyor or a piston pump",
+  "x": [
+   "A centrifugal fan",
+   "A centrifugal pump",
+   "A centrifugal blower on a duct"
+  ],
+  "why": "Torque stays about the same regardless of speed."
+ },
+ {
+  "q": "Which load needs more drive current margin to start?",
+  "a": "A conveyor with high start friction",
+  "x": [
+   "A pump running with an open discharge valve",
+   "A fan with its damper wide open",
+   "A ventilation damper"
+  ],
+  "why": "Breakaway torque raises the current at low speed."
+ },
+ {
+  "q": "What is a 'skip frequency' used for?",
+  "a": "To avoid a mechanical resonance speed",
+  "x": [
+   "To increase the supply voltage",
+   "To reduce DC bus voltage",
+   "To limit the mains voltage at the input side"
+  ],
+  "why": "The drive jumps over a band where the machine vibrates."
+ },
+ {
+  "q": "What does the PWM carrier frequency affect?",
+  "a": "Motor noise and drive switching losses",
+  "x": [
+   "The mains frequency",
+   "The rated current of the line supply fuses",
+   "The number of poles"
+  ],
+  "why": "Higher carrier gives quieter motor but more heat in the drive."
+ },
+ {
+  "q": "What is a likely downside of a higher carrier frequency?",
+  "a": "More drive losses and heat, and more EMI",
+  "x": [
+   "A lower maximum output frequency",
+   "A lower DC bus voltage",
+   "A motor that can only run in one direction"
+  ],
+  "why": "Switching losses increase with the number of switchings per second."
+ },
+ {
+  "q": "What is the torque boost (low-frequency voltage boost) for?",
+  "a": "To offset stator resistance drop at low speed",
+  "x": [
+   "To make the motor turn in the other direction",
+   "To raise the supply voltage at the input side",
+   "To increase the carrier frequency"
+  ],
+  "why": "At low frequency the resistive drop is large, so extra voltage helps keep flux."
+ },
+ {
+  "q": "What does slip compensation do on a V/f drive?",
+  "a": "Corrects the speed drop caused by load",
+  "x": [
+   "Makes the motor run above synchronous speed",
+   "Reverses the motor",
+   "Reduces the DC bus"
+  ],
+  "why": "It raises the output frequency a bit under load to hold the speed."
+ },
+ {
+  "q": "The motor nameplate shows 1440 rpm for a 4-pole 50 Hz motor. What is its slip?",
+  "a": "4 %",
+  "x": [
+   "1.4 %",
+   "10 %",
+   "0.04 %"
+  ],
+  "why": "(1500 - 1440)/1500 = 4 %."
+ },
+ {
+  "q": "A motor delivers 11 kW at 1450 rpm. What is the shaft torque (T = 9550 × P / n)?",
+  "a": "About 72 N·m",
+  "x": [
+   "About 7.6 N·m",
+   "About 152 N·m",
+   "About 11 N·m"
+  ],
+  "why": "T = 9550 × 11 / 1450 = 72.4 N·m."
+ },
+ {
+  "q": "What does a line reactor or DC choke on a VFD reduce?",
+  "a": "Input harmonic currents and supply spikes",
+  "x": [
+   "The motor shaft torque at full load speed",
+   "The motor torque",
+   "The shield length"
+  ],
+  "why": "The inductance smooths the input current waveform."
+ },
+ {
+  "q": "What is a sine filter or dv/dt filter at the drive output used for?",
+  "a": "To limit voltage stress on long motor cables",
+  "x": [
+   "To increase the motor speed",
+   "To increase the line voltage at the motor end",
+   "To limit supply current"
+  ],
+  "why": "Fast edges can produce overvoltage at the motor on long cables."
+ },
+ {
+  "q": "What can long motor cables cause on a VFD?",
+  "a": "Reflected-wave overvoltage at the motor",
+  "x": [
+   "A lower DC bus voltage",
+   "A reversed rotation",
+   "A lower voltage at the motor terminal ends"
+  ],
+  "why": "Voltage reflections can double the edge voltage at the motor."
+ },
+ {
+  "q": "Why must the VFD be earthed (PE-connected) correctly?",
+  "a": "Leakage current to earth through filters and cables",
+  "x": [
+   "The drive makes a neutral that must be bonded to PE",
+   "The motor needs DC on its neutral point",
+   "The drive runs on 24 V"
+  ],
+  "why": "Drive EMC filters and cables produce touch current that needs a solid PE.",
+  "src": "iec61800_2"
+ },
+ {
+  "q": "Why must you wait before touching a VFD's power terminals after switching it off?",
+  "a": "DC bus capacitors stay charged for minutes",
+  "x": [
+   "The motor is still spinning",
+   "The inverter output must reach its minimum speed",
+   "The PLC must be disconnected"
+  ],
+  "why": "Capacitors hold lethal voltage; the label states the discharge time.",
+  "src": "iec61800_2"
+ },
+ {
+  "q": "What is the safe practice before working inside a VFD?",
+  "a": "Isolate, wait the labelled time, verify the bus is dead",
+  "x": [
+   "Switch off the run command only",
+   "Wait until the motor has stopped turning",
+   "Press stop on the keypad and wait until the motor is still"
+  ],
+  "why": "Opening the supply is not enough while the bus is charged."
+ },
+ {
+  "q": "Which device is typically installed upstream of a VFD for protection?",
+  "a": "Line fuses or a breaker with isolation",
+  "x": [
+   "A thermal overload relay in the supply line",
+   "An output contactor",
+   "A star-delta changeover contactor"
+  ],
+  "why": "The input needs short-circuit protection and isolation."
+ },
+ {
+  "q": "Why is the VFD's run/stop command better than switching the input contactor for each stop?",
+  "a": "Repeated switching wears the pre-charge circuit",
+  "x": [
+   "It makes the motor faster",
+   "It gives the motor a higher starting torque value",
+   "It allows a lower ramp"
+  ],
+  "why": "Frequent input switching charges the capacitors repeatedly."
+ },
+ {
+  "q": "Is a separate thermal overload relay normally needed between a VFD and its motor?",
+  "a": "No, the drive has electronic motor protection",
+  "x": [
+   "Yes, always in the output",
+   "Yes, wired in series with the DC bus fuse line",
+   "No, but a contactor is needed"
+  ],
+  "why": "The drive's I²t model protects the motor when set correctly."
+ },
+ {
+  "q": "When might a PTC thermistor input be used on a VFD?",
+  "a": "To read the motor winding temperature directly",
+  "x": [
+   "To measure the supply voltage at the input side",
+   "To measure the DC bus voltage",
+   "To select forward or reverse"
+  ],
+  "why": "Direct winding sensing protects when cooling is poor at low speed."
+ },
+ {
+  "q": "What does the 'minimum frequency' parameter do?",
+  "a": "Sets the lowest speed the drive will run at",
+  "x": [
+   "Sets the highest supply frequency",
+   "Sets the motor's pole count",
+   "Sets the supply frequency the motor is rated for"
+  ],
+  "why": "It prevents running below a speed where cooling or the process is not OK."
+ },
+ {
+  "q": "What does the 'maximum frequency' parameter do?",
+  "a": "Limits the highest output frequency",
+  "x": [
+   "Sets the lowest speed the drive will hold",
+   "Sets the supply voltage",
+   "Sets the carrier frequency"
+  ],
+  "why": "It protects the machine from running beyond its safe speed."
+ },
+ {
+  "q": "What is the jog function for?",
+  "a": "Short manual movements at a preset low speed",
+  "x": [
+   "A fast stop using the braking resistor chopper",
+   "A full-speed start",
+   "A DC bus discharge"
+  ],
+  "why": "Jog runs the motor while a button is pressed."
+ },
+ {
+  "q": "Which function stops the motor by injecting DC into the winding?",
+  "a": "DC injection braking",
+  "x": [
+   "Regenerative feedback",
+   "Soft stop",
+   "Slip compensation"
+  ],
+  "why": "DC creates a stationary field that brakes the rotor."
+ },
+ {
+  "q": "A VFD sits in a panel with poor ventilation. What is the likely outcome?",
+  "a": "Overtemperature trips or reduced life",
+  "x": [
+   "A faster acceleration at full torque again",
+   "A higher output voltage",
+   "A lower supply voltage"
+  ],
+  "why": "The drive's heat must leave the cabinet."
+ },
+ {
+  "q": "Why does a drive need derating at a higher ambient temperature?",
+  "a": "Less cooling capacity for the same losses",
+  "x": [
+   "The supply voltage rises as the room warms",
+   "The ramp becomes shorter",
+   "The supply frequency rises"
+  ],
+  "why": "Heat sink temperatures approach limits, so output current must fall."
+ },
+ {
+  "q": "Why do drives need derating above about 1000 m altitude?",
+  "a": "Thinner air cools less effectively",
+  "x": [
+   "The supply is DC at altitude",
+   "The motor frequency drops",
+   "The mains voltage rises with the altitude"
+  ],
+  "why": "Air density falls so convection cooling is weaker."
+ },
+ {
+  "q": "The control inputs of the drive are 24 V DC digital inputs. What do they commonly come from?",
+  "a": "A PLC output or pushbutton on 24 V",
+  "x": [
+   "The 400 V supply",
+   "The motor U terminal",
+   "The three-phase motor winding terminals"
+  ],
+  "why": "Run and stop commands are low-voltage logic signals."
+ },
+ {
+  "q": "A start command given on the drive keypad is ignored when remote control is selected. Why?",
+  "a": "The command source is set to terminals or bus",
+  "x": [
+   "The motor has a wrong colour",
+   "The DC bus is empty",
+   "The motor nameplate shows another voltage rating"
+  ],
+  "why": "Local and remote sources are exclusive."
+ },
+ {
+  "q": "A VFD does not start although the wiring is correct and no fault shows. What should you check first?",
+  "a": "The enable/run signals and command source",
+  "x": [
+   "The motor insulation colour",
+   "The cable shield pigtail",
+   "The colour code of the motor cable conductors"
+  ],
+  "why": "Missing safe-torque-off or enable inputs often keep a drive idle."
+ },
+ {
+  "q": "What is the Safe Torque Off (STO) function?",
+  "a": "A safety input that stops torque being produced",
+  "x": [
+   "A speed reference",
+   "A braking resistor",
+   "A reference input for the minimum speed setting"
+  ],
+  "why": "STO removes the inverter drive signals so the motor cannot develop torque."
+ },
+ {
+  "q": "What is a bypass arrangement with a VFD used for?",
+  "a": "To run the motor from mains if the drive fails",
+  "x": [
+   "To raise the speed above the supply frequency",
+   "To brake the motor",
+   "To reduce the DC bus"
+  ],
+  "why": "Two interlocked contactors choose between the drive and the mains."
+ },
+ {
+  "q": "In a drive/bypass arrangement, what is essential?",
+  "a": "Interlock so both contactors never close together",
+  "x": [
+   "Closing both contactors together",
+   "A time delay of one second between the two contactors",
+   "A resistor in the motor cable"
+  ],
+  "why": "Feeding mains into the drive output would destroy it."
+ },
+ {
+  "q": "A drive needs a 3-phase 400 V supply but only 230 V single-phase is available. Which is a valid choice?",
+  "a": "A drive designed for single-phase input",
+  "x": [
+   "Connect the motor in star on 230 V",
+   "Use the neutral as the third phase",
+   "Connect the motor delta on 230 V without a drive"
+  ],
+  "why": "Single-phase-input drives exist for small motors, but the rating must match."
+ },
+ {
+  "q": "Which standard covers general requirements for adjustable speed drive systems?",
+  "a": "IEC 61800-2",
+  "x": [
+   "IEC 60617",
+   "IEC 60529",
+   "IEC 61131-3"
+  ],
+  "why": "IEC 61800-2 covers general rating and requirements for adjustable speed drive systems.",
+  "src": "iec61800_2"
+ },
+ {
+  "q": "What is a common cause of tripping 'output phase loss'?",
+  "a": "A broken or loose motor wire or an open contactor",
+  "x": [
+   "A supply voltage that is about 10 % above the rated",
+   "A low supply voltage",
+   "A high carrier frequency"
+  ],
+  "why": "The drive measures no current on one phase."
+ },
+ {
+  "q": "A motor makes a high-pitched whine at the drive output. What is the most likely cause?",
+  "a": "A low PWM carrier frequency",
+  "x": [
+   "A high supply voltage",
+   "A missing earth",
+   "A ramp time that is set too long"
+  ],
+  "why": "A low carrier is audible; raising it makes it quieter."
+ },
+ {
+  "q": "Which parameter limits the current the drive will deliver during acceleration?",
+  "a": "The current limit",
+  "x": [
+   "The minimum frequency",
+   "The skip frequency",
+   "The jog speed"
+  ],
+  "why": "Current limiting prevents trips by holding back acceleration."
+ },
+ {
+  "q": "An input contactor is used ahead of the VFD. What is good practice for the stop sequence?",
+  "a": "Stop the drive first, then open the contactor",
+  "x": [
+   "Open the contactor while running at full load",
+   "Open the contactor with the ramp at zero time",
+   "Never use an input contactor"
+  ],
+  "why": "Opening on load stresses the contactor and means an uncontrolled stop."
+ },
+ {
+  "q": "What happens on a VFD with a mains dip when the DC bus falls?",
+  "a": "It may trip on undervoltage or ride through",
+  "x": [
+   "The motor reverses itself and runs at full speed",
+   "The ramp restarts at higher speed",
+   "The shield disconnects"
+  ],
+  "why": "Some drives use kinetic buffering to ride through short dips."
+ },
+ {
+  "q": "A technician wants to use a megger to test the motor. What must they do first?",
+  "a": "Disconnect the motor cable from the drive",
+  "x": [
+   "Leave it connected, with the run signal on",
+   "Short the DC bus",
+   "Short U, V, W together at the drive"
+  ],
+  "why": "The test voltage can destroy the inverter's IGBTs."
+ },
+ {
+  "q": "Which of these should NOT be done with the drive output?",
+  "a": "Insulation test with the drive still connected",
+  "x": [
+   "Visual inspection with the supply isolated",
+   "A continuity check after disconnecting",
+   "Measuring the motor winding with the drive off"
+  ],
+  "why": "Megger voltage would stress the semiconductor outputs."
+ },
+ {
+  "q": "What does an inverter-duty motor have that a standard motor may not?",
+  "a": "Insulation that withstands fast PWM edges",
+  "x": [
+   "A different number of terminals",
+   "A built-in drive and a matching larger frame",
+   "A lower efficiency"
+  ],
+  "why": "It tolerates the voltage stress from drive output."
+ },
+ {
+  "q": "What does a drive's 'ramp-stop' do compared with 'coast-stop'?",
+  "a": "Ramp decelerates under control; coast removes output",
+  "x": [
+   "Ramp reverses the motor",
+   "Both leave the motor to turn freely",
+   "Ramp removes the output at once, and coast brakes harder"
+  ],
+  "why": "Coast leaves the motor to slow by friction."
+ },
+ {
+  "q": "A VFD fed by a generator trips unexpectedly. What is a likely cause?",
+  "a": "Voltage distortion or dips on the generator supply",
+  "x": [
+   "The shield is too long",
+   "The ramp is too short",
+   "A motor nameplate that shows a slightly older date"
+  ],
+  "why": "Weak or distorted supplies can disturb the drive's input."
+ },
+ {
+  "q": "Why is a VFD often better than a throttling valve for controlling pump flow?",
+  "a": "It cuts pump speed rather than wasting energy in a valve",
+  "x": [
+   "It raises the pump speed above design to push more flow",
+   "It removes the need for a motor starter and any protection",
+   "It increases the pressure losses in the pipework"
+  ],
+  "why": "Throttling burns energy in the valve; lowering speed reduces the power the pump takes."
+ },
+ {
+  "q": "What is the purpose of the pre-charge circuit in the input of a VFD?",
+  "a": "To limit inrush current into the DC bus capacitors",
+  "x": [
+   "To reverse the phase sequence at the input",
+   "To reduce the motor starting speed at each power-up",
+   "To measure the motor temperature continuously"
+  ],
+  "why": "Uncharged capacitors would draw a very high current when the supply is first applied."
+ },
+ {
+  "q": "What does an EMC filter at the input of a VFD do?",
+  "a": "Reduces high-frequency noise fed back to the supply",
+  "x": [
+   "Raises the DC bus voltage above the rated value",
+   "Changes the speed of the motor in proportion to the load",
+   "Replaces the need for any protective earth"
+  ],
+  "why": "It limits conducted emissions from the drive's fast switching to the mains.",
+  "src": "iec61800_2"
+ },
+ {
+  "q": "Why does a V/f drive without voltage boost lose torque at very low frequency?",
+  "a": "The stator resistance drop is large against voltage",
+  "x": [
+   "The motor has no poles at low frequency",
+   "The supply frequency becomes lower than the motor",
+   "The inverter cannot output a voltage below 100 volts"
+  ],
+  "why": "At low frequency the applied voltage is small, so the resistive drop takes a big part of it.",
+  "src": "chapman"
+ },
+ {
+  "q": "What does the acceleration time parameter define?",
+  "a": "How long the output takes to rise to maximum frequency",
+  "x": [
+   "How long the motor can run on overload",
+   "The delay before the fault relay closes",
+   "The time the drive takes to start after a power loss event"
+  ],
+  "why": "A longer time gives a gentler rise of frequency and lower torque demand."
+ },
+ {
+  "q": "Why is the output current of a VFD not exactly sinusoidal?",
+  "a": "PWM pulses leave a small ripple on the current",
+  "x": [
+   "The motor is a pure resistor",
+   "The supply voltage is DC on the motor side of it",
+   "The cable shield distorts the wave"
+  ],
+  "why": "The motor inductance smooths the pulses but a small high-frequency ripple remains."
+ },
+ {
+  "q": "What does the term 'base frequency' mean on a drive?",
+  "a": "The frequency where the motor reaches rated voltage",
+  "x": [
+   "The lowest frequency that the drive can produce",
+   "The frequency at which the DC bus reaches its peak value",
+   "The mains supply frequency in the panel"
+  ],
+  "why": "Below base frequency the voltage follows V/f; above it the voltage stays constant."
+ }
+]

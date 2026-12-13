@@ -122,3 +122,16 @@ mod tests {
         assert_eq!((side_panel(960.0), side_panel(4000.0)), (400.0, 540.0));
     }
 }
+
+/// Light of a pilot lamp or LED by its colour name (`voltcad_core::config::colour`).
+pub fn lens_color(name: &str) -> Color32 {
+    match name {
+        "Green" => Color32::from_rgb(40, 170, 80),
+        "Red" => Color32::from_rgb(215, 45, 45),
+        "Yellow" => Color32::from_rgb(235, 190, 30),
+        "Blue" => Color32::from_rgb(45, 110, 220),
+        "Orange" => Color32::from_rgb(240, 130, 30),
+        // White has to show on paper too.
+        _ => Color32::from_rgb(200, 200, 200),
+    }
+}

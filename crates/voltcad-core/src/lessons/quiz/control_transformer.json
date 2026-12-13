@@ -1,0 +1,1081 @@
+[
+ {
+  "q": "Why is one secondary side bonded to PE?",
+  "a": "So an earth fault blows the fuse instead of energising a coil",
+  "x": [
+   "So the secondary can supply motors directly",
+   "So the transformer stays cool without a fuse",
+   "So the primary current is limited to its rated value"
+  ],
+  "why": "With one side earthed, a fault from the fused conductor to earth is a short circuit that blows the fuse instead of holding a coil in.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "What is the main job of a control transformer in a motor control panel?",
+  "a": "Step mains down to a safe, isolated control voltage",
+  "x": [
+   "Step the mains up so that larger contactors can be driven",
+   "Convert the 400 V AC supply into 230 V DC for the coils",
+   "Correct the power factor of the connected motor load"
+  ],
+  "why": "It supplies coils, lamps and relays at a low, safe voltage that is isolated from the 400 V mains."
+ },
+ {
+  "q": "What does galvanic isolation between primary and secondary mean?",
+  "a": "There is no conductive connection between the two windings",
+  "x": [
+   "The two windings share one common neutral point",
+   "The secondary voltage is always exactly equal to the primary",
+   "The primary current flows through the secondary winding"
+  ],
+  "why": "Energy passes through the magnetic field only, so mains faults do not pass directly into the control wiring."
+ },
+ {
+  "q": "Why is a separate-winding transformer used instead of an autotransformer for control circuits?",
+  "a": "An autotransformer gives no isolation from the mains",
+  "x": [
+   "An autotransformer cannot reduce voltage at all",
+   "An autotransformer only works on DC supplies",
+   "An autotransformer needs a larger fuse on the secondary"
+  ],
+  "why": "An autotransformer shares one winding, so a mains fault can appear directly on the control side.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Why is 24 V AC safer for pushbutton circuits than 400 V?",
+  "a": "It lowers the risk of dangerous electric shock to people",
+  "x": [
+   "It removes the need for any earthing of the control circuit",
+   "It makes the contactor coils pull in noticeably faster",
+   "It prevents every short circuit in the control wiring"
+  ],
+  "why": "Operators touch the buttons and wiring, so a low voltage greatly reduces the shock hazard."
+ },
+ {
+  "q": "Why does a transformer work only on AC supply?",
+  "a": "It needs a changing magnetic flux to induce voltage",
+  "x": [
+   "It needs a rotating shaft to induce voltage in its windings",
+   "Its core can only be magnetised on the negative half-cycle",
+   "Its secondary winding is only able to conduct AC current"
+  ],
+  "why": "A steady DC flux induces no secondary voltage, so only alternating current transfers energy."
+ },
+ {
+  "q": "What happens if a mains transformer primary is connected to a DC source of the same voltage?",
+  "a": "The primary overheats because only winding resistance limits current",
+  "x": [
+   "The secondary delivers the same voltage as it does on AC",
+   "The secondary delivers double the normal output voltage",
+   "Nothing happens because the core blocks any DC current"
+  ],
+  "why": "Without a changing flux there is no back-EMF, so a very high DC current flows in the primary."
+ },
+ {
+  "q": "Which winding of a step-down control transformer has fewer turns?",
+  "a": "Secondary",
+  "x": [
+   "Primary",
+   "Both have the same number",
+   "The one connected to PE"
+  ],
+  "why": "Voltage ratio follows turns ratio, so the lower-voltage secondary has fewer turns."
+ },
+ {
+  "q": "What is a transformer rated in, and why?",
+  "a": "VA, because heating depends on current and voltage regardless of power factor",
+  "x": [
+   "Watts, because only the real power heats the winding",
+   "Ohms, because only the winding resistance sets the limit",
+   "Hertz, because the supply frequency sets the heating"
+  ],
+  "why": "Winding heat comes from current, so apparent power in VA is the correct rating."
+ },
+ {
+  "q": "What do many modern panels use in place of a 24 V AC control transformer?",
+  "a": "A switch-mode 24 V DC power supply",
+  "x": [
+   "A larger 110 V autotransformer on the machine supply",
+   "A 12 V lead-acid battery bank kept on float charge",
+   "A variable frequency drive with a 24 V output stage"
+  ],
+  "why": "A switch-mode supply rectifies the mains and regulates a smooth 24 V DC output for PLCs and sensors."
+ },
+ {
+  "q": "Which standard covers the safety of transformers and power supply units?",
+  "a": "IEC 61558-1",
+  "x": [
+   "IEC 60617",
+   "IEC 61131-3",
+   "IEC 60529"
+  ],
+  "why": "IEC 61558-1 gives general safety requirements for transformers, reactors and power supply units.",
+  "src": "iec61558_1"
+ },
+ {
+  "q": "Which standard defines the graphical symbols used for a transformer in a schematic?",
+  "a": "IEC 60617",
+  "x": [
+   "IEC 60529",
+   "IEC 60034-1",
+   "IEC 61812-1"
+  ],
+  "why": "IEC 60617 is the library of graphical symbols for diagrams.",
+  "src": "iec60617"
+ },
+ {
+  "q": "Which standard covers the electrical equipment of machines, including control circuits?",
+  "a": "IEC 60204-1",
+  "x": [
+   "IEC 60751",
+   "IEC 61869-2",
+   "IEC 60269-1"
+  ],
+  "why": "IEC 60204-1 is the general safety standard for electrical equipment of machines.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which colour combination marks the protective earth conductor?",
+  "a": "Green-yellow",
+  "x": [
+   "Solid blue",
+   "Solid red",
+   "Black-white"
+  ],
+  "why": "Green-yellow is the standard colour for PE conductors.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "How is a transformer usually designated in IEC 81346 reference designations?",
+  "a": "With the letter T",
+  "x": [
+   "With the letter K",
+   "With the letter F",
+   "With the letter Q"
+  ],
+  "why": "T is the class letter for transformers, while F is used for protective devices such as fuses.",
+  "src": "iec81346_2"
+ },
+ {
+  "q": "Which letter normally marks a fuse in a panel schematic?",
+  "a": "F",
+  "x": [
+   "T",
+   "K",
+   "S"
+  ],
+  "why": "F is used for protective devices such as fuses, K for contactors and relays, S for switches.",
+  "src": "iec81346_2"
+ },
+ {
+  "q": "On which two conductors is the primary of a 400 V : 24 V transformer usually connected?",
+  "a": "Two phases, such as L1 and L2",
+  "x": [
+   "One phase conductor and the PE conductor",
+   "The neutral conductor and the PE conductor",
+   "All three phases connected in star"
+  ],
+  "why": "The 400 V primary connects across two phase conductors, giving 400 V between them."
+ },
+ {
+  "q": "Why is the primary of a control transformer fused on two lines?",
+  "a": "A fault in the primary winding must be cleared on each live conductor",
+  "x": [
+   "Fuses on two lines raise the secondary output voltage",
+   "Two fuses together double the available inrush current",
+   "One of the fuses is always kept in the box as a spare"
+  ],
+  "why": "When the primary is across two phases, both are live, so each needs short-circuit protection."
+ },
+ {
+  "q": "Why should the primary protection tolerate the transformer's own switch-on inrush?",
+  "a": "Magnetising inrush can be many times rated current for a moment",
+  "x": [
+   "Inrush only occurs when the secondary is short-circuited",
+   "A smaller fuse would raise the secondary voltage slightly",
+   "Inrush current is DC and therefore bypasses every fuse"
+  ],
+  "why": "Energising the core can draw a brief high current that would nuisance-trip a too-fast device."
+ },
+ {
+  "q": "Where is the fuse placed on the 24 V secondary side?",
+  "a": "In the conductor that is not bonded to PE",
+  "x": [
+   "In the conductor that is bonded to PE",
+   "In the PE conductor itself",
+   "Only on the primary, never on the secondary"
+  ],
+  "why": "Fusing the live side lets an earth fault short to PE and clear the fuse; the earthed side stays unfused."
+ },
+ {
+  "q": "Why is no fuse or switch placed in the earthed side of the control secondary?",
+  "a": "An open earthed side could leave a fault path unprotected",
+  "x": [
+   "The earthed side carries no current at any time",
+   "It would raise the secondary voltage above its nominal value",
+   "The earthed side must be connected to the primary winding"
+  ],
+  "why": "If the earthed conductor opened, the circuit would float and an earth fault might not trip anything."
+ },
+ {
+  "q": "What does a rating written as 400/230 V : 24 V AC tell you?",
+  "a": "The primary can be wired for 400 V or 230 V, the secondary is 24 V",
+  "x": [
+   "The secondary can be wired for either 400 V or 230 V",
+   "The transformer outputs 24 V on 400 V and 230 V at once",
+   "The turns ratio is fixed at exactly 400 to 230"
+  ],
+  "why": "The slash marks alternative primary connections for the same 24 V secondary."
+ },
+ {
+  "q": "Why must the secondary voltage match the coil voltage of the contactors?",
+  "a": "A wrong voltage burns the coil or prevents pull-in",
+  "x": [
+   "Coils work equally well at any voltage within reason",
+   "Only the pilot lamp voltage matters for the coils",
+   "The transformer adjusts itself to the coil rating"
+  ],
+  "why": "A coil rated 24 V cannot work correctly on 110 V and a 110 V coil will not pull in on 24 V."
+ },
+ {
+  "q": "Why do control circuits sometimes use 110 V instead of 24 V?",
+  "a": "Lower current for the same power gives less voltage drop on long wires",
+  "x": [
+   "110 V is below the extra-low-voltage limit for AC",
+   "110 V eliminates the need for any earthing",
+   "110 V coils never need any fuse protection"
+  ],
+  "why": "For the same VA the current is lower, so long control cables lose less voltage."
+ },
+ {
+  "q": "Why bond the control circuit to PE at only one point?",
+  "a": "Several bonds would split return current and could defeat fault detection",
+  "x": [
+   "One point keeps the voltage exactly at its nominal 24 V",
+   "A second bond would make the primary winding overheat",
+   "PE terminals can only accept a single conductor each"
+  ],
+  "why": "A single bond keeps a defined earth fault path; extra bonds make fault behaviour unpredictable."
+ },
+ {
+  "q": "What risk does a completely unearthed control circuit have?",
+  "a": "A first earth fault goes unnoticed and a second can start a coil",
+  "x": [
+   "It cannot supply AC contactor coils at all",
+   "It always blows the primary fuse at energising",
+   "It raises the voltage above the 50 V limit"
+  ],
+  "why": "A first fault does not trip anything, so a second fault elsewhere may energise a coil unexpectedly.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "How does coil inrush current compare with holding current for an AC contactor?",
+  "a": "Inrush is several times higher than holding current",
+  "x": [
+   "Inrush is far lower than holding current for an AC coil",
+   "They are always exactly equal in every contactor",
+   "Inrush only occurs when the contactor coil is DC"
+  ],
+  "why": "AC coil impedance is low until the armature closes, so pull-in current is much higher."
+ },
+ {
+  "q": "Three contactors each draw 70 VA at pull-in and can close together. What minimum inrush VA must the transformer supply?",
+  "a": "210 VA",
+  "x": [
+   "70 VA",
+   "140 VA",
+   "23 VA"
+  ],
+  "why": "3 × 70 VA = 210 VA when all three pull in at the same moment."
+ },
+ {
+  "q": "Two contactors hold at 8 VA each while a third pulls in at 70 VA. What total VA is drawn at that instant?",
+  "a": "86 VA",
+  "x": [
+   "78 VA",
+   "150 VA",
+   "23 VA"
+  ],
+  "why": "2 × 8 + 70 = 86 VA at the moment the third pulls in."
+ },
+ {
+  "q": "A 100 VA transformer has a 24 V secondary. What is its rated secondary current?",
+  "a": "About 4.2 A",
+  "x": [
+   "About 2.4 A",
+   "About 0.24 A",
+   "About 41.7 A"
+  ],
+  "why": "I = S/V = 100/24 ≈ 4.17 A."
+ },
+ {
+  "q": "A 250 VA transformer is fed from 400 V. What is the rated primary current?",
+  "a": "0.625 A",
+  "x": [
+   "1.6 A",
+   "10.4 A",
+   "0.0016 A"
+  ],
+  "why": "I = 250/400 = 0.625 A for a single-phase primary."
+ },
+ {
+  "q": "What is the ratio of a 400 V : 24 V transformer, primary to secondary?",
+  "a": "About 16.7 : 1",
+  "x": [
+   "About 4.8 : 1",
+   "About 1.7 : 1",
+   "About 96 : 1"
+  ],
+  "why": "400/24 = 16.7, so the primary has about 16.7 times as many turns."
+ },
+ {
+  "q": "The line-to-neutral voltage in a 400 V three-phase system is about what?",
+  "a": "231 V",
+  "x": [
+   "400 V",
+   "133 V",
+   "693 V"
+  ],
+  "why": "Phase voltage = 400/√3 ≈ 231 V."
+ },
+ {
+  "q": "A transformer wired to its 400 V tap is fed 415 V. What is the 24 V secondary roughly?",
+  "a": "About 24.9 V",
+  "x": [
+   "About 23.1 V",
+   "About 28.8 V",
+   "About 12.5 V"
+  ],
+  "why": "The output scales with input: 24 × 415/400 = 24.9 V."
+ },
+ {
+  "q": "A 630 VA transformer is rated at how many kVA?",
+  "a": "0.63 kVA",
+  "x": [
+   "6.3 kVA",
+   "63 kVA",
+   "0.063 kVA"
+  ],
+  "why": "630 VA divided by 1000 is 0.63 kVA."
+ },
+ {
+  "q": "A 160 VA, 24 V transformer has what rated secondary current?",
+  "a": "About 6.7 A",
+  "x": [
+   "About 3.8 A",
+   "About 0.15 A",
+   "About 17 A"
+  ],
+  "why": "160/24 = 6.67 A."
+ },
+ {
+  "q": "Why is sizing in VA based on the coils that pull in together?",
+  "a": "Simultaneous inrush causes the largest voltage dip",
+  "x": [
+   "Only the first coil to close counts at any time",
+   "Holding current of all the coils is always ignored",
+   "The transformer rating applies only to the pilot lamps"
+  ],
+  "why": "Inrush from simultaneous closing sets the peak load that the voltage must survive."
+ },
+ {
+  "q": "Is it good practice to size the control transformer with some spare capacity?",
+  "a": "Yes, for added devices and voltage dips under inrush",
+  "x": [
+   "No, spare capacity would damage the contactor coils",
+   "No, the rating must exactly match the connected load",
+   "Yes, but only on the primary side of the transformer"
+  ],
+  "why": "Spare VA allows later additions and keeps voltage stable when coils pull in."
+ },
+ {
+  "q": "How does the secondary voltage change from no load to full load?",
+  "a": "It drops slightly",
+  "x": [
+   "It rises sharply",
+   "It reverses polarity",
+   "It stays exactly constant"
+  ],
+  "why": "Winding resistance and leakage reactance cause a small voltage drop under load."
+ },
+ {
+  "q": "Why must the secondary fuse not be oversized?",
+  "a": "It must still protect the transformer and thin control wiring",
+  "x": [
+   "A large fuse lowers the secondary voltage under load",
+   "A large fuse overloads the transformer primary winding",
+   "A large fuse stops contactors from pulling in properly"
+  ],
+  "why": "An oversized fuse lets a fault current flow without protecting the winding and small wires."
+ },
+ {
+  "q": "Which MCB trip curve suits a transformer primary with high switch-on inrush?",
+  "a": "D curve",
+  "x": [
+   "B curve",
+   "A curve",
+   "Z curve"
+  ],
+  "why": "The D curve tolerates about 10-20 times rated current, so inrush does not trip it.",
+  "src": "iec60898_1"
+ },
+ {
+  "q": "What happens if a 230 V primary transformer is connected across 400 V?",
+  "a": "It overheats and fails or blows the fuse",
+  "x": [
+   "It works normally but at a lower output voltage",
+   "Its secondary output voltage simply drops to zero",
+   "It delivers only a half-wave 24 V output"
+  ],
+  "why": "The core saturates and primary current becomes excessive."
+ },
+ {
+  "q": "What circuit class is a 24 V circuit with one side bonded to PE?",
+  "a": "PELV",
+  "x": [
+   "SELV",
+   "FELV",
+   "IT"
+  ],
+  "why": "An earthed extra-low-voltage circuit with safe isolation is PELV; SELV is unearthed.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "What distinguishes a SELV circuit from a PELV circuit?",
+  "a": "SELV is not earthed, PELV is earthed",
+  "x": [
+   "SELV is a higher voltage class than PELV",
+   "SELV carries DC and PELV carries only AC",
+   "SELV needs no safe isolating source at all"
+  ],
+  "why": "Both use safe isolation, but PELV has a protective earth connection and SELV does not.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "What is the usual upper voltage limit for extra-low-voltage AC?",
+  "a": "50 V",
+  "x": [
+   "24 V",
+   "110 V",
+   "230 V"
+  ],
+  "why": "ELV for AC is up to 50 V AC rms.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "Is 110 V AC control voltage regarded as extra low voltage?",
+  "a": "No, it is above the 50 V AC limit",
+  "x": [
+   "Yes, it is below 230 V",
+   "Yes, all control voltages are ELV",
+   "No, but only for DC circuits"
+  ],
+  "why": "ELV for AC is limited to 50 V, so a 110 V circuit relies on other protection such as earthing.",
+  "src": "iec60364_4_41"
+ },
+ {
+  "q": "What must be done before replacing the primary fuse of a control transformer?",
+  "a": "Isolate the supply and prove it dead",
+  "x": [
+   "Switch off only the secondary side and then work on the primary",
+   "Short the secondary winding to discharge the core",
+   "Remove the PE connection first to avoid earth loops"
+  ],
+  "why": "The primary carries 400 V even if the secondary is off, so isolation is essential."
+ },
+ {
+  "q": "Why is the transformer primary still dangerous when the 24 V side is dead?",
+  "a": "The primary terminals remain at mains voltage",
+  "x": [
+   "The secondary stores charge from the supply",
+   "The core stays magnetised with a DC component",
+   "The primary is isolated from the supply at all times"
+  ],
+  "why": "A dead secondary says nothing about the primary side, which stays live."
+ },
+ {
+  "q": "What does an earth fault in the control wiring do in a properly earthed circuit?",
+  "a": "It blows the secondary fuse",
+  "x": [
+   "It silently starts the motor",
+   "It raises the primary current to zero",
+   "It lowers the secondary voltage to 12 V"
+  ],
+  "why": "The fault current flows through the earthed side and clears the fuse instead of energising a coil.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which meter range do you use to check a control transformer secondary?",
+  "a": "AC volts",
+  "x": [
+   "DC volts",
+   "Ohms",
+   "DC milliamps"
+  ],
+  "why": "The transformer output is AC, so measure with the AC voltage range."
+ },
+ {
+  "q": "What should an unloaded 24 V transformer secondary read?",
+  "a": "Slightly above 24 V",
+  "x": [
+   "Exactly 0 V",
+   "About 400 V",
+   "Exactly 12 V"
+  ],
+  "why": "Nominal output is stated at full load, so no-load readings are a little higher."
+ },
+ {
+  "q": "How can you check the control transformer primary supply?",
+  "a": "Measure about 400 V between the two supply terminals",
+  "x": [
+   "Measure about 24 V between the two supply terminals",
+   "Measure resistance across them with the supply on",
+   "Measure DC volts on the primary terminals"
+  ],
+  "why": "With 400 V wired, the primary terminals read about 400 V AC."
+ },
+ {
+  "q": "With the supply off, an ohmmeter across the primary reads open circuit. What does this mean?",
+  "a": "The primary winding is broken",
+  "x": [
+   "The winding is healthy and conducting",
+   "The secondary winding is shorted turn to turn",
+   "The core is saturated by a DC component"
+  ],
+  "why": "A healthy winding shows a low finite resistance; an open reading means a broken winding."
+ },
+ {
+  "q": "Primary reads 400 V, fuses are good, secondary reads 0 V. What is the likely fault?",
+  "a": "Open winding in the transformer",
+  "x": [
+   "Open contactor coil in the control circuit",
+   "Wrong secondary fuse rating selected",
+   "Low ambient temperature around the panel"
+  ],
+  "why": "A good supply with no output points at the transformer itself."
+ },
+ {
+  "q": "Primary reads 0 V at the terminals. What should you check first?",
+  "a": "Primary fuses and upstream supply",
+  "x": [
+   "The secondary winding and its fuse",
+   "The contactor coils and auxiliary contacts",
+   "The PE bonding of the 0 V rail"
+  ],
+  "why": "No voltage at the primary means a blown fuse, tripped breaker or open isolator upstream."
+ },
+ {
+  "q": "What is measured between the 24 V terminal and PE when the other secondary side is bonded to PE?",
+  "a": "About 24 V",
+  "x": [
+   "About 400 V",
+   "0 V",
+   "About 231 V"
+  ],
+  "why": "The earthed side is at PE potential, so the live side is 24 V above PE."
+ },
+ {
+  "q": "Why is a meter with min/max function useful for transformer troubleshooting?",
+  "a": "It captures the brief voltage dip when coils pull in",
+  "x": [
+   "It measures winding resistance while live",
+   "It reads the core temperature directly",
+   "It shows the turns ratio of the windings"
+  ],
+  "why": "The dip on inrush lasts fractions of a second and is easily missed by a normal reading."
+ },
+ {
+  "q": "How can a clamp meter help check a control transformer?",
+  "a": "Compare the secondary current with the rated value",
+  "x": [
+   "Measure the winding resistance directly",
+   "Read the insulation resistance of the windings",
+   "Measure the DC flux in the core"
+  ],
+  "why": "Secondary current above rating shows overload."
+ },
+ {
+  "q": "What does an insulation resistance test between primary and secondary check?",
+  "a": "That the windings are isolated from each other",
+  "x": [
+   "The turns ratio of the windings",
+   "The coil pull-in voltage of the contactors",
+   "The rated value of the primary fuse"
+  ],
+  "why": "Low resistance means insulation failure and loss of isolation."
+ },
+ {
+  "q": "Contactors chatter when several close at once. What is the most likely cause?",
+  "a": "Transformer too small, so voltage dips on inrush",
+  "x": [
+   "Contactors wired with the wrong coil polarity",
+   "An open earth connection on the 0 V rail",
+   "Ambient light on the panel interior"
+  ],
+  "why": "Simultaneous inrush pulls the secondary voltage below coil hold-in level."
+ },
+ {
+  "q": "The secondary fuse blows repeatedly. What is the most likely cause?",
+  "a": "Earth fault on the control wiring",
+  "x": [
+   "Contactors fitted with mismatched colour caps",
+   "Primary supply voltage that is too low",
+   "A single loose lamp holder with no fault"
+  ],
+  "why": "An earth fault on the fused side flows to the bonded side and blows the fuse."
+ },
+ {
+  "q": "Secondary fuse blows the moment one specific contactor is energised. What is likely?",
+  "a": "Shorted coil on that contactor",
+  "x": [
+   "A faulty primary fuse of the transformer",
+   "A supply frequency that is too high",
+   "An open neutral on the incoming supply"
+  ],
+  "why": "A shorted coil draws a very high current and clears the fuse."
+ },
+ {
+  "q": "The primary fuse blows at energisation with the secondary disconnected. What is likely?",
+  "a": "Shorted winding or too small a fuse for inrush",
+  "x": [
+   "Open secondary winding of the transformer",
+   "Dirty contacts on a contactor in the control circuit",
+   "A wrongly coloured pilot lamp lens"
+  ],
+  "why": "With no load, the primary current should be small, so a fault or undersized fuse is indicated."
+ },
+ {
+  "q": "24 V reads normal unloaded but drops to 15 V when a contactor closes. What is likely?",
+  "a": "Overloaded transformer or high wiring resistance",
+  "x": [
+   "Wrong colour on the PE conductor",
+   "Open primary fuse on the transformer",
+   "Phase sequence error on the supply"
+  ],
+  "why": "A large drop under load means too little VA or excessive series resistance."
+ },
+ {
+  "q": "The transformer runs very hot. What is the most likely cause?",
+  "a": "Overload or wrong primary voltage",
+  "x": [
+   "A cold ambient room around the panel",
+   "An open secondary circuit with no load",
+   "Too many spare terminals on the rail"
+  ],
+  "why": "Overloading or overvoltage raises current and losses, heating the winding."
+ },
+ {
+  "q": "Secondary reads 28 V instead of 24 V. What is a likely cause?",
+  "a": "Primary wired to a tap lower than supply voltage",
+  "x": [
+   "Primary fuse has blown on one line",
+   "Secondary winding is open circuit",
+   "One contactor coil has become shorted"
+  ],
+  "why": "Using a lower tap with a higher supply raises the secondary voltage."
+ },
+ {
+  "q": "A blown secondary fuse is replaced and blows again at once. What is the right action?",
+  "a": "Find and clear the fault, do not fit a bigger fuse",
+  "x": [
+   "Fit a larger fuse to stop the nuisance blowing",
+   "Bypass the fuse with a link to keep running",
+   "Remove the PE bonding of the 0 V side"
+  ],
+  "why": "The repeat blow means a persistent fault; oversizing hides danger."
+ },
+ {
+  "q": "All 24 V devices in the panel go dead at once. What is the most likely source?",
+  "a": "Control transformer or its fuses",
+  "x": [
+   "One contactor coil has failed open",
+   "One pilot lamp has burnt out",
+   "One limit switch has stuck open"
+  ],
+  "why": "A common supply failing takes down everything connected to it."
+ },
+ {
+  "q": "Lamps look dim and coils buzz while the motor starts. What is likely?",
+  "a": "Transformer undersized or voltage drop on inrush",
+  "x": [
+   "Motor running in the wrong direction",
+   "PE bonded twice at the 0 V rail",
+   "Primary has too many fuses fitted"
+  ],
+  "why": "Low voltage during inrush makes lamps dim and coils hum."
+ },
+ {
+  "q": "Transformer hums loudly and secondary is low. What is the likely cause?",
+  "a": "Overload on the secondary",
+  "x": [
+   "Open primary winding in the transformer",
+   "Missing earth connection on the secondary",
+   "Wrong colour of fuse holder"
+  ],
+  "why": "Overload drops the voltage and increases magnetic noise."
+ },
+ {
+  "q": "All contactors drop out when control power is lost. What does this give?",
+  "a": "Fail-safe stop of the machine",
+  "x": [
+   "A faster motor at start-up",
+   "A higher voltage on the secondary",
+   "An overheated coil from heavy inrush"
+  ],
+  "why": "Loss of control supply de-energises coils, so motors stop."
+ },
+ {
+  "q": "Which loads does a control transformer normally supply?",
+  "a": "Contactor coils, pilot lamps, relays",
+  "x": [
+   "Large three-phase motors of several kilowatts",
+   "Welding equipment for the machine frame",
+   "Whole-building lighting circuits"
+  ],
+  "why": "It powers low-power control devices."
+ },
+ {
+  "q": "What kind of 110 V arrangement is typical for control panels?",
+  "a": "A 400 V : 110 V AC transformer",
+  "x": [
+   "A 24 V DC battery",
+   "A 230 V : 12 V toy transformer",
+   "A 690 V : 230 V transformer"
+  ],
+  "why": "A 400 V : 110 V AC transformer is a listed control type."
+ },
+ {
+  "q": "What is used when a panel needs 24 V DC for PLC inputs and sensors?",
+  "a": "Switch-mode DC power supply",
+  "x": [
+   "A plain 24 V AC control transformer",
+   "An autotransformer from the 400 V supply",
+   "A surge arrestor on the incoming supply"
+  ],
+  "why": "A switch-mode supply provides regulated 24 V DC."
+ },
+ {
+  "q": "Can a plain 24 V AC control transformer power PLC 24 V DC inputs directly?",
+  "a": "No, its output is AC, not DC",
+  "x": [
+   "Yes, AC works just the same as DC on the inputs",
+   "Yes, as long as a fuse is fitted in series",
+   "No, it is only a 12 V device"
+  ],
+  "why": "DC inputs need a rectified, regulated supply."
+ },
+ {
+  "q": "Can a control transformer be used to start a motor directly?",
+  "a": "No, it only supplies control devices",
+  "x": [
+   "Yes, with any motor size at all",
+   "Yes, with motors up to 22 kW",
+   "Yes, but only if the tap is changed"
+  ],
+  "why": "It is rated for coils and lamps, not motor current."
+ },
+ {
+  "q": "What does the no-load condition of a transformer mean?",
+  "a": "The secondary terminals are open and carry no load current",
+  "x": [
+   "The primary winding is disconnected from the supply",
+   "The secondary winding is short-circuited",
+   "The core has been removed from the windings"
+  ],
+  "why": "With no load connected, only the small magnetising current flows in the primary."
+ },
+ {
+  "q": "Why is a transformer core built from thin laminations rather than solid iron?",
+  "a": "To reduce eddy-current losses and heating in the core",
+  "x": [
+   "To increase the number of secondary turns on the winding",
+   "To allow the core to carry DC flux without saturating",
+   "To make the secondary voltage independent of the primary"
+  ],
+  "why": "Thin insulated sheets break up circulating eddy currents, which would otherwise waste power as heat."
+ },
+ {
+  "q": "Which loss in a transformer remains even with no load connected?",
+  "a": "Core (iron) loss from magnetising the core",
+  "x": [
+   "Copper loss in the secondary winding only",
+   "Contact loss in the secondary fuse holder",
+   "Voltage drop in the load cables"
+  ],
+  "why": "The core is magnetised whenever the primary is energised, so iron loss is present at all times."
+ },
+ {
+  "q": "Why should free space be left around a transformer inside a panel?",
+  "a": "To let heat escape so the winding does not overheat",
+  "x": [
+   "To stop the secondary voltage from rising above nominal",
+   "To avoid magnetic coupling with the PE conductor",
+   "To keep the primary fuse from tripping at switch-on"
+  ],
+  "why": "Transformers dissipate heat continuously, and trapped heat shortens insulation life."
+ },
+ {
+  "q": "Why can a 24 V AC contactor coil not simply be run from 24 V DC?",
+  "a": "Its impedance is designed for AC, so DC would draw excessive current",
+  "x": [
+   "The coil would only close at half the normal force on DC",
+   "DC cannot pass through copper winding wire at 24 V",
+   "The transformer would need a larger secondary fuse for it"
+  ],
+  "why": "An AC coil relies on inductive reactance; at DC only its low resistance limits current, so it can burn out."
+ },
+ {
+  "q": "A 100 VA load is fed from 110 V. What is the current?",
+  "a": "About 0.91 A",
+  "x": [
+   "About 4.2 A",
+   "About 11 A",
+   "About 0.24 A"
+  ],
+  "why": "I = 100/110 ≈ 0.91 A, far lower than 4.2 A at 24 V for the same VA."
+ },
+ {
+  "q": "Which advantage does a higher control voltage have on a very long cable run?",
+  "a": "Lower current, so a smaller voltage drop for the same VA",
+  "x": [
+   "Lower wire insulation requirements for all circuits",
+   "Immunity to earth faults without any fuse",
+   "No need for a transformer in the panel at all"
+  ],
+  "why": "Current falls as voltage rises for a given load, so the cable loses less voltage."
+ },
+ {
+  "q": "Many machine panels use a primary across two phases rather than phase and neutral. Why?",
+  "a": "Many machine supplies have no neutral conductor",
+  "x": [
+   "A neutral would raise the secondary voltage too far",
+   "Phase to neutral cannot supply a transformer",
+   "Two phases remove the need for a primary fuse"
+  ],
+  "why": "Industrial machines are often fed by three conductors plus PE, so L1-L2 is the only available 400 V."
+ },
+ {
+  "q": "Which fraction of rated coil voltage should an AC contactor reliably close at?",
+  "a": "85 % of rated coil voltage",
+  "x": [
+   "50 % of rated coil voltage",
+   "65 % of rated coil voltage",
+   "70 % of rated coil voltage"
+  ],
+  "why": "Contactor coils must operate from 85 % up to 110 % of the rated control supply voltage.",
+  "src": "iec60947_4_1"
+ },
+ {
+  "q": "A 24 V coil closes reliably down to 85 % of rated voltage. What is the lowest voltage it must close at?",
+  "a": "20.4 V",
+  "x": [
+   "12.0 V",
+   "16.8 V",
+   "22.8 V"
+  ],
+  "why": "0.85 × 24 V = 20.4 V."
+ },
+ {
+  "q": "The supply sags 10 % and the transformer stays on the same tap. What is the 24 V secondary, roughly?",
+  "a": "About 21.6 V",
+  "x": [
+   "About 26.4 V",
+   "About 12 V",
+   "About 19.2 V"
+  ],
+  "why": "Output is proportional to input: 0.9 × 24 = 21.6 V."
+ },
+ {
+  "q": "How do the secondary and primary currents of an ideal 400 V : 24 V transformer compare?",
+  "a": "Secondary current is about 16.7 times the primary current",
+  "x": [
+   "Primary current is about 16.7 times the secondary current",
+   "They are always exactly equal",
+   "The secondary current is always zero"
+  ],
+  "why": "Ideally power in equals power out, so current scales inversely with voltage."
+ },
+ {
+  "q": "What is the voltage regulation of a transformer?",
+  "a": "Change in secondary voltage between no load and full load",
+  "x": [
+   "Ratio of the primary turns to the secondary turns",
+   "Difference between the phase and the line voltage",
+   "Rise in the winding temperature at full load"
+  ],
+  "why": "A low regulation figure means the output voltage stays steadier as the load changes."
+ },
+ {
+  "q": "Why is a disconnectable link often fitted between the 0 V rail and PE?",
+  "a": "To lift the bond when locating an earth fault or insulation testing",
+  "x": [
+   "To let the secondary supply two different voltages",
+   "To bypass the secondary fuse during commissioning",
+   "To power the panel from a DC supply temporarily"
+  ],
+  "why": "Opening the link lets a technician test the control wiring insulation without the bonded side interfering."
+ },
+ {
+  "q": "How does a ladder control diagram usually show the transformer secondary supply?",
+  "a": "As two vertical rails, one live and one 0 V",
+  "x": [
+   "As a single horizontal line across the page",
+   "As a three-phase busbar with a neutral",
+   "As a coil symbol with no connections drawn"
+  ],
+  "why": "Rungs are drawn between the two vertical supply rails."
+ },
+ {
+  "q": "Why do LED pilot lamps place little load on a control transformer?",
+  "a": "They draw only a very small current compared with filament lamps",
+  "x": [
+   "They run from the PE conductor instead of the rails",
+   "They operate only on a DC supply",
+   "They have no voltage rating of their own"
+  ],
+  "why": "LED lamps typically need a fraction of the power of filament lamps, so they add little to the VA total."
+ },
+ {
+  "q": "Which fault would a fused but fully unearthed control secondary fail to clear?",
+  "a": "A single earth fault on the live conductor",
+  "x": [
+   "A short circuit between the two secondary conductors",
+   "A short circuit inside a coil",
+   "An overload from too many coils"
+  ],
+  "why": "With no earth bond, a single conductor-to-earth fault gives no return path, so no fuse operates.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which fault would a secondary fuse clear even on an unearthed circuit?",
+  "a": "A short circuit between the two secondary conductors",
+  "x": [
+   "A single earth fault on one conductor",
+   "A loose earth strap on the cabinet door",
+   "A missing PE terminal on the rail"
+  ],
+  "why": "A conductor-to-conductor short makes a complete loop through the transformer, so the fuse operates."
+ },
+ {
+  "q": "What is the main component of the no-load current of a transformer?",
+  "a": "Magnetising current",
+  "x": [
+   "Load current of the coils",
+   "Short-circuit current",
+   "Earth leakage current"
+  ],
+  "why": "It sets up the flux in the core and is small compared with full-load current."
+ },
+ {
+  "q": "A technician finds 24 V between the live secondary terminal and PE but 12 V between the 0 V terminal and PE. What does this show?",
+  "a": "The bond between 0 V and PE is poor or missing",
+  "x": [
+   "The secondary voltage is exactly correct",
+   "The transformer has a shorted primary winding",
+   "The coil voltage is too high for the supply"
+  ],
+  "why": "The 0 V rail should sit at PE potential, so a reading there points to a faulty bond."
+ },
+ {
+  "q": "Which rating would you read first to see if a control transformer can drive a given set of coils?",
+  "a": "Its VA rating at the secondary voltage",
+  "x": [
+   "Its colour code",
+   "Its mounting hole spacing",
+   "Its core lamination thickness"
+  ],
+  "why": "The VA rating must cover the inrush and holding load of all the coils and lamps."
+ },
+ {
+  "q": "Which device would you put in front of a control transformer primary on a 400 V panel?",
+  "a": "A fuse or miniature breaker rated for the primary current and inrush",
+  "x": [
+   "A diode bridge with a smoothing capacitor",
+   "A thermal overload relay sized for the motor",
+   "A capacitor connected across the primary"
+  ],
+  "why": "Short-circuit protection on the primary is required for the transformer winding and supply wiring.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which statement about the secondary winding of a 400 V : 24 V transformer is correct?",
+  "a": "It carries a higher current than the primary for the same power",
+  "x": [
+   "It carries a lower current than the primary winding",
+   "It carries the same current as the primary winding",
+   "It carries no current when a load is connected"
+  ],
+  "why": "With a lower voltage and equal power, the secondary current is higher."
+ },
+ {
+  "q": "What would happen if the 400 V primary were connected to the 24 V secondary terminals?",
+  "a": "The output would be a dangerous voltage far above 400 V",
+  "x": [
+   "The output would be a safe 24 V as expected",
+   "Nothing would happen as the windings are identical",
+   "The output would still be exactly 400 V"
+  ],
+  "why": "The transformer would step up by the turns ratio, giving about 6700 V and destroying the insulation."
+ },
+ {
+  "q": "Which of these is a typical symptom of an undersized control transformer?",
+  "a": "Contactors dropping out or chattering when others close",
+  "x": [
+   "Motors running in the reverse direction",
+   "Pilot lamps staying lit while switched off",
+   "Higher mains voltage on the upstream supply"
+  ],
+  "why": "A transformer that is too small cannot hold voltage when inrush loads are added."
+ },
+ {
+  "q": "Which of these loads should never be supplied from a 24 V control transformer?",
+  "a": "A three-phase 11 kW motor",
+  "x": [
+   "A 24 V pilot lamp in a pushbutton station",
+   "A 24 V relay coil on a plug-in base",
+   "A 24 V contactor coil in a starter"
+  ],
+  "why": "A control transformer is sized in VA for control devices, not for motor loads."
+ },
+ {
+  "q": "A transformer has 2000 primary turns and 120 secondary turns on a 400 V supply. What is the secondary voltage?",
+  "a": "24 V",
+  "x": [
+   "6.7 V",
+   "48 V",
+   "240 V"
+  ],
+  "why": "Vs = 400 × 120/2000 = 24 V."
+ },
+ {
+  "q": "In an earthed 24 V control circuit, where should the switching contacts sit relative to the contactor coil?",
+  "a": "On the live side, with the coil returning to the 0 V rail",
+  "x": [
+   "On the 0 V side, with the coil connected directly to the live rail",
+   "On both sides of the coil, in series with each other",
+   "Anywhere, because the earth bond makes the position irrelevant"
+  ],
+  "why": "Contacts in the live leg mean an earth fault on the wiring cannot hold the coil energised, because the coil side is already at 0 V.",
+  "src": "iec60204_1"
+ },
+ {
+  "q": "Which instrument setting is used to check a blown fuse in the transformer circuit once the circuit is isolated?",
+  "a": "Continuity or low-ohms range",
+  "x": [
+   "AC volts range with the supply on",
+   "DC milliamp range in series",
+   "Insulation test range at 500 V"
+  ],
+  "why": "A good fuse reads near zero ohms; an open reading shows the element has blown."
+ },
+ {
+  "q": "Why is a transformer secondary short circuit more serious than an overload?",
+  "a": "The current is limited only by the winding impedance and can be very high",
+  "x": [
+   "The voltage rises to the primary level during the fault",
+   "The core stops being magnetised by the primary",
+   "The primary current falls to zero in the fault"
+  ],
+  "why": "A short circuit removes the load impedance, so a large fault current flows until a fuse clears it."
+ }
+]

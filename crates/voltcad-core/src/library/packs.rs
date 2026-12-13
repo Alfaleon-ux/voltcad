@@ -134,7 +134,7 @@ fn check_symbol(e: &Value) -> Result<String, String> {
     // The pins must sit on (or right next to) the drawing.
     let def = build_def(e, BUILTIN);
     let mut body = Rect::NOTHING;
-    for prim in render(&def, false, 0, "") {
+    for prim in render(&def, false, 0, "", false) {
         match prim {
             Prim::Line(a, c) | Prim::Dash(a, c) => {
                 body.extend_with(a.to_pos2());
@@ -257,7 +257,7 @@ pub(super) fn build_def(d: &Value, pack: &'static str) -> LibDef {
     for p in &def.pins {
         b.extend_with(pos2(p.1, p.2));
     }
-    for prim in render(&def, false, 0, "") {
+    for prim in render(&def, false, 0, "", false) {
         match prim {
             Prim::Line(a, c) | Prim::Dash(a, c) => {
                 b.extend_with(a.to_pos2());
