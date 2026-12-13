@@ -192,11 +192,14 @@ impl Settings {
     /// Read and clamp the settings file. A damaged one is kept as `settings.json.bad`, because the next
     /// save would otherwise wipe the learning progress in it.
     fn load_from(path: &std::path::Path) -> Self {
-        if !path.exists() {
+        if !exists(path) {
             return Self::default();
         }
         read_limited(path).and_then(|t| Self::from_profile(&t)).unwrap_or_else(|_| {
+            #[cfg(not(target_arch = "wasm32"))]
             let _ = std::fs::copy(path, path.with_extension("json.bad"));
+            #[cfg(target_arch = "wasm32")]
+            let _ = read_limited(path).map(|t| write_atomic(&path.with_extension("json.bad"), t.as_bytes()));
             Self::default()
         })
     }
@@ -224,11 +227,15 @@ pub fn app_dir() -> Option<PathBuf> {
         // Tests never touch the real settings, nor each other's (each runs on its own thread).
         return Some(std::env::temp_dir().join(format!("voltcad_test_home_{}_{:?}", std::process::id(), std::thread::current().id())));
     }
+    if cfg!(target_arch = "wasm32") {
+        return Some("/app".into()); // in localStorage, see `platform::web`
+    }
     std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/VoltCAD"))
 }
 
 /// Crash-safe write: write a sibling temp file, flush it to disk, then rename over the target, so a crash
 /// or power cut leaves either the old file or the new one, never a half-written one.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(dir) = path.parent() {
@@ -260,6 +267,24 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()>
     done
 }
 
+#[cfg(target_arch = "wasm32")]
+pub use crate::platform::web::write as write_atomic;
+
+pub fn exists(path: &std::path::Path) -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return crate::platform::web::read(path).is_some();
+    #[cfg(not(target_arch = "wasm32"))]
+    path.exists()
+}
+
+/// The files and folders directly in `dir`; none when it can't be read.
+pub fn list(dir: &std::path::Path) -> Vec<PathBuf> {
+    #[cfg(target_arch = "wasm32")]
+    return crate::platform::web::list(dir);
+    #[cfg(not(target_arch = "wasm32"))]
+    std::fs::read_dir(dir).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default()
+}
+
 /// A project name as a file name to suggest: no folder separators.
 pub fn file_stem(name: &str) -> String {
     name.replace(['/', ':', '\\'], "-")
@@ -269,6 +294,13 @@ pub fn file_stem(name: &str) -> String {
 pub const MAX_OPEN_BYTES: u64 = 20 * 1024 * 1024;
 
 /// Read a text file the person picked, refusing anything over MAX_OPEN_BYTES.
+#[cfg(target_arch = "wasm32")]
+pub fn read_limited(path: &std::path::Path) -> Result<String, String> {
+    crate::platform::web::read(path).ok_or_else(|| "file not found".into())
+}
+
+/// Read a text file the person picked, refusing anything over MAX_OPEN_BYTES.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn read_limited(path: &std::path::Path) -> Result<String, String> {
     let len = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
     if len > MAX_OPEN_BYTES {

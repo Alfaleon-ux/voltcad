@@ -133,20 +133,35 @@ numbers, and give concrete steps to fix or test. Use short plain sentences.";
 /// Ask Claude in the background; the answer (or an error) arrives on the returned channel.
 pub fn ask_ai(key: String, question: String, context: String) -> Receiver<Result<String, String>> {
     let (tx, rx) = channel();
+    let body = request(&question, &context);
+    #[cfg(not(target_arch = "wasm32"))]
     std::thread::spawn(move || {
-        let _ = tx.send(call(&key, &question, &context));
+        let v = crate::platform::get().post_json(AI_URL, &[("x-api-key", &key), ("anthropic-version", AI_VERSION)], &body);
+        let _ = tx.send(v.and_then(|v| answer(&v)));
+    });
+    #[cfg(target_arch = "wasm32")]
+    wasm_bindgen_futures::spawn_local(async move {
+        // The person's own key goes from their browser straight to Anthropic, never through VoltCAD's server.
+        let headers = [("x-api-key", key.as_str()), ("anthropic-version", AI_VERSION), ("content-type", "application/json"), ("anthropic-dangerous-direct-browser-access", "true")];
+        let r = crate::platform::web::fetch("POST", AI_URL, &headers, Some(&body.to_string())).await;
+        let _ = tx.send(r.and_then(|(_, t)| serde_json::from_str(&t).map_err(|e| format!("Bad reply: {e}"))).and_then(|v| answer(&v)));
     });
     rx
 }
 
-fn call(key: &str, question: &str, context: &str) -> Result<String, String> {
-    let body = serde_json::json!({
+const AI_URL: &str = "https://api.anthropic.com/v1/messages";
+const AI_VERSION: &str = "2023-06-01";
+
+fn request(question: &str, context: &str) -> serde_json::Value {
+    serde_json::json!({
         "model": "claude-opus-5-5",
         "max_tokens": 1500,
         "system": SYSTEM,
         "messages": [{"role": "user", "content": format!("{context}\n\nQuestion: {question}")}],
-    });
-    let v = crate::platform::get().post_json("https://api.anthropic.com/v1/messages", &[("x-api-key", key), ("anthropic-version", "2023-06-01")], &body)?;
+    })
+}
+
+fn answer(v: &serde_json::Value) -> Result<String, String> {
     let text: Vec<&str> = v["content"].as_array().map(|a| a.iter().filter_map(|c| c["text"].as_str()).collect()).unwrap_or_default();
     if text.is_empty() {
         Err(format!("No answer in the reply: {}", v["error"]["message"].as_str().unwrap_or("unknown error")))

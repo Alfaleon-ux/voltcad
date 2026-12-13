@@ -7,6 +7,7 @@ use crate::hub::{self, Mark};
 use crate::hubs::{draw_project, HubKind};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Ui};
+#[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
 use voltcad_core::{examples, iso, lessons::lessons};
 
@@ -31,6 +32,7 @@ fn library_tile(ui: &mut Ui, width: f32, name: &str, line: &str, n: usize, what:
     resp.clicked()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The file's name and its folder, for a row of the recent list.
 fn names(path: &str) -> (String, String) {
     let p = Path::new(path);
@@ -123,7 +125,7 @@ impl VoltApp {
     pub(crate) fn home_side(&mut self, ui: &mut Ui) {
         // Room for the learning block and the footer.
         let h = (ui.available_height() - 210.0).max(120.0);
-        ui.label(RichText::new("RECENT PROJECTS").monospace().size(T_HEAD));
+        ui.label(RichText::new(if cfg!(target_arch = "wasm32") { "WORKSPACE PROJECTS" } else { "RECENT PROJECTS" }).monospace().size(T_HEAD));
         ui.add_space(S);
         egui::ScrollArea::vertical().id_salt("recent").max_height(h).auto_shrink([false, true]).show(ui, |ui| self.recent_list(ui));
         ui.add_space(L);
@@ -141,6 +143,23 @@ impl VoltApp {
         }
     }
 
+    /// The projects of the workspace, last changed first.
+    #[cfg(target_arch = "wasm32")]
+    fn recent_list(&mut self, ui: &mut Ui) {
+        use crate::platform::web;
+        let items = web::projects();
+        if items.is_empty() {
+            hub::empty(ui, "No projects in this workspace yet");
+        }
+        for p in items {
+            let line = format!("{} · {}", p.when(), p.by);
+            if hub::row(ui, Mark::Dot, &p.name, &line, false, false, &format!("Open {}", p.name)).clicked() {
+                web::open_project(p.id);
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn recent_list(&mut self, ui: &mut Ui) {
         if self.settings.recent.is_empty() {
             hub::empty(ui, "No recent projects yet");
@@ -153,6 +172,7 @@ impl VoltApp {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     /// Reopen a file from the list. The sandboxed app may have lost access to it since the last start, and
     /// the file may have moved: then the person picks it in the open dialog.
     fn open_recent(&mut self, path: PathBuf) {

@@ -532,7 +532,12 @@ impl VoltApp {
             Cmd::Undo if edit => self.undo_step(true),
             Cmd::Redo if edit => self.undo_step(false),
             Cmd::Cut if edit => self.copy(true),
-            Cmd::Copy => self.copy(false),
+            Cmd::Copy => {
+                self.copy(false);
+                // The browser only sends a paste when its clipboard holds something.
+                #[cfg(target_arch = "wasm32")]
+                ctx.copy_text(self.status.clone());
+            }
             Cmd::Paste if edit => self.paste(),
             Cmd::Duplicate if edit => {
                 self.copy(false);
@@ -589,6 +594,10 @@ impl VoltApp {
 
     /// Does the drawing hold changes that aren't in its file? Operating switches doesn't count.
     pub(crate) fn unsaved(&self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        if crate::platform::web::saving() {
+            return true; // not saved until the server says so
+        }
         doc_key(&self.project) != self.saved_key
     }
 
@@ -779,7 +788,8 @@ impl VoltApp {
         self.status = match crate::settings::write_atomic(&path, text.as_bytes()) {
             Ok(()) => {
                 self.saved_key = doc_key(&self.project);
-                let s = format!("Saved {}", path.display());
+                // On the web this only started the save; `web_frame` reports how it went.
+                let s = if cfg!(target_arch = "wasm32") && path.starts_with("/cloud") { "Saving…".into() } else { format!("Saved {}", path.display()) };
                 self.settings.add_recent(&path.to_string_lossy());
                 self.save_settings();
                 self.path = Some(path);
@@ -799,6 +809,8 @@ impl VoltApp {
         let ron_format = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ron"));
         match crate::settings::read_limited(&path).and_then(|t| Project::from_text(&t, ron_format)) {
             Ok(_) if !self.may_discard() => {}
+            // A file picked in the browser can't be written back: saving puts it in the workspace.
+            Ok(p) if cfg!(target_arch = "wasm32") && path.starts_with("/picked") => self.load(p, None),
             Ok(p) => {
                 self.settings.add_recent(&path.to_string_lossy());
                 self.save_settings();
@@ -806,6 +818,39 @@ impl VoltApp {
             }
             Err(e) => self.status = format!("Open failed: {e}"),
         }
+    }
+
+    /// A file dropped on the window, or on the web also one picked: a library pack or a project.
+    fn take_file(&mut self, path: PathBuf) {
+        if path.extension().is_some_and(|e| e == "voltlib") {
+            self.install_pack(path, false);
+            self.open_hub(HubKind::Settings);
+            self.hub.tabs[1] = 3;
+        } else {
+            self.open_file(path);
+        }
+    }
+
+    /// Dropped files and whatever the browser finished since the last frame.
+    #[cfg(target_arch = "wasm32")]
+    fn web_frame(&mut self, ctx: &egui::Context) {
+        use crate::platform::web::{self, Event};
+        for f in ctx.input(|i| i.raw.dropped_files.clone()) {
+            web::dropped(f);
+        }
+        for e in web::events() {
+            match e {
+                Event::Opened(path, desc) if desc == crate::hubs::PROFILE => self.import_profile(&path, ctx.input(|i| i.time)),
+                Event::Opened(path, _) => self.take_file(path),
+                Event::Saved(path) => self.status = format!("Saved {}", path.file_name().unwrap_or_default().to_string_lossy()),
+                Event::SaveFailed(e) => {
+                    self.saved_key = 0;
+                    self.status = format!("Save failed: {e}");
+                }
+                Event::Failed(e) => self.status = e,
+            }
+        }
+        web::set_dirty(self.unsaved());
     }
 
     pub(crate) fn export(&mut self, ext: &str) {
@@ -840,6 +885,13 @@ impl VoltApp {
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click_and_drag());
         if resp.drag_started() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        }
+        if !crate::platform::get().native_menu() {
+            let hit = ui.scope_builder(egui::UiBuilder::new().max_rect(rect.shrink2(vec2(M, 4.0))), crate::platform::menu::draw).inner;
+            if let Some(cmd) = hit {
+                let ctx = ui.ctx().clone();
+                self.run_cmd(&ctx, cmd);
+            }
         }
         let title = self.hub_title().unwrap_or_else(|| self.file_title());
         ui.painter().text(rect.center(), Align2::CENTER_CENTER, title, FontId::monospace(T_HEAD), ink());
@@ -1929,15 +1981,17 @@ impl eframe::App for VoltApp {
             }
         }
         self.on_close(&ctx);
-        self.shortcuts(&ctx);
-        if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())) {
-            if path.extension().is_some_and(|e| e == "voltlib") {
-                self.install_pack(path, false);
-                self.open_hub(HubKind::Settings);
-                self.hub.tabs[1] = 3;
-            } else {
-                self.open_file(path);
+        if !crate::platform::get().native_menu() {
+            for cmd in crate::platform::menu::pressed(&ctx) {
+                self.run_cmd(&ctx, cmd);
             }
+        }
+        self.shortcuts(&ctx);
+        #[cfg(target_arch = "wasm32")]
+        self.web_frame(&ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())) {
+            self.take_file(path);
         }
         let cmds = self.menubar.as_ref().map(|m| m.poll()).unwrap_or_default();
         for cmd in cmds {
@@ -2054,22 +2108,15 @@ fn doc_key(p: &Project) -> u64 {
     h.finish()
 }
 
-/// A wall-clock limit for work done between two frames (no clock in the web build: never spent).
-struct Budget(#[cfg(not(target_arch = "wasm32"))] std::time::Instant, #[cfg_attr(target_arch = "wasm32", allow(dead_code))] f64);
+/// A wall-clock limit for work done between two frames.
+struct Budget(web_time::Instant, f64);
 
 impl Budget {
     fn new(seconds: f64) -> Self {
-        Self(
-            #[cfg(not(target_arch = "wasm32"))]
-            std::time::Instant::now(),
-            seconds,
-        )
+        Self(web_time::Instant::now(), seconds)
     }
     fn spent(&self) -> bool {
-        #[cfg(not(target_arch = "wasm32"))]
-        return self.0.elapsed().as_secs_f64() > self.1;
-        #[cfg(target_arch = "wasm32")]
-        false
+        self.0.elapsed().as_secs_f64() > self.1
     }
 }
 

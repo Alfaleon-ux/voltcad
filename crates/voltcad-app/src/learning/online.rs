@@ -55,15 +55,20 @@ fn load(cache: Option<&Path>, get: impl Fn() -> Result<String, String>, done: im
 }
 
 fn start() -> Fetch {
-    // Worked out here: in tests the folder depends on the thread.
-    let cache = settings::app_dir().map(|d| d.join("learning.json"));
     let (tx, rx) = channel();
-    // `Builder`, not `thread::spawn`: a platform without threads (the web) answers with an error, not a panic.
-    let job = move || load(cache.as_deref(), || platform::get().get_text(URL), |r| drop(tx.send(r)));
-    match std::thread::Builder::new().spawn(job) {
-        Ok(_) => Fetch::Busy(rx),
-        Err(_) => Fetch::Failed("This version cannot download.".into()),
+    #[cfg(target_arch = "wasm32")]
+    wasm_bindgen_futures::spawn_local(async move {
+        // The browser's own cache keeps the copy.
+        let got = platform::web::fetch("GET", URL, &[], None).await.and_then(|(status, text)| if status == 200 { Ok(text) } else { Err(format!("Server answered {status}")) });
+        load(None, || got.clone(), |r| drop(tx.send(r)));
+    });
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        // Worked out here: in tests the folder depends on the thread.
+        let cache = settings::app_dir().map(|d| d.join("learning.json"));
+        std::thread::spawn(move || load(cache.as_deref(), || platform::get().get_text(URL), |r| drop(tx.send(r))));
     }
+    Fetch::Busy(rx)
 }
 
 impl VoltApp {

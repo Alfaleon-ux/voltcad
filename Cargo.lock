@@ -4428,6 +4428,7 @@ version = "1.7.0"
 dependencies = [
  "eframe",
  "egui",
+ "js-sys",
  "muda",
  "png",
  "rfd",
@@ -4438,6 +4439,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "web-time",
  "winit",
 ]
 

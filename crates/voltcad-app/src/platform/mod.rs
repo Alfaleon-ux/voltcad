@@ -8,14 +8,17 @@ mod desktop;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_arch = "wasm32")]
-mod web;
+pub mod web;
 #[cfg(target_os = "windows")]
 mod windows;
 
 use std::path::PathBuf;
 
+/// Where the app keeps its own files, for texts that say so.
+pub const HERE: &str = if cfg!(target_arch = "wasm32") { "in this browser" } else { "on this Mac" };
+
 pub trait Platform: Sync {
-    /// Ask for a file to open. `None` if cancelled or not available (web, for now).
+    /// Ask for a file to open. `None` if cancelled, and always on the web (see `web::Event::Opened`).
     fn pick_open(&self, desc: &str, exts: &[&str]) -> Option<PathBuf>;
     /// Ask where to save, suggesting `name`.
     fn pick_save(&self, desc: &str, exts: &[&str], name: &str) -> Option<PathBuf>;

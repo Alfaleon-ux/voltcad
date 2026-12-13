@@ -1,5 +1,5 @@
-//! Native menu bar (via muda; macOS now, Windows later): VoltCAD, File, Edit, View, Insert, Tools, Window, Help with the
-//! standard shortcuts. Menu clicks arrive as `Cmd`s that the app handles each frame.
+//! The menus (File, Edit, View, Insert, Tools, Help) with the standard shortcuts, listed once in `menus`. macOS and
+//! Windows show them in the native menu bar (muda), the web in the window's title row. Clicks become `Cmd`s.
 
 use crate::components::{all_kinds, Category, Kind};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -59,6 +59,190 @@ pub enum Cmd {
     Section(u8),
 }
 
+/// One line of a menu: text, shortcut and command, a separator, or a submenu.
+enum Entry {
+    Item(&'static str, &'static str, Cmd),
+    Sep,
+    Sub(&'static str, Vec<Entry>),
+}
+
+/// Every menu except the ones only a native menu bar has (VoltCAD, Window).
+fn menus() -> &'static [(&'static str, Vec<Entry>)] {
+    use Entry::{Item, Sep, Sub};
+    static MENUS: std::sync::OnceLock<Vec<(&'static str, Vec<Entry>)>> = std::sync::OnceLock::new();
+    MENUS.get_or_init(|| {
+        let mut insert: Vec<Entry> = Category::ALL
+            .into_iter()
+            .map(|(cat, title)| Sub(title, all_kinds().into_iter().filter(|k| k.info().category == cat).map(|k| Item(k.info().name, "", Cmd::Insert(k))).collect()))
+            .collect();
+        insert.extend([Sep, Item("Text Note", "", Cmd::Text)]);
+        vec![
+            ("File", vec![
+                Item("Home", "CmdOrCtrl+Shift+H", Cmd::Home),
+                Sep,
+                Item("New", "CmdOrCtrl+N", Cmd::New),
+                Item("Open…", "CmdOrCtrl+O", Cmd::Open),
+                Sep,
+                Item("Save", "CmdOrCtrl+S", Cmd::Save),
+                Item("Save As…", "CmdOrCtrl+Shift+S", Cmd::SaveAs),
+                Item("Save As RON…", "", Cmd::SaveRon),
+                Sep,
+                Item("Export PDF…", "CmdOrCtrl+E", Cmd::ExportPdf),
+                Item("Export SVG…", "", Cmd::ExportSvg),
+                Item("Export BOM CSV…", "CmdOrCtrl+Shift+E", Cmd::ExportBom),
+                Sep,
+                Sub("Examples", vec![
+                    Item("DOL 3-Phase Motor Starter", "", Cmd::ExampleDol),
+                    Item("Star-Delta Starter (control)", "", Cmd::ExampleStarDelta),
+                    Item("Forward / Reverse with Interlock", "", Cmd::ExampleFwdRev),
+                    Item("On-Delay Timer", "", Cmd::ExampleTimer),
+                    Item("RC Low-Pass Filter", "", Cmd::ExampleRc),
+                ]),
+            ]),
+            ("Edit", vec![
+                Item("Undo", "CmdOrCtrl+Z", Cmd::Undo),
+                Item("Redo", "CmdOrCtrl+Shift+Z", Cmd::Redo),
+                Sep,
+                Item("Cut", "CmdOrCtrl+X", Cmd::Cut),
+                Item("Copy", "CmdOrCtrl+C", Cmd::Copy),
+                Item("Paste", "CmdOrCtrl+V", Cmd::Paste),
+                Item("Duplicate", "CmdOrCtrl+D", Cmd::Duplicate),
+                Item("Select All", "CmdOrCtrl+A", Cmd::SelectAll),
+                Item("Delete", "", Cmd::Delete),
+                Sep,
+                Item("Rotate 90°", "", Cmd::Rotate),
+                Item("Mirror X", "", Cmd::MirrorX),
+                Item("Mirror Y", "", Cmd::MirrorY),
+            ]),
+            ("View", vec![
+                Item("Zoom In", "CmdOrCtrl+Equal", Cmd::ZoomIn),
+                Item("Zoom Out", "CmdOrCtrl+Minus", Cmd::ZoomOut),
+                Item("Fit to Screen", "CmdOrCtrl+Digit0", Cmd::Fit),
+                Sep,
+                Item("Show Grid", "CmdOrCtrl+Quote", Cmd::Grid),
+                Item("Show Oscilloscope", "CmdOrCtrl+Alt+O", Cmd::Scope),
+                Item("Show Inspector", "CmdOrCtrl+Alt+I", Cmd::Inspector),
+                Item("Phase Colours", "CmdOrCtrl+Alt+P", Cmd::Phases),
+                Sep,
+                Item("Toggle Schematic Panel", "CmdOrCtrl+Digit1", Cmd::Section(0)),
+                Item("Toggle Components Panel", "CmdOrCtrl+Digit2", Cmd::Section(1)),
+                Item("Toggle Layers Panel", "CmdOrCtrl+Digit3", Cmd::Section(2)),
+            ]),
+            ("Insert", insert),
+            ("Tools", vec![
+                Item("Auto-Wire", "", Cmd::AutoWire),
+                Item("DRC Check", "CmdOrCtrl+Shift+D", Cmd::Drc),
+                Sep,
+                Item("Simulate", "CmdOrCtrl+R", Cmd::Simulate),
+                Item("Stop Simulation", "CmdOrCtrl+Period", Cmd::Stop),
+                Item("DC Operating Point", "", Cmd::DcOp),
+                Item("Run Transient to Stop Time", "", Cmd::Transient),
+                Sep,
+                Item("Netlist", "CmdOrCtrl+Shift+L", Cmd::Netlist),
+                Item("Troubleshoot (AI)", "", Cmd::Troubleshoot),
+            ]),
+            ("Help", vec![
+                Item("Learning Hub", "CmdOrCtrl+L", Cmd::LearningHub),
+                Item("Rate & Feedback…", "", Cmd::FeedbackHub),
+                Item("Support VoltCAD…", "", Cmd::Donate),
+                Item("VoltCAD Shortcuts", "", Cmd::Shortcuts),
+            ]),
+        ]
+    })
+}
+
+/// "CmdOrCtrl+Shift+S" as egui's shortcut.
+fn shortcut(accel: &str) -> Option<egui::KeyboardShortcut> {
+    let mut m = egui::Modifiers::COMMAND;
+    let key = accel.strip_prefix("CmdOrCtrl+")?.split('+').fold("", |_, part| {
+        match part {
+            "Shift" => m.shift = true,
+            "Alt" => m.alt = true,
+            _ => {}
+        }
+        part
+    });
+    Some(egui::KeyboardShortcut::new(m, egui::Key::from_name(key)?))
+}
+
+/// The menus inside the window, for platforms without a native menu bar. The command clicked, if any.
+pub fn draw(ui: &mut egui::Ui) -> Option<Cmd> {
+    fn entries(ui: &mut egui::Ui, list: &[Entry], hit: &mut Option<Cmd>) {
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for e in list {
+                match e {
+                    Entry::Sep => drop(ui.separator()),
+                    Entry::Sub(title, list) => drop(ui.menu_button(*title, |ui| entries(ui, list, hit))),
+                    Entry::Item(text, accel, cmd) => {
+                        let keys = shortcut(accel).map(|s| ui.ctx().format_shortcut(&s)).unwrap_or_default();
+                        if ui.add(egui::Button::new(*text).shortcut_text(keys)).clicked() {
+                            *hit = Some(*cmd);
+                            ui.close();
+                        }
+                    }
+                }
+            }
+        });
+    }
+    let mut hit = None;
+    egui::MenuBar::new().ui(ui, |ui| {
+        for (title, list) in menus() {
+            ui.menu_button(*title, |ui| entries(ui, list, &mut hit));
+        }
+    });
+    hit
+}
+
+/// The menu shortcuts pressed this frame, for platforms without a native menu bar.
+pub fn pressed(ctx: &egui::Context) -> Vec<Cmd> {
+    let typing = ctx.egui_wants_keyboard_input();
+    // Cut, copy and paste arrive as events of their own.
+    let mut out: Vec<Cmd> = ctx.input(|i| {
+        let clip = |e: &egui::Event| match e {
+            egui::Event::Cut => Some(Cmd::Cut),
+            egui::Event::Copy => Some(Cmd::Copy),
+            egui::Event::Paste(_) => Some(Cmd::Paste),
+            _ => None,
+        };
+        i.events.iter().filter(|_| !typing).filter_map(clip).collect()
+    });
+    for (_, list) in menus() {
+        for e in list {
+            let Entry::Item(_, accel, cmd) = e else { continue };
+            // A text field keeps its own editing keys.
+            if matches!(cmd, Cmd::Cut | Cmd::Copy | Cmd::Paste) || typing && matches!(cmd, Cmd::SelectAll | Cmd::Undo | Cmd::Redo | Cmd::Duplicate) {
+                continue;
+            }
+            // Exact modifiers: ⌘S must not also answer to ⇧⌘S.
+            if let Some(s) = shortcut(accel)
+                && ctx.input_mut(|i| i.modifiers.shift == s.modifiers.shift && i.modifiers.alt == s.modifiers.alt && i.consume_shortcut(&s)) {
+                    out.push(*cmd);
+                }
+        }
+    }
+    out
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn append(sub: &Submenu, e: &Entry, items: &mut Vec<(MenuId, Cmd)>) {
+    let _ = match e {
+        Entry::Sep => sub.append(&PredefinedMenuItem::separator()),
+        Entry::Sub(title, list) => sub.append(&submenu(title, list, items)),
+        Entry::Item(text, accel, cmd) => {
+            let item = MenuItem::new(text, true, if accel.is_empty() { None } else { accel.parse().ok() });
+            items.push((item.id().clone(), *cmd));
+            sub.append(&item)
+        }
+    };
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn submenu(title: &str, list: &[Entry], items: &mut Vec<(MenuId, Cmd)>) -> Submenu {
+    let sub = Submenu::new(title, true);
+    list.iter().for_each(|e| append(&sub, e, items));
+    sub
+}
+
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub struct MenuBar {
     _menu: Menu,
@@ -71,11 +255,6 @@ impl MenuBar {
     pub fn install() -> Self {
         let menu = Menu::new();
         let mut items = Vec::new();
-        let mut add = |sub: &Submenu, text: &str, accel: &str, cmd: Cmd| {
-            let item = MenuItem::new(text, true, if accel.is_empty() { None } else { accel.parse().ok() });
-            items.push((item.id().clone(), cmd));
-            let _ = sub.append(&item);
-        };
         let sep = |sub: &Submenu| {
             let _ = sub.append(&PredefinedMenuItem::separator());
         };
@@ -84,7 +263,7 @@ impl MenuBar {
         let about = AboutMetadata { name: Some("VoltCAD".into()), version: Some(env!("CARGO_PKG_VERSION").into()), ..Default::default() };
         let _ = app.append(&PredefinedMenuItem::about(None, Some(about)));
         sep(&app);
-        add(&app, "Settings…", "CmdOrCtrl+,", Cmd::Settings);
+        append(&app, &Entry::Item("Settings…", "CmdOrCtrl+,", Cmd::Settings), &mut items);
         sep(&app);
         let _ = app.append(&PredefinedMenuItem::services(None));
         sep(&app);
@@ -93,82 +272,10 @@ impl MenuBar {
         let _ = app.append(&PredefinedMenuItem::show_all(None));
         sep(&app);
         // Not the predefined item: that one ends the app without asking about unsaved changes.
-        add(&app, "Quit VoltCAD", "CmdOrCtrl+Q", Cmd::Quit);
+        append(&app, &Entry::Item("Quit VoltCAD", "CmdOrCtrl+Q", Cmd::Quit), &mut items);
 
-        let file = Submenu::new("File", true);
-        add(&file, "Home", "CmdOrCtrl+Shift+H", Cmd::Home);
-        sep(&file);
-        add(&file, "New", "CmdOrCtrl+N", Cmd::New);
-        add(&file, "Open…", "CmdOrCtrl+O", Cmd::Open);
-        sep(&file);
-        add(&file, "Save", "CmdOrCtrl+S", Cmd::Save);
-        add(&file, "Save As…", "CmdOrCtrl+Shift+S", Cmd::SaveAs);
-        add(&file, "Save As RON…", "", Cmd::SaveRon);
-        sep(&file);
-        add(&file, "Export PDF…", "CmdOrCtrl+E", Cmd::ExportPdf);
-        add(&file, "Export SVG…", "", Cmd::ExportSvg);
-        add(&file, "Export BOM CSV…", "CmdOrCtrl+Shift+E", Cmd::ExportBom);
-        sep(&file);
-        let examples = Submenu::new("Examples", true);
-        add(&examples, "DOL 3-Phase Motor Starter", "", Cmd::ExampleDol);
-        add(&examples, "Star-Delta Starter (control)", "", Cmd::ExampleStarDelta);
-        add(&examples, "Forward / Reverse with Interlock", "", Cmd::ExampleFwdRev);
-        add(&examples, "On-Delay Timer", "", Cmd::ExampleTimer);
-        add(&examples, "RC Low-Pass Filter", "", Cmd::ExampleRc);
-        let _ = file.append(&examples);
-
-        let edit = Submenu::new("Edit", true);
-        add(&edit, "Undo", "CmdOrCtrl+Z", Cmd::Undo);
-        add(&edit, "Redo", "CmdOrCtrl+Shift+Z", Cmd::Redo);
-        sep(&edit);
-        add(&edit, "Cut", "CmdOrCtrl+X", Cmd::Cut);
-        add(&edit, "Copy", "CmdOrCtrl+C", Cmd::Copy);
-        add(&edit, "Paste", "CmdOrCtrl+V", Cmd::Paste);
-        add(&edit, "Duplicate", "CmdOrCtrl+D", Cmd::Duplicate);
-        add(&edit, "Select All", "CmdOrCtrl+A", Cmd::SelectAll);
-        add(&edit, "Delete", "", Cmd::Delete);
-        sep(&edit);
-        add(&edit, "Rotate 90°", "", Cmd::Rotate);
-        add(&edit, "Mirror X", "", Cmd::MirrorX);
-        add(&edit, "Mirror Y", "", Cmd::MirrorY);
-
-        let view = Submenu::new("View", true);
-        add(&view, "Zoom In", "CmdOrCtrl+Equal", Cmd::ZoomIn);
-        add(&view, "Zoom Out", "CmdOrCtrl+Minus", Cmd::ZoomOut);
-        add(&view, "Fit to Screen", "CmdOrCtrl+Digit0", Cmd::Fit);
-        sep(&view);
-        add(&view, "Show Grid", "CmdOrCtrl+Quote", Cmd::Grid);
-        add(&view, "Show Oscilloscope", "CmdOrCtrl+Alt+O", Cmd::Scope);
-        add(&view, "Show Inspector", "CmdOrCtrl+Alt+I", Cmd::Inspector);
-        add(&view, "Phase Colours", "CmdOrCtrl+Alt+P", Cmd::Phases);
-        sep(&view);
-        add(&view, "Toggle Schematic Panel", "CmdOrCtrl+Digit1", Cmd::Section(0));
-        add(&view, "Toggle Components Panel", "CmdOrCtrl+Digit2", Cmd::Section(1));
-        add(&view, "Toggle Layers Panel", "CmdOrCtrl+Digit3", Cmd::Section(2));
-
-        let insert = Submenu::new("Insert", true);
-        for (cat, title) in Category::ALL {
-            let sub = Submenu::new(title, true);
-            for kind in all_kinds().into_iter().filter(|k| k.info().category == cat) {
-                add(&sub, kind.info().name, "", Cmd::Insert(kind));
-            }
-            let _ = insert.append(&sub);
-        }
-        sep(&insert);
-        add(&insert, "Text Note", "", Cmd::Text);
-
-        let tools = Submenu::new("Tools", true);
-        add(&tools, "Auto-Wire", "", Cmd::AutoWire);
-        add(&tools, "DRC Check", "CmdOrCtrl+Shift+D", Cmd::Drc);
-        sep(&tools);
-        add(&tools, "Simulate", "CmdOrCtrl+R", Cmd::Simulate);
-        add(&tools, "Stop Simulation", "CmdOrCtrl+Period", Cmd::Stop);
-        add(&tools, "DC Operating Point", "", Cmd::DcOp);
-        add(&tools, "Run Transient to Stop Time", "", Cmd::Transient);
-        sep(&tools);
-        add(&tools, "Netlist", "CmdOrCtrl+Shift+L", Cmd::Netlist);
-        add(&tools, "Troubleshoot (AI)", "", Cmd::Troubleshoot);
-
+        let mut subs = vec![app];
+        subs.extend(menus().iter().map(|(title, list)| submenu(title, list, &mut items)));
         let window = Submenu::new("Window", true);
         let _ = window.append(&PredefinedMenuItem::minimize(None));
         let _ = window.append(&PredefinedMenuItem::maximize(None));
@@ -176,20 +283,19 @@ impl MenuBar {
         sep(&window);
         let _ = window.append(&PredefinedMenuItem::bring_all_to_front(None));
 
-        let help = Submenu::new("Help", true);
-        add(&help, "Learning Hub", "CmdOrCtrl+L", Cmd::LearningHub);
-        add(&help, "Rate & Feedback…", "", Cmd::FeedbackHub);
-        add(&help, "Support VoltCAD…", "", Cmd::Donate);
-        add(&help, "VoltCAD Shortcuts", "", Cmd::Shortcuts);
+        // Help stays last.
+        subs.insert(subs.len() - 1, window);
 
-        for sub in [&app, &file, &edit, &view, &insert, &tools, &window, &help] {
+        for sub in &subs {
             let _ = menu.append(sub);
         }
         #[cfg(target_os = "macos")]
         {
             menu.init_for_nsapp();
-            window.set_as_windows_menu_for_nsapp();
-            help.set_as_help_menu_for_nsapp();
+            if let [.., window, help] = &subs[..] {
+                window.set_as_windows_menu_for_nsapp();
+                help.set_as_help_menu_for_nsapp();
+            }
         }
         Self { _menu: menu, items }
     }
@@ -206,7 +312,7 @@ impl MenuBar {
     }
 }
 
-/// Web and other targets: no native menu bar (the web build will draw an in-window menu).
+/// Web and other targets: no native menu bar, see `draw` and `pressed`.
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub struct MenuBar;
 

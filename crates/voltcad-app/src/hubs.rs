@@ -16,6 +16,9 @@ use voltcad_core::layout;
 use voltcad_core::glossary::{self, Category};
 use voltcad_core::lessons::{self, cases, lessons, Case, Lesson};
 
+/// What the dialogs call a settings file.
+pub(crate) const PROFILE: &str = "VoltCAD settings";
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum HubKind {
     Home,
@@ -1379,23 +1382,15 @@ impl VoltApp {
                 self.apply_and_tell(now);
             }
             if hub::pill(ui, "[ EXPORT PROFILE ]", true).clicked()
-                && let Some(p) = crate::platform::get().pick_save("VoltCAD settings", &["json"], "voltcad-settings.json") {
+                && let Some(p) = crate::platform::get().pick_save(PROFILE, &["json"], "voltcad-settings.json") {
                     self.status = match crate::settings::write_atomic(&p, self.settings.to_profile().as_bytes()) {
                         Ok(()) => format!("Settings exported to {}", p.display()),
                         Err(e) => format!("Export failed: {e}"),
                     };
                 }
             if hub::pill(ui, "[ IMPORT PROFILE ]", true).clicked()
-                && let Some(p) = crate::platform::get().pick_open("VoltCAD settings", &["json"]) {
-                    match crate::settings::read_limited(&p).and_then(|t| crate::settings::Settings::from_profile(&t)) {
-                        Ok(s) => {
-                            // Someone else's profile never switches the online assistant on.
-                            self.settings = crate::settings::Settings { recent: self.settings.recent.clone(), ai_enabled: self.settings.ai_enabled, ..s };
-                            self.apply_and_tell(now);
-                            self.status = "Settings profile imported".into();
-                        }
-                        Err(e) => self.status = format!("Import failed: {e}"),
-                    }
+                && let Some(p) = crate::platform::get().pick_open(PROFILE, &["json"]) {
+                    self.import_profile(&p, now);
                 }
         });
         if self.hub.confirm == Some("restore") {
@@ -1582,7 +1577,7 @@ impl VoltApp {
                         s.ai_enabled = k == 1;
                     }
                     hub::note(ui, "When on and you press ASK AI, the netlist and live state are sent to Anthropic with the key you enter. Nothing is sent to Anthropic otherwise.");
-                    hub::note(ui, "Opening the glossary or a quiz downloads the learning data from GitHub. That sends nothing about you or your drawings, and the data is kept on this Mac so it works offline.");
+                    hub::note(ui, &format!("Opening the glossary or a quiz downloads the learning data from GitHub. That sends nothing about you or your drawings, and the data is kept {}.", crate::platform::HERE));
                     let mins = [1u32, 2, 5, 10, 15];
                     let cur = if !s.autosave { 0 } else { mins.iter().position(|m| *m == s.autosave_min).map_or(3, |k| k + 1) };
                     if let Some(k) = hub::chip_row(ui, "Autosave", &["OFF", "1 MIN", "2 MIN", "5 MIN", "10 MIN", "15 MIN"], cur, (s.autosave, s.autosave_min) != (b.autosave, b.autosave_min)) {
@@ -1598,6 +1593,7 @@ impl VoltApp {
                             s.recent.clear();
                         }
                     });
+                    #[cfg(not(target_arch = "wasm32"))]
                     ui.horizontal(|ui| {
                         hub::caption(ui, "Feedback folder", false);
                         if hub::pill(ui, "OPEN FOLDER", true).clicked()
@@ -1606,7 +1602,7 @@ impl VoltApp {
                                 crate::platform::get().open_url(&d.to_string_lossy());
                             }
                     });
-                    hub::note(ui, "VoltCAD doesn't check for updates or contact any server on its own.");
+                    hub::note(ui, if cfg!(target_arch = "wasm32") { "Projects are kept on VoltCAD's server, where the members of your workspace can open them. Settings and library packs stay in this browser." } else { "VoltCAD doesn't check for updates or contact any server on its own." });
                 });
             }
             _ => {
@@ -1661,6 +1657,19 @@ impl VoltApp {
                 self.hub.pending_pack = None;
                 self.status = format!("Library pack not installed: {}", self.hub.pack_report.first().cloned().unwrap_or_default());
             }
+        }
+    }
+
+    /// Take over an exported settings profile.
+    pub(crate) fn import_profile(&mut self, path: &std::path::Path, now: f64) {
+        match crate::settings::read_limited(path).and_then(|t| crate::settings::Settings::from_profile(&t)) {
+            Ok(s) => {
+                // Someone else's profile never switches the online assistant on.
+                self.settings = crate::settings::Settings { recent: self.settings.recent.clone(), ai_enabled: self.settings.ai_enabled, ..s };
+                self.apply_and_tell(now);
+                self.status = "Settings profile imported".into();
+            }
+            Err(e) => self.status = format!("Import failed: {e}"),
         }
     }
 
@@ -1835,7 +1844,7 @@ impl VoltApp {
     }
 
     fn feedback_side(&mut self, ui: &mut Ui, now: f64) {
-        ui.label(RichText::new("Feedback is saved only on this Mac. Nothing is sent unless you tick the box and press SEND BY EMAIL, which opens a draft in your own mail app. No tracking.").size(T_BODY).color(dim()));
+        ui.label(RichText::new(format!("Feedback is saved only {}. Nothing is sent unless you tick the box and press SEND BY EMAIL, which opens a draft in your own mail app. No tracking.", crate::platform::HERE)).size(T_BODY).color(dim()));
         ui.add_space(S);
         hub::check_row(ui, &mut self.feedback.consent, "I agree to share this feedback", None);
         ui.add_space(M);
@@ -1845,6 +1854,7 @@ impl VoltApp {
         ui.horizontal_wrapped(|ui| {
             save |= hub::pill(ui, "SAVE", ok).clicked();
             send |= hub::pill_why(ui, "SEND BY EMAIL", (!(ok && self.feedback.consent)).then_some("Rate, write something and tick the consent box first")).clicked();
+            #[cfg(not(target_arch = "wasm32"))]
             if hub::pill(ui, "OPEN FOLDER", true).clicked()
                 && let Some(d) = crate::settings::app_dir().map(|d| d.join("feedback")) {
                     let _ = std::fs::create_dir_all(&d);

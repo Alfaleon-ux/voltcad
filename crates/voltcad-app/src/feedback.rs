@@ -1,4 +1,4 @@
-//! Rating & feedback: saved only on this Mac; shared only when the person ticks consent and presses Send,
+//! Rating & feedback: saved only on this device; shared only when the person ticks consent and presses Send,
 //! which opens a draft in their own mail app. Nothing is sent automatically and nothing is tracked.
 
 use serde::Serialize;
@@ -56,22 +56,21 @@ impl Feedback {
 
     /// Folder for one saved item: ~/Library/Application Support/VoltCAD/feedback/<stamp>/.
     pub fn new_dir() -> Option<PathBuf> {
-        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let stamp = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
         crate::settings::app_dir().map(|d| d.join("feedback").join(stamp.to_string()))
     }
 
     /// Locally saved feedback, newest first: (folder name, "●●●● Category: first line").
     pub fn previous() -> Vec<(String, String)> {
         let Some(dir) = crate::settings::app_dir().map(|d| d.join("feedback")) else { return Vec::new() };
-        let Ok(rd) = std::fs::read_dir(&dir) else { return Vec::new() };
-        let mut out: Vec<(String, String)> = rd
-            .filter_map(|e| e.ok())
+        let mut out: Vec<(String, String)> = crate::settings::list(&dir)
+            .into_iter()
             .filter_map(|e| {
-                let text = crate::settings::read_limited(&e.path().join("feedback.json")).ok()?;
+                let text = crate::settings::read_limited(&e.join("feedback.json")).ok()?;
                 let v: serde_json::Value = serde_json::from_str(&text).ok()?;
                 let stars = v["stars"].as_u64().unwrap_or(0) as usize;
                 let first = v["text"].as_str().unwrap_or("").lines().next().unwrap_or("").chars().take(80).collect::<String>();
-                Some((e.file_name().to_string_lossy().into_owned(), format!("{} {}: {first}", "●".repeat(stars.min(5)), v["category"].as_str().unwrap_or(""))))
+                Some((e.file_name()?.to_string_lossy().into_owned(), format!("{} {}: {first}", "●".repeat(stars.min(5)), v["category"].as_str().unwrap_or(""))))
             })
             .collect();
         out.sort_by(|a, b| b.0.cmp(&a.0));

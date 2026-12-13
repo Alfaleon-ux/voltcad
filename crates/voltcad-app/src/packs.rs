@@ -3,7 +3,7 @@
 //! move of a VoltCAD 1.2 `user_symbols.json` into pack `user.imported`.
 
 use crate::library::{self, check_pack, semver};
-use crate::settings::{app_dir, read_limited, write_atomic, Settings};
+use crate::settings::{app_dir, list, read_limited, write_atomic, Settings};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -28,13 +28,10 @@ pub fn root() -> Option<PathBuf> {
 /// Installed packs, newest version per id.
 pub fn installed_in(root: &Path) -> Vec<Installed> {
     let mut out = Vec::new();
-    let Ok(dirs) = std::fs::read_dir(root) else { return out };
-    for d in dirs.flatten().filter(|d| d.path().is_dir()) {
-        let id = d.file_name().to_string_lossy().into_owned();
-        let Ok(files) = std::fs::read_dir(d.path()) else { continue };
-        let best = files
-            .flatten()
-            .map(|f| f.path())
+    for d in list(root) {
+        let id = d.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let best = list(&d)
+            .into_iter()
             .filter(|p| p.extension().is_some_and(|e| e == "voltlib"))
             .filter_map(|p| Some((semver(p.file_stem()?.to_str()?)?, p)))
             .max_by_key(|(v, _)| *v);
@@ -96,11 +93,12 @@ pub fn install_into(root: &Path, file: &Path, force: bool) -> Result<Outcome, St
     let dir = root.join(&id);
     write_atomic(&dir.join(format!("{version}.voltlib")), text.as_bytes()).map_err(|e| e.to_string())?;
     // Keep only the version just installed.
-    if let Ok(files) = std::fs::read_dir(&dir) {
-        for f in files.flatten().map(|f| f.path()) {
-            if f.extension().is_some_and(|e| e == "voltlib") && f.file_stem().and_then(|s| s.to_str()) != Some(version.as_str()) {
-                let _ = std::fs::remove_file(f);
-            }
+    for f in list(&dir) {
+        if f.extension().is_some_and(|e| e == "voltlib") && f.file_stem().and_then(|s| s.to_str()) != Some(version.as_str()) {
+            #[cfg(not(target_arch = "wasm32"))]
+            let _ = std::fs::remove_file(f);
+            #[cfg(target_arch = "wasm32")]
+            crate::platform::web::remove(&f);
         }
     }
     let live = current.is_none() && library::load_pack_now(&text).is_ok_and(|n| n > 0);
@@ -116,6 +114,12 @@ pub fn remove_from(root: &Path, id: &str) -> Result<(), String> {
     if id == library::BUILTIN || id.is_empty() || id.starts_with('.') || id.contains(['/', '\\']) {
         return Err("this pack can't be removed".into());
     }
+    #[cfg(target_arch = "wasm32")]
+    {
+        list(&root.join(id)).iter().for_each(|f| crate::platform::web::remove(f));
+        Ok(())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
     std::fs::remove_dir_all(root.join(id)).map_err(|e| e.to_string())
 }
 
