@@ -2,6 +2,8 @@
 //! speed stops and menus, left tool rail, canvas, right SCHEMATIC / COMPONENTS / LAYERS panel, and a
 //! collapsible diagnostics panel (scope, netlist, rules check, troubleshooting).
 
+use crate::dots;
+use crate::hub;
 use crate::canvas::{fmt_si, paint_prims, Canvas, Sel, Tool};
 use crate::components::{all_kinds, classification, device_type, normal_closed, symbol, Category, Component, Kind};
 use crate::settings::{Settings, ACTIONS};
@@ -97,20 +99,22 @@ pub(crate) fn t(s: impl AsRef<str>) -> RichText {
     RichText::new(s.as_ref().to_uppercase()).monospace().extra_letter_spacing(0.8)
 }
 
-/// Outlined (or filled when `on`) button; `round` makes it a full pill (slightly smaller text).
-pub(crate) fn button(ui: &mut Ui, text: &str, on: bool, round: bool) -> egui::Response {
-    let label = t(text).size(if round { 11.5 } else { 13.0 }).color(if on { bg() } else { ink() });
+/// Outlined (or filled when `on`) pill; `small` for the panels.
+pub(crate) fn button(ui: &mut Ui, text: &str, on: bool, small: bool) -> egui::Response {
+    let label = t(text).size(if small { 11.5 } else { T_BODY }).color(if on { bg() } else { ink() });
     ui.add(
         egui::Button::new(label)
             .fill(if on { ink() } else { Color32::TRANSPARENT })
             .stroke(Stroke::new(1.0, if on { ink() } else { dim() }))
-            .corner_radius(if round { CornerRadius::same(255) } else { CornerRadius::same(5) })
+            .corner_radius(CornerRadius::same(255))
             .min_size(vec2(0.0, 26.0)),
     )
 }
 
 #[derive(Clone, Copy)]
 enum Icon {
+    Home,
+    Fit,
     Learn,
     Feedback,
     Theme,
@@ -146,7 +150,16 @@ fn icon_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> egui::Response {
             p.line_segment([c + vec2(10.0, -2.5), c + vec2(10.0, 5.0)], st);
             p.circle_filled(c + vec2(10.0, 6.0), 1.4, fg);
         }
-        Icon::Heart => crate::hub::rail_icon(p, crate::hub::RailIcon::Heart, c, fg),
+        Icon::Home => hub::rail_icon(p, hub::RailIcon::Home, c, fg),
+        Icon::Fit => {
+            // Frame corners around a small sheet.
+            for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
+                let q = c + vec2(11.0 * x, 8.0 * y);
+                p.add(egui::Shape::line(vec![q - vec2(5.0 * x, 0.0), q, q - vec2(0.0, 4.0 * y)], st));
+            }
+            p.rect_stroke(Rect::from_center_size(c, vec2(10.0, 6.0)), 1.0, st, egui::StrokeKind::Middle);
+        }
+        Icon::Heart => hub::rail_icon(p, hub::RailIcon::Heart, c, fg),
         Icon::Feedback => {
             // Speech bubble with a star.
             let b = Rect::from_center_size(c + vec2(0.0, -1.5), vec2(18.0, 12.0));
@@ -171,6 +184,16 @@ fn icon_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> egui::Response {
         }
     }
     resp.on_hover_text(tip)
+}
+
+/// A value in dots between its name and unit.
+fn reading(ui: &mut Ui, name: &str, value: &str, unit: &str) {
+    ui.horizontal(|ui| {
+        ui.label(t(name).size(T_CAPTION).color(dim()));
+        dots::label(ui, 2.2, value, value);
+        // Not `t`: units keep their case.
+        ui.label(RichText::new(unit).monospace().size(T_CAPTION).color(dim()));
+    });
 }
 
 /// Square checkbox: white fill with a dark tick when on.
@@ -482,9 +505,7 @@ impl VoltApp {
             }
         }
         match cmd {
-            Cmd::New => {
-                self.replace(Project { name: "Untitled".into(), ..Default::default() });
-            },
+            Cmd::New => self.new_project(),
             Cmd::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             Cmd::Open => self.open(),
             Cmd::Save => self.save(),
@@ -550,6 +571,7 @@ impl VoltApp {
                 self.show_diag = true;
                 self.tab = Tab::Trouble;
             }
+            Cmd::Home => self.open_hub(HubKind::Home),
             Cmd::Settings => self.open_hub(HubKind::Settings),
             Cmd::LearningHub => self.toggle_hub(HubKind::Learning),
             Cmd::Donate => self.open_hub(HubKind::Donate),
@@ -593,6 +615,11 @@ impl VoltApp {
         go
     }
 
+    /// An empty drawing in place of this one.
+    pub(crate) fn new_project(&mut self) {
+        self.replace(Project { name: "Untitled".into(), ..Default::default() });
+    }
+
     /// Take over a drawing without asking; see `replace` and `open_file`.
     fn load(&mut self, p: Project, path: Option<PathBuf>) {
         self.stop_sim();
@@ -608,6 +635,10 @@ impl VoltApp {
         self.undo.clear();
         self.redo.clear();
         self.last_json.clear();
+        // The home screen has done its job.
+        if self.hub.open == Some(HubKind::Home) {
+            self.close_hub();
+        }
     }
 
     // ---------- simulation control
@@ -640,7 +671,7 @@ impl VoltApp {
         }
     }
 
-    pub(crate) fn play(&mut self) {
+    pub fn play(&mut self) {
         if self.rt.is_some() {
             self.running = true;
         } else {
@@ -811,12 +842,13 @@ impl VoltApp {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
         }
         let title = self.hub_title().unwrap_or_else(|| self.file_title());
-        ui.painter().text(rect.center(), Align2::CENTER_CENTER, title, FontId::monospace(14.0), ink());
+        ui.painter().text(rect.center(), Align2::CENTER_CENTER, title, FontId::monospace(T_HEAD), ink());
     }
 
     pub(crate) fn toolbar(&mut self, ui: &mut Ui) {
+        let roomy = ui.available_width() > 1180.0;
         ui.horizontal(|ui| {
-            ui.add_space(14.0);
+            ui.add_space(M);
             let state = self.sim_status();
             if button(ui, "▶ PLAY", self.running, false).clicked() {
                 self.play();
@@ -827,19 +859,23 @@ impl VoltApp {
             if button(ui, "■ STOP", false, false).clicked() {
                 self.stop_sim();
             }
-            ui.add_space(6.0);
+            ui.add_space(XS);
             ui.add(egui::Separator::default().vertical().spacing(14.0));
-            ui.label(t("SIMULATION SPEED").color(dim()));
+            if roomy {
+                ui.label(t("SIMULATION SPEED").color(dim()));
+            }
             self.speed_stops(ui);
             ui.add(egui::Separator::default().vertical().spacing(14.0));
             // Room for the text and the icons at the right; in a narrow window the icons win.
-            if ui.available_width() > 340.0 {
-                ui.label(t("SIMULATION:").color(dim()));
-                ui.label(t(state));
+            if ui.available_width() > 380.0 {
+                dots::label(ui, 2.6, state, &format!("Simulation: {state}")).on_hover_text("Simulation state");
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_space(14.0);
+                ui.add_space(M);
                 let hub = self.hub.open;
+                if icon_button(ui, Icon::Home, false, "Home: new, open, recent projects (⇧⌘H)").clicked() {
+                    self.open_hub(HubKind::Home);
+                }
                 if icon_button(ui, Icon::Learn, hub == Some(HubKind::Learning), "Learning hub (⌘L)").clicked() {
                     self.toggle_hub(HubKind::Learning);
                 }
@@ -856,6 +892,9 @@ impl VoltApp {
                     self.settings.save();
                     self.apply_settings(ui.ctx());
                     self.status = format!("Theme: {}", names[self.settings.theme as usize]);
+                }
+                if icon_button(ui, Icon::Fit, false, "Fit to screen (⌘0 or F)").clicked() {
+                    self.canvas.fit_request = true;
                 }
             });
         });
@@ -880,7 +919,7 @@ impl VoltApp {
         for (k, x) in xs.iter().enumerate() {
             let on = k == sel;
             let label = if SPEEDS[k] < 1.0 { format!("{}x", SPEEDS[k]) } else { format!("{}x", SPEEDS[k] as u32) };
-            p.text(pos2(*x, y), Align2::CENTER_CENTER, &label, FontId::monospace(13.0), if on { ink() } else { dim() });
+            p.text(pos2(*x, y), Align2::CENTER_CENTER, &label, FontId::monospace(T_BODY), if on { ink() } else { dim() });
             if on {
                 let r = Rect::from_center_size(pos2(*x, y), vec2(if SPEEDS[k] < 1.0 { 46.0 } else { 34.0 }, 22.0));
                 for (side, dir) in [(r.left(), 1.0), (r.right(), -1.0)] {
@@ -958,7 +997,7 @@ impl VoltApp {
 
     // ---------- left tool rail
     pub(crate) fn tool_rail(&mut self, ui: &mut Ui) {
-        ui.add_space(18.0);
+        ui.add_space(L);
         let tools: [(Option<Tool>, &str); 8] = [
             (Some(Tool::Select), "Select (Esc)"),
             (Some(Tool::Wire), "Wire (W)"),
@@ -976,13 +1015,14 @@ impl VoltApp {
                 (_, Some(tl)) => self.canvas.tool == *tl,
                 _ => false,
             };
-            let (outer, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 62.0), Sense::click());
-            let r = Rect::from_center_size(outer.center(), vec2(44.0, 44.0));
+            let h = hub::rail_cell(ui, tools.len());
+            let (outer, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
+            let r = Rect::from_center_size(outer.center(), egui::Vec2::splat((h - 14.0).min(44.0)));
             let p = ui.painter();
             if active {
                 p.rect_filled(r, 5.0, ink());
             } else {
-                p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { Color32::from_rgb(190, 190, 190) }), egui::StrokeKind::Inside);
+                p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { dim() }), egui::StrokeKind::Inside);
             }
             // corner brackets
             let b = r.expand(6.0);
@@ -1013,30 +1053,32 @@ impl VoltApp {
 
     // ---------- right panel
     pub(crate) fn right_panel(&mut self, ui: &mut Ui) {
-        ui.add_space(10.0);
-        let full = ui.available_width();
-        // Bottom block (sliders, legend, buttons, footer) is pinned; the sections share what's left.
-        let content_h = (ui.available_height() - 318.0).max(140.0);
-        ui.allocate_ui(vec2(full, content_h), |ui| {
-            ui.set_min_height(content_h);
+        // The sliders, legend, buttons and footer are pinned; the sections share what's left.
+        egui::Panel::bottom("inspector_pinned").resizable(false).show_separator_line(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { top: S as i8, ..Default::default() })).show(ui, |ui| self.pinned_block(ui));
+        egui::CentralPanel::no_frame().show(ui, |ui| {
+            ui.add_space(S);
             egui::ScrollArea::vertical().id_salt("sections").auto_shrink([false, false]).show(ui, |ui| {
                 if self.project.components.is_empty() {
                     self.empty_state(ui);
                 }
                 for (k, title) in ["SCHEMATIC", "COMPONENTS", "LAYERS"].into_iter().enumerate() {
                     self.section(ui, k, title);
+                    ui.add_space(S);
                 }
             });
         });
-        self.sliders(ui);
-        ui.add_space(6.0);
-        self.legend(ui);
-        ui.add_space(8.0);
-        ui.separator();
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 6.0;
-            ui.spacing_mut().button_padding = vec2(7.0, 4.0);
+    }
+
+    fn pinned_block(&mut self, ui: &mut Ui) {
+        hub::frame(ui, M as i8, |ui| {
+            self.sliders(ui);
+            ui.add_space(XS);
+            self.legend(ui);
+        });
+        ui.add_space(S);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = XS;
+            ui.spacing_mut().button_padding = vec2(S, 4.0);
             if button(ui, "AUTO-WIRE", false, true).clicked() {
                 self.auto_wire();
             }
@@ -1050,32 +1092,27 @@ impl VoltApp {
                 self.export("csv");
             }
         });
-        ui.add_space(8.0);
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.label(t("VOLTCAD // ELECTRICAL INDUSTRIES STANDARD CAD").size(10.5).color(dim()));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.label(t("© 2026").size(10.5).color(dim())));
-        });
+        hub::footer(ui);
     }
 
     /// Shown in the inspector while the drawing is empty: what to do first.
     pub(crate) fn empty_state(&mut self, ui: &mut Ui) {
-        ui.add_space(6.0);
+        ui.add_space(XS);
         ui.horizontal(|ui| {
             if self.settings.show_mascot {
                 let (r, _) = ui.allocate_exact_size(crate::mascot::size(2.5), Sense::hover());
                 crate::mascot::draw(ui.painter(), r.min, 2.5, crate::mascot::Mood::Idle, ui.input(|i| i.time), !self.settings.reduce_motion);
-                ui.add_space(8.0);
+                ui.add_space(S);
             }
             ui.vertical(|ui| {
                 ui.label(RichText::new("Empty drawing").strong().color(ink()));
-                ui.label(RichText::new("Pick a part from COMPONENTS and click on the sheet, or open a lesson to load an example.").size(12.0).color(dim()));
+                ui.label(RichText::new("Pick a part from COMPONENTS and click on the sheet, or open a lesson to load an example.").size(T_BODY).color(dim()));
                 if ui.link("Open Learning").clicked() {
                     self.open_hub(HubKind::Learning);
                 }
             });
         });
-        ui.add_space(10.0);
+        ui.add_space(S);
     }
 
     pub(crate) fn search_row(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
@@ -1086,7 +1123,7 @@ impl VoltApp {
             let edit = egui::TextEdit::singleline(text)
                 .text_color(bg())
                 .background_color(ink())
-                .font(FontId::monospace(13.0))
+                .font(FontId::monospace(T_BODY))
                 .margin(vec2(14.0, 8.0))
                 .desired_width(w);
             ui.scope(|ui| {
@@ -1099,7 +1136,7 @@ impl VoltApp {
                 let r = resp.rect;
                 if empty {
                     // Placeholder drawn by hand so it stays readable on the white pill.
-                    ui.painter().text(pos2(r.left() + 16.0, r.center().y), Align2::LEFT_CENTER, hint, FontId::monospace(13.0), if is_light() { Color32::from_rgb(175, 172, 165) } else { Color32::from_rgb(96, 96, 96) });
+                    ui.painter().text(pos2(r.left() + 16.0, r.center().y), Align2::LEFT_CENTER, hint, FontId::monospace(T_BODY), if is_light() { Color32::from_rgb(175, 172, 165) } else { Color32::from_rgb(96, 96, 96) });
                 }
             });
             go |= ui.add(egui::Button::new(t("SEARCH")).stroke(Stroke::new(1.2, ink())).corner_radius(CornerRadius::same(255)).min_size(vec2(92.0, 34.0))).clicked();
@@ -1114,16 +1151,16 @@ impl VoltApp {
         }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
-            ui.label(t("SHEETS").size(11.0).color(dim()));
+            ui.label(t("SHEETS").size(T_CAPTION).color(dim()));
             for k in 0..self.project.sheets.len() {
                 let on = self.canvas.sheet as usize == k;
-                if ui.selectable_label(on, t(format!("{}", k + 1)).size(11.5)).on_hover_text(&self.project.sheets[k].name).clicked() && !on {
+                if ui.selectable_label(on, t(format!("{}", k + 1)).size(T_CAPTION)).on_hover_text(&self.project.sheets[k].name).clicked() && !on {
                     self.canvas.sheet = k as u16;
                     self.canvas.sel = Sel::None;
                     self.canvas.fit_request = true;
                 }
             }
-            if ui.selectable_label(false, t("+").size(11.5)).on_hover_text("Add a sheet (parts on different sheets connect through equal net names)").clicked() && self.project.sheets.len() < 99 {
+            if ui.selectable_label(false, t("+").size(T_CAPTION)).on_hover_text("Add a sheet (parts on different sheets connect through equal net names)").clicked() && self.project.sheets.len() < 99 {
                 let n = self.project.sheets.len() + 1;
                 self.project.sheets.push(crate::project::Sheet { name: format!("Sheet {n}") });
                 self.canvas.sheet = (n - 1) as u16;
@@ -1133,13 +1170,13 @@ impl VoltApp {
         });
         let k = (self.canvas.sheet as usize).min(self.project.sheets.len() - 1);
         ui.add(egui::TextEdit::singleline(&mut self.project.sheets[k].name).char_limit(60).desired_width(f32::INFINITY).hint_text("Sheet name"));
-        ui.add_space(8.0);
+        ui.add_space(S);
     }
 
     pub(crate) fn schematic_tab(&mut self, ui: &mut Ui) {
         self.sheet_tabs(ui);
         Self::search_row(ui, &mut self.search, "SEARCH COMPONENTS...");
-        ui.add_space(10.0);
+        ui.add_space(S);
         // One row per device tag; a coil (or relay) stands for its contacts, a strip for its terminals.
         let q = self.search.to_uppercase();
         let mut rows: Vec<(String, usize, String)> = Vec::new();
@@ -1183,10 +1220,10 @@ impl VoltApp {
                             }
                         }
                     }
-                    ui.add_space(4.0);
+                    ui.add_space(XS);
                     let selected = self.canvas.sel == Sel::Comp(*ci);
                     let text = format!("{:<5} {}", tag.to_uppercase(), desc);
-                    let resp = ui.add(egui::Label::new(RichText::new(text).monospace().size(13.5).color(ink()).extra_letter_spacing(0.5)).sense(Sense::click()).truncate());
+                    let resp = ui.add(egui::Label::new(RichText::new(text).monospace().size(T_BODY).color(ink()).extra_letter_spacing(0.5)).sense(Sense::click()).truncate());
                     if selected {
                         let r = resp.rect;
                         ui.painter().line_segment([pos2(r.left(), r.bottom() + 1.0), pos2(r.right(), r.bottom() + 1.0)], Stroke::new(1.0, ink()));
@@ -1196,11 +1233,11 @@ impl VoltApp {
                         self.canvas.highlight.extend(members.iter().copied());
                     }
                 });
-                ui.add_space(4.0);
+                ui.add_space(XS);
             }
         });
         if !matches!(self.canvas.sel, Sel::None) {
-            ui.add_space(6.0);
+            ui.add_space(XS);
             ui.separator();
             egui::ScrollArea::vertical().id_salt("props").show(ui, |ui| self.properties(ui));
         }
@@ -1217,14 +1254,14 @@ impl VoltApp {
     /// Inspector for a multi-selection: the count and the fields the items have in common.
     pub(crate) fn group_properties(&mut self, ui: &mut Ui) {
         let set = self.canvas.set.clone();
-        ui.label(t(format!("{} items selected", set.len())).size(12.0));
-        ui.label(RichText::new(format!("{} parts · {} wires · {} notes", set.comps.len(), set.wires.len(), set.notes.len())).size(11.5).color(dim()));
-        ui.add_space(6.0);
+        ui.label(t(format!("{} items selected", set.len())).size(T_BODY));
+        ui.label(RichText::new(format!("{} parts · {} wires · {} notes", set.comps.len(), set.wires.len(), set.notes.len())).size(T_CAPTION).color(dim()));
+        ui.add_space(XS);
         let wires: Vec<usize> = set.wires.iter().copied().filter(|&i| i < self.project.wires.len()).collect();
         if !wires.is_empty() {
             let g = self.project.wires[wires[0]].gauge;
             ui.horizontal(|ui| {
-                ui.label(t("WIRE GAUGE").size(11.0).color(dim()));
+                ui.label(t("WIRE GAUGE").size(T_CAPTION).color(dim()));
                 for v in [1.5, 2.5, 4.0, 6.0] {
                     if ui.selectable_label((g - v).abs() < 1e-3, format!("{v} mm²")).clicked() {
                         wires.iter().for_each(|&i| self.project.wires[i].gauge = v);
@@ -1238,27 +1275,27 @@ impl VoltApp {
             if comps.iter().all(|&i| self.project.components[i].kind == kind) {
                 let mut v = self.project.components[first].value.clone();
                 ui.horizontal(|ui| {
-                    ui.label(t(format!("{} RATING", short_name(kind))).size(11.0).color(dim()));
+                    ui.label(t(format!("{} RATING", short_name(kind))).size(T_CAPTION).color(dim()));
                     if ui.add(egui::TextEdit::singleline(&mut v).desired_width(140.0)).changed() {
                         comps.iter().for_each(|&i| self.project.components[i].value = v.clone());
                     }
                 });
             }
         }
-        ui.label(RichText::new("Drag to move · arrows nudge · R rotate · X/Y mirror · ⌘C/⌘X/⌘V/⌘D · Delete").size(11.0).color(dim()));
+        ui.label(RichText::new("Drag to move · arrows nudge · R rotate · X/Y mirror · ⌘C/⌘X/⌘V/⌘D · Delete").size(T_CAPTION).color(dim()));
     }
 
     pub(crate) fn properties(&mut self, ui: &mut Ui) {
         if let (Some(run), Sel::Comp(ci)) = (self.fault_run.clone(), self.canvas.sel)
             && let Some(des) = self.project.components.get(ci).map(|c| c.designator.clone()) {
                 ui.horizontal(|ui| {
-                    ui.label(t(format!("FAULT CASE {}", run.case)).size(11.5));
+                    ui.label(t(format!("FAULT CASE {}", run.case)).size(T_CAPTION));
                     if button(ui, &format!("THIS IS THE FAULT: {des}"), false, true).on_hover_text("Name this part as the faulty one").clicked() {
                         let now = ui.input(|i| i.time);
                         self.judge_fault(&des, now);
                     }
                 });
-                ui.add_space(6.0);
+                ui.add_space(XS);
             }
         if self.canvas.set.len() > 1 {
             self.group_properties(ui);
@@ -1268,7 +1305,7 @@ impl VoltApp {
         match self.canvas.sel {
             Sel::Comp(ci) if ci < self.project.components.len() => {
                 let kind = self.project.components[ci].kind;
-                ui.label(t(format!("PROPERTIES // {}", kind.info().name)).size(11.5).color(dim()));
+                ui.label(t(format!("PROPERTIES // {}", kind.info().name)).size(T_CAPTION).color(dim()));
                 egui::Grid::new("props").num_columns(2).spacing([10.0, 5.0]).show(ui, |ui| {
                     let c = &mut self.project.components[ci];
                     ui.label(t("TAG").color(dim()));
@@ -1322,7 +1359,7 @@ impl VoltApp {
                 }
             }
             Sel::Wire(wi) if wi < self.project.wires.len() => {
-                ui.label(t("PROPERTIES // WIRE").size(11.5).color(dim()));
+                ui.label(t("PROPERTIES // WIRE").size(T_CAPTION).color(dim()));
                 let net = self.nl.wire_net(wi);
                 let mut name = net.map(|n| self.nl.nets[n].name.clone()).unwrap_or_default();
                 ui.horizontal(|ui| {
@@ -1349,7 +1386,7 @@ impl VoltApp {
                 }
             }
             Sel::Note(ni) if ni < self.project.notes.len() => {
-                ui.label(t("PROPERTIES // TEXT NOTE").size(11.5).color(dim()));
+                ui.label(t("PROPERTIES // TEXT NOTE").size(T_CAPTION).color(dim()));
                 ui.add_enabled(edit, egui::TextEdit::singleline(&mut self.project.notes[ni].text).desired_width(260.0));
                 if edit && button(ui, "DELETE", false, true).clicked() {
                     self.canvas.delete_selection(&mut self.project);
@@ -1360,8 +1397,6 @@ impl VoltApp {
     }
 
     pub(crate) fn sliders(&mut self, ui: &mut Ui) {
-        ui.separator();
-        ui.add_space(8.0);
         let w = ui.available_width() - 48.0;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
@@ -1371,7 +1406,7 @@ impl VoltApp {
                     _ => None,
                 };
                 let gauge = sel_wire.map_or(self.canvas.wire_gauge, |i| self.project.wires[i].gauge);
-                ui.label(RichText::new(format!("WIRE GAUGE: {gauge} mm²")).monospace().extra_letter_spacing(0.8));
+                reading(ui, "WIRE GAUGE", &gauge.to_string(), "mm²");
                 let mut gi = GAUGES.iter().position(|g| (*g - gauge).abs() < 1e-3).unwrap_or(4);
                 if pill_slider(ui, &mut gi, GAUGES.len(), w) {
                     match sel_wire {
@@ -1379,9 +1414,9 @@ impl VoltApp {
                         None => self.canvas.wire_gauge = GAUGES[gi],
                     }
                 }
-                ui.add_space(10.0);
+                ui.add_space(S);
                 let mm = self.canvas.grid / UNITS_PER_MM;
-                ui.label(RichText::new(format!("SNAP grid(): {mm:.1} mm")).monospace().extra_letter_spacing(0.8));
+                reading(ui, "SNAP GRID", &mm.to_string(), "mm");
                 let mut si = SNAPS_MM.iter().position(|s| (*s - mm).abs() < 1e-3).unwrap_or(2);
                 if pill_slider(ui, &mut si, SNAPS_MM.len(), w) {
                     self.canvas.grid = SNAPS_MM[si] * UNITS_PER_MM;
@@ -1410,13 +1445,15 @@ impl VoltApp {
         let id = egui::Id::unique(("vc_section", k));
         let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, self.settings.panels[k]);
         let openness = state.openness(ui.ctx());
+        hub::frame(ui, M as i8, |ui| {
         let toggle = ui
             .horizontal(|ui| {
                 let (r, chev) = ui.allocate_exact_size(vec2(18.0, 20.0), Sense::click());
                 let (c, a) = (r.center(), openness * std::f32::consts::FRAC_PI_2);
                 let rot = |x: f32, y: f32| c + vec2(x * a.cos() - y * a.sin(), x * a.sin() + y * a.cos());
                 ui.painter().add(egui::Shape::line(vec![rot(-3.0, -5.0), rot(3.0, 0.0), rot(-3.0, 5.0)], Stroke::new(1.6, ink())));
-                let lab = ui.add(egui::Label::new(t(title).size(14.0).color(if state.is_open() { ink() } else { dim() })).sense(Sense::click()));
+                dots::label(ui, 2.2, &format!("{:02}", k + 1), "");
+                let lab = ui.add(egui::Label::new(t(format!("// {title}")).size(T_HEAD).color(if state.is_open() { ink() } else { dim() })).sense(Sense::click()));
                 chev.on_hover_text(format!("Collapse / expand (⌘{})", k + 1)).clicked() || lab.double_clicked()
             })
             .inner;
@@ -1425,15 +1462,17 @@ impl VoltApp {
             self.settings.panels[k] = state.is_open();
             self.settings.save();
         }
-        let y = ui.cursor().top() + 2.0;
-        ui.painter().line_segment([pos2(ui.cursor().left(), y), pos2(ui.cursor().left() + ui.available_width(), y)], Stroke::new(1.0, faint()));
-        ui.add_space(8.0);
-        state.show_body_unindented(ui, |ui| match k {
-            0 => self.schematic_tab(ui),
-            1 => self.components_tab(ui),
-            _ => self.layers_tab(ui),
+        state.show_body_unindented(ui, |ui| {
+            let c = ui.cursor().min;
+            ui.painter().line_segment([c, c + vec2(ui.available_width(), 0.0)], Stroke::new(HAIRLINE, dim()));
+            ui.add_space(M);
+            match k {
+                0 => self.schematic_tab(ui),
+                1 => self.components_tab(ui),
+                _ => self.layers_tab(ui),
+            }
         });
-        ui.add_space(8.0);
+        });
     }
 
     /// Open, close or toggle (None) a right-panel section from a shortcut or the tool rail.
@@ -1449,9 +1488,9 @@ impl VoltApp {
     pub(crate) fn components_tab(&mut self, ui: &mut Ui) {
         Self::search_row(ui, &mut self.lib_search, "SEARCH PARTS...");
         ui.horizontal(|ui| {
-            ui.label(t("VIEW BY").size(11.0).color(dim()));
+            ui.label(t("VIEW BY").size(T_CAPTION).color(dim()));
             for (v, s) in [(0u8, "DEFAULT"), (1, "CLASSIFICATION"), (2, "TYPE")] {
-                if ui.selectable_label(self.lib_view == v, t(s).size(11.0)).clicked() {
+                if ui.selectable_label(self.lib_view == v, t(s).size(T_CAPTION)).clicked() {
                     self.lib_view = v;
                 }
             }
@@ -1459,18 +1498,18 @@ impl VoltApp {
         let packs = crate::library::packs();
         if packs.len() > 1 {
             ui.horizontal_wrapped(|ui| {
-                ui.label(t("PACK").size(11.0).color(dim()));
-                if ui.selectable_label(self.lib_pack.is_empty(), t("ALL").size(11.0)).clicked() {
+                ui.label(t("PACK").size(T_CAPTION).color(dim()));
+                if ui.selectable_label(self.lib_pack.is_empty(), t("ALL").size(T_CAPTION)).clicked() {
                     self.lib_pack.clear();
                 }
                 for p in &packs {
-                    if ui.selectable_label(self.lib_pack == p.id, t(&p.id).size(11.0)).on_hover_text(format!("{} {}", p.name, p.version)).clicked() {
+                    if ui.selectable_label(self.lib_pack == p.id, t(&p.id).size(T_CAPTION)).on_hover_text(format!("{} {}", p.name, p.version)).clicked() {
                         self.lib_pack = p.id.clone();
                     }
                 }
             });
         }
-        ui.add_space(4.0);
+        ui.add_space(XS);
         let q = self.lib_search.to_lowercase();
         let edit = self.mode == Mode::Schematic;
         let key = |k: Kind| serde_json::to_string(&k).unwrap_or_default();
@@ -1513,13 +1552,13 @@ impl VoltApp {
         egui::ScrollArea::vertical().id_salt("library").max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
             for (gi, (title, ks)) in groups.iter().enumerate() {
                 let open = gi == 0 || !q.is_empty() || title.starts_with("INDUSTRIAL");
-                egui::CollapsingHeader::new(t(title).size(12.0).color(dim())).id_salt((self.lib_view, title.as_str())).default_open(open).show(ui, |ui| {
+                egui::CollapsingHeader::new(t(title).size(T_BODY).color(dim())).id_salt((self.lib_view, title.as_str())).default_open(open).show(ui, |ui| {
                     for &kind in ks {
                         let on = self.canvas.tool == Tool::Place(kind);
                         let fav = self.settings.favorites.contains(&key(kind));
                         let (star, resp) = ui
                             .horizontal(|ui| {
-                                let star = ui.add(egui::Button::new(RichText::new(if fav { "●" } else { "○" }).size(12.0)).frame(false)).on_hover_text("Favorite");
+                                let star = ui.add(egui::Button::new(RichText::new(if fav { "●" } else { "○" }).size(T_BODY)).frame(false)).on_hover_text("Favorite");
                                 let (rect, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
                                 let c = Component::new(kind, crate::geom::Pos2::ZERO, String::new());
                                 let s = 28.0 / 120.0;
@@ -1528,7 +1567,7 @@ impl VoltApp {
                                 (star, ui.add(egui::Button::selectable(on, t(match kind.lib().map(|d| d.pack).filter(|p| *p != crate::library::BUILTIN) {
                                     Some(p) => format!("{}  [{}]", kind.info().name, p),
                                     None => kind.info().name.to_string(),
-                                }).size(12.0)).frame(false)).on_hover_text(format!("{} // {} // pack {}", classification(kind), device_type(kind), pack_of(kind))))
+                                }).size(T_BODY)).frame(false)).on_hover_text(format!("{} // {} // pack {}", classification(kind), device_type(kind), pack_of(kind))))
                             })
                             .inner;
                         if star.clicked() {
@@ -1550,8 +1589,8 @@ impl VoltApp {
 
     pub(crate) fn layers_tab(&mut self, ui: &mut Ui) {
         let l = &mut self.canvas.layers;
-        ui.label(t("VISIBLE LAYERS").size(11.5).color(dim()));
-        ui.add_space(4.0);
+        ui.label(t("VISIBLE LAYERS").size(T_CAPTION).color(dim()));
+        ui.add_space(XS);
         for (on, name) in [(&mut l.grid, "Grid"), (&mut l.wires, "Wires & buses"), (&mut l.junctions, "Junction dots"), (&mut l.parts, "Components"), (&mut l.labels, "Tags & ratings"), (&mut l.pins, "Terminal numbers"), (&mut l.nets, "Net labels"), (&mut l.notes, "Text notes"), (&mut l.phases, "Phase colours")] {
             ui.horizontal(|ui| {
                 if check(ui, *on).clicked() {
@@ -1560,9 +1599,9 @@ impl VoltApp {
                 ui.label(t(name));
             });
         }
-        ui.add_space(12.0);
-        ui.label(t("EDITING").size(11.5).color(dim()));
-        ui.add_space(4.0);
+        ui.add_space(M);
+        ui.label(t("EDITING").size(T_CAPTION).color(dim()));
+        ui.add_space(XS);
         for (on, name) in [(&mut self.canvas.snap, "Snap to grid"), (&mut self.canvas.ortho, "Orthogonal wire routing")] {
             ui.horizontal(|ui| {
                 if check(ui, *on).clicked() {
@@ -1577,22 +1616,29 @@ impl VoltApp {
     pub(crate) fn diagnostics(&mut self, ui: &mut Ui) {
         let issues = self.erc_issues();
         let errs = issues.iter().filter(|i| i.level != Level::Info).count();
-        ui.add_space(6.0);
+        ui.add_space(XS);
         ui.horizontal(|ui| {
             for (tab, label) in [(Tab::Scope, "OSCILLOSCOPE".to_string()), (Tab::Netlist, "NETLIST".into()), (Tab::Drc, format!("DRC ({errs})")), (Tab::Trouble, "TROUBLESHOOT".into())] {
                 if button(ui, &label, self.tab == tab, true).clicked() {
                     self.tab = tab;
                 }
             }
-            ui.add_space(10.0);
+            ui.add_space(S);
             ui.label(t(&self.status).color(dim()));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if button(ui, "✕", false, true).on_hover_text("Hide").clicked() {
+                if button(ui, "×", false, true).on_hover_text("Hide").clicked() {
                     self.show_diag = false;
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(XS);
+        hub::frame(ui, M as i8, |ui| {
+            ui.set_min_height(ui.available_height());
+            self.diagnostics_body(ui, &issues);
+        });
+    }
+
+    fn diagnostics_body(&mut self, ui: &mut Ui, issues: &[netlist::Issue]) {
         match self.tab {
             Tab::Scope => {
                 let colors: Vec<Color32> = self.rt.as_ref().map(|rt| rt.traces.iter().enumerate().map(|(k, tr)| self.trace_color(tr.net, k)).collect()).unwrap_or_default();
@@ -1600,14 +1646,14 @@ impl VoltApp {
             }
             Tab::Netlist => {
                 let text = self.nl.report(&self.project, &self.phases);
-                egui::ScrollArea::both().show(ui, |ui| ui.label(RichText::new(text).monospace().size(12.0)));
+                egui::ScrollArea::both().show(ui, |ui| ui.label(RichText::new(text).monospace().size(T_BODY)));
             }
             Tab::Drc => {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     if let Some(e) = self.rt.as_ref().and_then(|r| r.error.clone()) {
                         ui.label(t(format!("✖ {e}")));
                     }
-                    for i in &issues {
+                    for i in issues {
                         let icon = match i.level {
                             Level::Error => "✖",
                             Level::Warning => "▲",
@@ -1635,11 +1681,12 @@ impl VoltApp {
             self.ai_job = None;
         }
         let findings = troubleshoot::diagnose(&self.project, &self.nl, self.rt.as_ref());
-        let half = ui.available_width() / 2.0 - 8.0;
+        let w = ui.available_width() - L;
+        let (wide, side) = (w / PHI, w * (1.0 - 1.0 / PHI));
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
-                ui.set_width(half);
-                ui.label(t("DIAGNOSIS").size(11.5).color(dim()));
+                ui.set_width(wide);
+                ui.label(t("DIAGNOSIS").size(T_CAPTION).color(dim()));
                 egui::ScrollArea::vertical().id_salt("diag").show(ui, |ui| {
                     for f in &findings {
                         let icon = match f.severity {
@@ -1649,16 +1696,16 @@ impl VoltApp {
                             Severity::Ok => "✔",
                         };
                         ui.label(t(format!("{icon} {}", f.title)));
-                        ui.label(RichText::new(format!("   {}", f.fix)).monospace().size(12.0).color(dim()));
-                        ui.add_space(4.0);
+                        ui.label(RichText::new(format!("   {}", f.fix)).monospace().size(T_BODY).color(dim()));
+                        ui.add_space(XS);
                     }
                 });
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.set_width(half);
-                ui.label(t("ASK THE AI ASSISTANT").size(11.5).color(dim()));
-                ui.add(egui::TextEdit::multiline(&mut self.ai_question).hint_text("e.g. Why does the motor stop when I release START?").desired_rows(2).desired_width(half));
+                ui.set_width(side);
+                ui.label(t("ASK THE AI ASSISTANT").size(T_CAPTION).color(dim()));
+                ui.add(egui::TextEdit::multiline(&mut self.ai_question).hint_text("e.g. Why does the motor stop when I release START?").desired_rows(2).desired_width(side));
                 ui.horizontal(|ui| {
                     // Shown while typing too; only a key from the environment hides it.
                     if std::env::var_os("ANTHROPIC_API_KEY").is_none_or(|k| k.is_empty()) {
@@ -1676,8 +1723,8 @@ impl VoltApp {
                         ui.ctx().request_repaint();
                     }
                 });
-                ui.label(RichText::new("Sends this circuit's netlist and live state to Anthropic's Claude only when you press ASK AI. The key is kept for this session only.").size(10.5).color(dim()));
-                egui::ScrollArea::vertical().id_salt("ai").show(ui, |ui| ui.label(RichText::new(&self.ai_answer).monospace().size(12.5)));
+                ui.label(RichText::new("Sends this circuit's netlist and live state to Anthropic's Claude only when you press ASK AI. The key is kept for this session only.").size(T_CAPTION).color(dim()));
+                egui::ScrollArea::vertical().id_salt("ai").show(ui, |ui| ui.label(RichText::new(&self.ai_answer).monospace().size(T_BODY)));
             });
         });
     }
@@ -1687,8 +1734,8 @@ impl VoltApp {
     pub(crate) fn help_window(&mut self, ctx: &egui::Context) {
         let mut help = self.show_help;
         egui::Window::new(t("SHORTCUTS")).open(&mut help).resizable(false).collapsible(false).show(ctx, |ui| {
-            for line in ["W wire · B bus · T text · Esc select", "R rotate · X / Y mirror · ⌫ delete · F fit", "⌘S save · ⌘O open · ⌘N new · Space play/pause", "Scroll or right-drag pans · pinch or ⌘-scroll zooms", "Simulation: hold push buttons; click breakers, E-stop,", "switches, a tripped 95-96 contact or a blown fuse"] {
-                ui.label(t(line).size(12.0));
+            for line in ["W wire · B bus · T text · Esc select", "R rotate · X / Y mirror · ⌫ delete", "F or ⌘0 fit to screen · ⇧⌘H home", "⌘S save · ⌘O open · ⌘N new · Space play/pause", "Scroll or right-drag pans · pinch or ⌘-scroll zooms", "Simulation: hold push buttons; click breakers, E-stop,", "switches, a tripped 95-96 contact or a blown fuse"] {
+                ui.label(t(line).size(T_BODY));
             }
         });
         self.show_help = help;
@@ -1752,9 +1799,7 @@ impl VoltApp {
             match (k, cmd) {
                 (Key::S, true) => self.save(),
                 (Key::O, true) => self.open(),
-                (Key::N, true) => {
-                self.replace(Project { name: "Untitled".into(), ..Default::default() });
-            },
+                (Key::N, true) => self.new_project(),
                 (Key::Space, false) => {
                     if self.running {
                         self.running = false;
@@ -1903,11 +1948,12 @@ impl eframe::App for VoltApp {
             return;
         }
         if self.show_diag {
-            egui::Panel::bottom("diagnostics").resizable(true).default_size(300.0).min_size(160.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(10)).show(ui, |ui| self.diagnostics(ui));
+            egui::Panel::bottom("diagnostics").resizable(true).default_size((ui.available_height() * (1.0 - 1.0 / PHI)).round()).min_size(160.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(10)).show(ui, |ui| self.diagnostics(ui));
         }
-        egui::Panel::left("rail").exact_size(86.0).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.tool_rail(ui));
+        let w = ui.available_width();
+        egui::Panel::left("rail").exact_size(RAIL_W).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.tool_rail(ui));
         if self.show_panel {
-            egui::Panel::right("inspector").exact_size(420.0).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 22, right: 22, top: 0, bottom: 10 })).show(ui, |ui| self.right_panel(ui));
+            egui::Panel::right("inspector").exact_size(side_panel(w)).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: M as i8, right: L as i8, top: 0, bottom: S as i8 })).show(ui, |ui| self.right_panel(ui));
         }
         egui::CentralPanel::no_frame().show(ui, |ui| {
             let rt = self.rt.as_mut();

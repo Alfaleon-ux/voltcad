@@ -84,6 +84,23 @@ enum Drag {
 /// Label places and what they were worked out for.
 type LabelCache = ((u64, u16, i32), Vec<Option<(crate::geom::Pos2, bool)>>);
 
+/// Seconds the hover readout on a wire holds its values.
+const READING_HOLD: f64 = 1.0;
+
+/// Voltage and current shown for a hovered wire segment, sampled at `at` (input time, s).
+#[derive(Clone, Copy)]
+struct Reading {
+    seg: usize,
+    at: f64,
+    volts: f64,
+    amps: f64,
+}
+
+/// Whether the hover readout must be sampled anew (other segment, none yet, or the hold ran out).
+fn reading_due(prev: Option<Reading>, seg: usize, now: f64) -> bool {
+    prev.is_none_or(|r| r.seg != seg || now - r.at >= READING_HOLD)
+}
+
 pub struct Canvas {
     /// Every selected item; `sel` is the primary one (shown in the inspector).
     pub set: SelSet,
@@ -141,6 +158,8 @@ pub struct Canvas {
     pub layout_key: u64,
     /// Label spots for (layout key, sheet, text scale in 1/16), by part.
     labels: Option<LabelCache>,
+    /// Hover readout on a wire while simulating, held between samples.
+    reading: Option<Reading>,
 }
 
 impl Default for Canvas {
@@ -173,6 +192,7 @@ impl Default for Canvas {
             env_rect: Rect::NOTHING,
             env_hold: false,
             scroll_zooms: false,
+            reading: None,
             units_mm: true,
             mascot: Some(crate::mascot::Mood::Idle),
             motion: true,
@@ -271,6 +291,16 @@ fn boxed(painter: &Painter, at: Pos2, text: String, size: f32, align_left: bool)
     painter.rect_filled(r, 2.0, bg());
     painter.rect_stroke(r, 2.0, Stroke::new(1.0, ink()), egui::StrokeKind::Inside);
     painter.galley(r.min + vec2(4.0, 2.0), galley, ink());
+}
+
+/// Size of a part's tag on screen.
+fn label_font(zoom: f32) -> f32 {
+    (10.5 * zoom).clamp(8.0, 20.0)
+}
+
+/// Text grows in world units when its font is clamped at low zoom; rows and spacing grow with it.
+fn text_scale(zoom: f32) -> f32 {
+    (label_font(zoom) / (10.5 * zoom) * 16.0).round() / 16.0
 }
 
 fn note_rect(n: &Note) -> Rect {
@@ -375,6 +405,7 @@ impl Canvas {
         self.held = None;
         self.env_ci = None;
         self.env_hold = false;
+        self.reading = None;
         self.highlight.clear();
         self.set_selection(SelSet::default());
         self.sheet = self.sheet.min(sheets.saturating_sub(1) as u16);
@@ -412,6 +443,9 @@ impl Canvas {
                 b.extend_with(q);
             }
         }
+        for n in p.notes.iter().filter(|n| n.sheet == self.sheet) {
+            b = b.union(note_rect(n));
+        }
         if !b.is_positive() {
             b = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 300.0));
         }
@@ -419,6 +453,16 @@ impl Canvas {
         // The status line at the bottom stays clear of the drawing.
         let inner = rect.shrink(28.0).with_max_y(rect.bottom() - 52.0);
         self.zoom = (inner.width() / b.width()).min(inner.height() / b.height()).clamp(0.2, 4.0);
+        // Tags keep a readable size, so they reach further out the smaller the drawing gets.
+        for _ in 0..2 {
+            let rows = voltcad_core::layout::canvas_rows(text_scale(self.zoom));
+            for (c, tag) in p.components.iter().zip(voltcad_core::layout::labels(p, self.sheet, &rows)) {
+                if let Some((at, left)) = tag {
+                    b = b.union(voltcad_core::layout::label_rect(at, left, &rows(0, c)).e());
+                }
+            }
+            self.zoom = (inner.width() / b.width()).min(inner.height() / b.height()).clamp(0.2, 4.0);
+        }
         self.offset = inner.center() - rect.min - b.center().to_vec2() * self.zoom;
         self.fitted = Some((rect.size(), self.zoom, self.offset));
     }
@@ -690,9 +734,8 @@ impl Canvas {
 
         // --- components
         let hovered_comp = world.and_then(|w| self.comp_at(p, w));
-        let label_font = (10.5 * zs).clamp(8.0, 20.0);
-        // Text grows in world units when the font is clamped at low zoom; rows and spacing grow with it.
-        let k = (label_font / (10.5 * zs) * 16.0).round() / 16.0;
+        let label_font = label_font(zs);
+        let k = text_scale(zs);
         if lay.labels && zs > 0.3 {
             let key = (self.layout_key, self.sheet, (k * 16.0) as i32);
             if self.labels.as_ref().is_none_or(|l| l.0 != key) {
@@ -884,6 +927,9 @@ impl Canvas {
         }
 
         // --- interaction
+        if rt.is_none() {
+            self.reading = None;
+        }
         let (pressed, released, double) = ui.input(|i| (i.pointer.primary_pressed(), i.pointer.primary_released(), i.pointer.button_double_clicked(PointerButton::Primary)));
         if self.tool == Tool::Probe && resp.clicked() {
             if let Some(wi) = world.and_then(|w| self.wire_at(p, w)) {
@@ -943,13 +989,23 @@ impl Canvas {
                 && let Some(c) = self.held.take().and_then(|ci| p.components.get_mut(ci)) {
                     c.actuated = false;
                 }
+            let mut hovered_seg = false;
             if let (Some(w), Some(h)) = (world, hover)
                 && let Some(k) = nl.segs.iter().position(|s| p.wires[s.wire].sheet == self.sheet && dist_to_seg(w, nl.points[s.a].e(), nl.points[s.b].e()) < 5.0 / zs) {
                     let s = &nl.segs[k];
+                    let now = ui.input(|i| i.time);
+                    if reading_due(self.reading, k, now) {
+                        self.reading = Some(Reading { seg: k, at: now, volts: r.point_v(s.a), amps: r.sim.current(r.seg_elem[k]).abs() });
+                    }
+                    let held = self.reading.unwrap();
                     let ph = phase_of(s.a);
-                    let txt = format!("{}{}  {}  I={}", nl.nets[nl.point_net[s.a]].name.to_uppercase(), if ph == Phase::None { String::new() } else { format!(" [{}]", ph.name()) }, fmt_si(r.point_v(s.a), "V"), fmt_si(r.sim.current(r.seg_elem[k]).abs(), "A"));
+                    let txt = format!("{}{}  {}  I={}", nl.nets[nl.point_net[s.a]].name.to_uppercase(), if ph == Phase::None { String::new() } else { format!(" [{}]", ph.name()) }, fmt_si(held.volts, "V"), fmt_si(held.amps, "A"));
                     boxed(&painter, h + vec2(14.0, 14.0), txt, 11.0, true);
+                    hovered_seg = true;
                 }
+            if !hovered_seg {
+                self.reading = None;
+            }
         } else if let (Some(w), Some(at)) = (world, snapped) {
             let right_click = resp.clicked_by(PointerButton::Secondary);
             match self.tool {
@@ -1325,5 +1381,43 @@ mod tests {
                 assert!(low < size.y - 46.0, "{id} {size:?}: {low}");
             }
         }
+    }
+
+    #[test]
+    fn the_reading_holds_for_a_second_and_follows_the_pointer() {
+        let r = Reading { seg: 3, at: 10.0, volts: 1.0, amps: 2.0 };
+        assert!(reading_due(None, 3, 10.0));
+        assert!(!reading_due(Some(r), 3, 10.5));
+        assert!(reading_due(Some(r), 3, 11.0));
+        assert!(reading_due(Some(r), 4, 10.1));
+    }
+
+    #[test]
+    fn fit_keeps_every_tag_in_view() {
+        let p = voltcad_core::examples::by_id("dol").unwrap();
+        for size in [vec2(430.0, 500.0), vec2(960.0, 725.0)] {
+            let mut c = Canvas::default();
+            c.fit(&p, Rect::from_min_size(pos2(90.0, 95.0), size));
+            let rows = voltcad_core::layout::canvas_rows(text_scale(c.zoom));
+            for (part, tag) in p.components.iter().zip(voltcad_core::layout::labels(&p, 0, &rows)) {
+                let Some((at, left)) = tag else { continue };
+                let r = voltcad_core::layout::label_rect(at, left, &rows(0, part)).e();
+                let on_screen = Rect::from_min_max(r.min * c.zoom + c.offset, r.max * c.zoom + c.offset);
+                assert!(Rect::from_min_size(Pos2::ZERO, size).contains_rect(on_screen), "{} at {size:?}: {on_screen:?}", part.designator);
+            }
+        }
+    }
+
+    #[test]
+    fn a_far_note_is_inside_the_view_after_fit() {
+        let mut p = voltcad_core::examples::by_id("dol").unwrap();
+        p.notes.push(Note { pos: [3000.0, -2000.0], text: "far away".into(), sheet: 0 });
+        let rect = Rect::from_min_size(pos2(90.0, 95.0), vec2(960.0, 725.0));
+        let mut c = Canvas::default();
+        c.fit(&p, rect);
+        let n = note_rect(p.notes.last().unwrap());
+        let (a, b) = (n.min * c.zoom + c.offset, n.max * c.zoom + c.offset);
+        let view = Rect::from_min_size(Pos2::ZERO, rect.size());
+        assert!(view.contains(a) && view.contains(b), "{a:?} {b:?}");
     }
 }

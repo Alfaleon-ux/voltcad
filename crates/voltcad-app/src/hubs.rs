@@ -16,6 +16,7 @@ use voltcad_core::lessons::{self, cases, lessons, Case, Lesson};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum HubKind {
+    Home,
     Learning,
     Settings,
     Feedback,
@@ -78,7 +79,7 @@ const TIPS: [&str; 8] = [
 pub struct HubState {
     pub open: Option<HubKind>,
     /// Last tab per hub.
-    pub tabs: [usize; 4],
+    pub tabs: [usize; 5],
     pub search: String,
     pub view: LearnView,
     pub lesson: usize,
@@ -119,6 +120,7 @@ fn kind_index(k: HubKind) -> usize {
         HubKind::Settings => 1,
         HubKind::Feedback => 2,
         HubKind::Donate => 3,
+        HubKind::Home => 4,
     }
 }
 
@@ -422,6 +424,7 @@ impl VoltApp {
                 format!("VOLTCAD // LEARNING_HUB // {sec} // v{v}")
             }
             HubKind::Settings => format!("VOLTCAD // SETTINGS // {} // v{v}", SETTINGS_TABS[t.min(5)]),
+            HubKind::Home => format!("VOLTCAD // HOME // v{v}"),
             HubKind::Feedback => format!("VOLTCAD // FEEDBACK // v{v}"),
             HubKind::Donate => format!("VOLTCAD // SUPPORT_VOLTCAD // v{v}"),
         })
@@ -455,7 +458,8 @@ impl VoltApp {
     pub(crate) fn hub_screen(&mut self, ui: &mut Ui, kind: HubKind) {
         self.hub.study.next_frame(ui, self.settings.reduce_motion);
         hub::set_search(ui.ctx(), &self.hub.search);
-        let narrow = ui.available_width() < NARROW;
+        let w = ui.available_width();
+        let narrow = w < NARROW;
         if narrow {
             egui::Panel::top("hub_rail_row").frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin::symmetric(16, 0))).show(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -470,27 +474,51 @@ impl VoltApp {
             });
         }
         if !narrow || self.hub.drawer {
-            egui::Panel::right("hub_right").exact_size(if narrow { 380.0 } else { 440.0 }).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 22, right: 22, top: 14, bottom: 10 })).show(ui, |ui| self.hub_right(ui, kind));
+            egui::Panel::right("hub_right").exact_size(if narrow { 380.0 } else { side_panel(w) }).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: L as i8, right: L as i8, top: M as i8, bottom: S as i8 })).show(ui, |ui| self.hub_right(ui, kind));
         }
         if !narrow {
-            egui::Panel::right("hub_rail").exact_size(86.0).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| {
-                ui.add_space(18.0);
+            egui::Panel::right("hub_rail").exact_size(RAIL_W).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| {
+                ui.add_space(L);
                 self.hub_rail(ui, kind);
             });
         }
         if kind == HubKind::Settings {
             self.unsaved_bar(ui);
         }
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: 34, right: 26, top: 16, bottom: 16 })).show(ui, |ui| {
-            egui::ScrollArea::vertical().id_salt(("hub_scroll", kind_index(kind))).auto_shrink([false, false]).show(ui, |ui| match kind {
-                HubKind::Learning => self.learning_cards(ui),
-                HubKind::Settings => self.settings_cards(ui),
-                HubKind::Feedback => self.feedback_cards(ui),
-                HubKind::Donate => self.donate_cards(ui),
+        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: XL as i8, right: L as i8, top: M as i8, bottom: M as i8 })).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt(("hub_scroll", kind_index(kind))).auto_shrink([false, false]).show(ui, |ui| {
+                if let Some((title, line)) = self.hero_text(kind) {
+                    hub::hero(ui, title, line);
+                    ui.add_space(L);
+                }
+                match kind {
+                    HubKind::Home => self.home_cards(ui, narrow),
+                    HubKind::Learning => self.learning_cards(ui),
+                    HubKind::Settings => self.settings_cards(ui),
+                    HubKind::Feedback => self.feedback_cards(ui),
+                    HubKind::Donate => self.donate_cards(ui),
+                }
             });
         });
         // A jump that found nothing to scroll to doesn't wait for a later search.
         hub::set_jump(ui.ctx(), false);
+    }
+
+    /// The page header in dots. Home and the lesson pages draw their own.
+    fn hero_text(&self, kind: HubKind) -> Option<(&'static str, &'static str)> {
+        Some(match kind {
+            HubKind::Home => return None,
+            HubKind::Learning => match self.hub.view {
+                LearnView::Book | LearnView::Circuits => return None,
+                LearnView::Components => ("COMPONENTS", "See how a part is built, then find its fault"),
+                LearnView::Faults => ("FAULT CASES", "Learning from events: symptom, root cause, action"),
+                LearnView::Quiz => ("QUIZ", "One question at a time"),
+                LearnView::Bookmarks => ("BOOKMARKS", "Lessons and cases you marked"),
+            },
+            HubKind::Settings => (SETTINGS_TABS[self.hub.tabs[1].min(5)], "Settings apply when you press APPLY"),
+            HubKind::Feedback => ("FEEDBACK", "Rate VoltCAD and tell us what to improve"),
+            HubKind::Donate => ("SUPPORT", "Keep VoltCAD free and growing"),
+        })
     }
 
     /// The bar under the Settings cards: unsaved changes with DISCARD and APPLY, then a short SAVED.
@@ -545,6 +573,7 @@ impl VoltApp {
     fn hub_rail(&mut self, ui: &mut Ui, kind: HubKind) {
         for (icon, tip) in hub::RAIL {
             let active = match icon {
+                RailIcon::Home => kind == HubKind::Home,
                 RailIcon::Book => kind == HubKind::Learning && self.hub.view == LearnView::Book,
                 RailIcon::Chip => kind == HubKind::Learning && self.hub.view == LearnView::Components,
                 RailIcon::Diagram => kind == HubKind::Learning && self.hub.view == LearnView::Circuits,
@@ -564,6 +593,7 @@ impl VoltApp {
                     }
                 };
                 match icon {
+                    RailIcon::Home => self.open_hub(HubKind::Home),
                     RailIcon::Book => learn(LearnView::Book, self),
                     RailIcon::Chip => learn(LearnView::Components, self),
                     RailIcon::Diagram => learn(LearnView::Circuits, self),
@@ -587,7 +617,7 @@ impl VoltApp {
                 self.hub.tip += 1;
                 self.react(Mood::Happy, TIPS[self.hub.tip % TIPS.len()], now);
             }
-            ui.add_space(8.0);
+            ui.add_space(S);
         }
         let ki = kind_index(kind);
         match kind {
@@ -613,7 +643,7 @@ impl VoltApp {
                     let hit = find_setting(&self.hub.search, t);
                     let line = hit.map_or_else(|| format!("NO SETTING MATCHES \"{}\"", self.hub.search.trim().to_uppercase()), |h| format!("ENTER: GO TO {} / {}", SETTINGS_TABS[h.1], h.0.to_uppercase()));
                     ui.add(egui::Label::new(RichText::new(line).monospace().size(T_CAPTION).color(caption_ink())).wrap());
-                    ui.add_space(6.0);
+                    ui.add_space(XS);
                     if go && let Some((_, tab, card)) = hit {
                         self.hub.tabs[ki] = tab;
                         self.hub.scroll_to = Some(card);
@@ -628,11 +658,12 @@ impl VoltApp {
                     });
                 });
             }
+            HubKind::Home => self.home_side(ui),
             HubKind::Feedback => self.feedback_side(ui, now),
             HubKind::Donate => self.donate_side(ui),
         }
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-            ui.add_space(4.0);
+            ui.add_space(XS);
             hub::footer_reversed(ui);
         });
     }
@@ -640,7 +671,7 @@ impl VoltApp {
     /// The white pill search field and outlined SEARCH button. True when a search was submitted.
     fn search_field(&mut self, ui: &mut Ui, hint: &str) -> bool {
         let go = VoltApp::search_row(ui, &mut self.hub.search, hint);
-        ui.add_space(10.0);
+        ui.add_space(S);
         go
     }
 
@@ -740,7 +771,7 @@ impl VoltApp {
                 }
             }
         });
-        ui.add_space(4.0);
+        ui.add_space(XS);
         // Progress over everything in the tab, whatever the search or difficulty shows.
         let ids: Vec<&String> = match tab {
             0 => lessons().iter().map(|l| &l.id).collect(),
@@ -773,21 +804,21 @@ impl VoltApp {
     }
 
     fn learning_controls(&mut self, ui: &mut Ui, now: f64) {
-        ui.add_space(6.0);
+        ui.add_space(XS);
         let mut d = (self.settings.difficulty.clamp(1, 3) - 1) as usize;
         ui.label(RichText::new(format!("DIFFICULTY: {}", ["JUNIOR L1", "TECHNICIAN L2", "SENIOR L3"][d])).monospace().extra_letter_spacing(0.8));
         if hub::step_slider(ui, &mut d, &["L1", "L2", "L3"], "", "Difficulty", 1) {
             self.settings.difficulty = d as u8 + 1;
             self.settings.save();
         }
-        ui.add_space(8.0);
+        ui.add_space(S);
         let mut f = (self.settings.fault_rate as usize / 25).min(4);
         ui.label(RichText::new(format!("FAULT SIMULATION: {}%", f * 25)).monospace().extra_letter_spacing(0.8));
         if hub::step_slider(ui, &mut f, &["0", "25", "50", "75", "100"], " %", "Fault simulation percent", 2) {
             self.settings.fault_rate = (f * 25) as u8;
             self.settings.save();
         }
-        ui.add_space(12.0);
+        ui.add_space(M);
         ui.horizontal_wrapped(|ui| {
             if hub::pill(ui, "TEST CIRCUIT", true).on_hover_text("Open this case's circuit in the simulator with a hidden fault").clicked() {
                 self.start_fault_case(now);
@@ -903,7 +934,7 @@ impl VoltApp {
                 } else if let Some(i) = self.visible_lessons(Some("component")).first().copied() {
                     self.hub.lesson = i;
                 }
-                ui.add_space(20.0);
+                ui.add_space(L);
                 self.case_card(ui, n, now);
             }
             LearnView::Circuits => {
@@ -913,7 +944,7 @@ impl VoltApp {
                     }
                 if let Some(l) = lessons().get(self.hub.lesson) {
                     self.circuit_card(ui, l);
-                    ui.add_space(18.0);
+                    ui.add_space(L);
                     self.lesson_page(ui, l, 2);
                 }
             }
@@ -924,14 +955,14 @@ impl VoltApp {
             }
             LearnView::Faults => {
                 self.case_card(ui, 1, now);
-                ui.add_space(20.0);
+                ui.add_space(L);
                 hub::card(ui, 2, "All fault cases", |ui| {
                     for i in self.visible_cases() {
                         let c = &cases()[i];
                         let done = self.settings.completed_lessons.contains(&c.id);
                         let best = self.settings.case_scores.iter().filter(|s| s.id == c.id).map(|s| s.secs).min();
                         let line = format!("{}{}  {}  [L{}]{}", if done { "✓ " } else { "  " }, c.id, c.title, c.level, best.map(|b| format!("  best {b} s")).unwrap_or_default());
-                        if ui.add(egui::Label::new(RichText::new(line).monospace().size(13.0).color(if i == self.hub.case { ink() } else { dim() })).sense(Sense::click())).clicked() {
+                        if ui.add(egui::Label::new(RichText::new(line).monospace().size(T_BODY).color(if i == self.hub.case { ink() } else { dim() })).sense(Sense::click())).clicked() {
                             self.hub.case = i;
                         }
                     }
@@ -950,7 +981,7 @@ impl VoltApp {
                     }
                     for m in marks {
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(&m).monospace().size(13.5));
+                            ui.label(RichText::new(&m).monospace().size(T_BODY));
                             if hub::pill(ui, "OPEN", true).clicked() {
                                 if let Some(i) = lessons().iter().position(|l| l.id == m) {
                                     self.select_lesson(i);
@@ -1012,7 +1043,7 @@ impl VoltApp {
                     let bb = c.bbox();
                     p.rect_filled(Rect::from_two_pos(sc(bb.min), sc(bb.max)).shrink(10.0), 2.0, ink().gamma_multiply(0.25));
                 }
-                p.text(sc(voltcad_core::geom::pos2(0.0, -64.0)), Align2::CENTER_BOTTOM, &c.designator, FontId::monospace(14.0), ink());
+                p.text(sc(voltcad_core::geom::pos2(0.0, -64.0)), Align2::CENTER_BOTTOM, &c.designator, FontId::monospace(T_HEAD), ink());
                 for i in 0..c.pin_count() {
                     let pp = sc(c.pin_pos(i));
                     let near = hover.is_some_and(|h| h.distance(pp) < 10.0);
@@ -1044,15 +1075,15 @@ impl VoltApp {
                 let pts = vec![*from, pos2(from.x, base), pos2(turn, base), pos2(turn, y), pos2(col_x - 8.0, y)];
                 p.add(egui::Shape::line(pts, Stroke::new(1.0, dim())));
                 p.circle_filled(*from, 2.0, dim());
-                p.text(pos2(col_x, y), Align2::LEFT_CENTER, text, FontId::monospace(12.0), ink());
+                p.text(pos2(col_x, y), Align2::LEFT_CENTER, text, FontId::monospace(T_BODY), ink());
             }
             if let Some((k, i)) = hovered {
                 let c = &parts[k];
-                ui.label(RichText::new(format!("TERMINAL {}:{}  ({})", c.designator, c.pin_label(i), c.kind.info().name)).monospace().size(13.0).strong());
+                ui.label(RichText::new(format!("TERMINAL {}:{}  ({})", c.designator, c.pin_label(i), c.kind.info().name)).monospace().size(T_BODY).strong());
             } else {
-                ui.label(RichText::new("Hover a terminal to highlight it.").monospace().size(12.0).color(dim()));
+                ui.label(RichText::new("Hover a terminal to highlight it.").monospace().size(T_BODY).color(dim()));
             }
-            ui.add_space(6.0);
+            ui.add_space(XS);
             hub::block(ui, "Concept", &l.concept);
             hub::block(ui, "Definition", &l.definition);
         });
@@ -1070,12 +1101,12 @@ impl VoltApp {
             ui.horizontal_top(|ui| {
                 let w = ui.available_width();
                 ui.vertical(|ui| {
-                    ui.set_width((w * 0.42).max(260.0));
+                    ui.set_width((w * (1.0 - 1.0 / PHI)).max(260.0));
                     ui.horizontal(|ui| {
                         hub::tag(ui, &c.id);
-                        ui.add(egui::Label::new(RichText::new(c.title.to_uppercase()).monospace().size(14.0).strong()).wrap());
+                        ui.add(egui::Label::new(RichText::new(c.title.to_uppercase()).monospace().size(T_HEAD).strong()).wrap());
                     });
-                    ui.add_space(12.0);
+                    ui.add_space(M);
                     hub::block(ui, "Symptom", &c.symptom);
                     hub::block(ui, "Root cause", &c.root_cause);
                     hub::block(ui, "Action", &c.action);
@@ -1120,13 +1151,13 @@ impl VoltApp {
                 ui.label("This lesson has no quiz.");
                 return;
             };
-            ui.add(egui::Label::new(RichText::new(&question.q).monospace().size(17.0)).wrap());
-            ui.add_space(14.0);
+            ui.add(egui::Label::new(RichText::new(&question.q).monospace().size(T_HEAD)).wrap());
+            ui.add_space(M);
             for (k, o) in question.options.iter().enumerate() {
                 let picked = self.hub.quiz_pick == Some(k);
                 let reveal = self.hub.quiz_pick.is_some();
                 let mark = if reveal && k == question.answer { "✓ " } else if picked { "✗ " } else { "  " };
-                let btn = egui::Button::new(RichText::new(format!("{mark}{o}")).monospace().size(15.0)).min_size(vec2(ui.available_width(), 44.0)).corner_radius(10).stroke(Stroke::new(if picked || (reveal && k == question.answer) { 2.0 } else { 1.0 }, ink())).fill(Color32::TRANSPARENT);
+                let btn = egui::Button::new(RichText::new(format!("{mark}{o}")).monospace().size(T_HEAD)).min_size(vec2(ui.available_width(), 44.0)).corner_radius(10).stroke(Stroke::new(if picked || (reveal && k == question.answer) { 2.0 } else { 1.0 }, ink())).fill(Color32::TRANSPARENT);
                 if ui.add_enabled(!reveal, btn).clicked() {
                     self.hub.quiz_pick = Some(k);
                     if k == question.answer {
@@ -1136,7 +1167,7 @@ impl VoltApp {
                         self.react(Mood::Worried, "BZZT... NOT QUITE", now);
                     }
                 }
-                ui.add_space(6.0);
+                ui.add_space(XS);
             }
             if self.hub.quiz_pick.is_some() {
                 ui.horizontal(|ui| {
@@ -1174,7 +1205,7 @@ impl VoltApp {
         hub::check_row(ui, &mut s.show_mascot, "Show Voltå", Some(b.show_mascot));
         hub::check_row(ui, &mut s.reduce_motion, "Reduce motion", Some(b.reduce_motion));
         hub::check_row(ui, &mut s.ai_enabled, "Allow Ask AI", Some(b.ai_enabled));
-        ui.add_space(8.0);
+        ui.add_space(S);
         let mut k = SCALES.iter().position(|x| (x - s.ui_scale).abs() < 0.01).unwrap_or(2);
         hub::caption(ui, "Interface scale", s.ui_scale != b.ui_scale);
         if hub::step_slider(ui, &mut k, &["80", "90", "100", "125", "150"], " %", "Interface scale percent", 2) {
@@ -1185,7 +1216,7 @@ impl VoltApp {
         if hub::step_slider(ui, &mut r, &["10", "20", "30", "60"], " Hz", "Scope refresh in hertz", 2) {
             s.scope_rate = r;
         }
-        ui.add_space(8.0);
+        ui.add_space(S);
         let idle = (!self.settings_dirty()).then_some("Nothing has changed since the last APPLY");
         ui.horizontal_wrapped(|ui| {
             if hub::pill(ui, "[ RESTORE DEFAULTS ]", true).clicked() {
@@ -1249,7 +1280,7 @@ impl VoltApp {
         let mut first = true;
         for &card in settings_cards(tab) {
             if !first {
-                ui.add_space(18.0);
+                ui.add_space(L);
             }
             first = false;
             let target = self.hub.scroll_to == Some(card);
@@ -1488,9 +1519,9 @@ impl VoltApp {
                     && let Some(p) = crate::platform::get().pick_open("VoltCAD library pack", &["voltlib", "json"]) {
                         self.install_pack(p, false);
                     }
-                ui.label(RichText::new("or drop a .voltlib file on the window").size(11.5).color(dim()));
+                ui.label(RichText::new("or drop a .voltlib file on the window").size(T_BODY).color(dim()));
             });
-            ui.add_space(8.0);
+            ui.add_space(S);
             let mut rows: Vec<(String, String, String, String, String)> = Vec::new();
             for p in &loaded {
                 let src = if p.id == crate::library::BUILTIN { "BUILT-IN" } else { "INSTALLED" };
@@ -1517,7 +1548,7 @@ impl VoltApp {
                     ui.label(RichText::new(id).monospace().color(dim()));
                     ui.label(RichText::new(version).monospace());
                     ui.label(RichText::new(n).monospace());
-                    ui.label(RichText::new(src).monospace().size(12.0));
+                    ui.label(RichText::new(src).monospace().size(T_BODY));
                     ui.horizontal(|ui| {
                         if id != crate::library::BUILTIN {
                             if hub::pill(ui, "UPDATE", true).on_hover_text("Install a newer version of this pack").clicked() {
@@ -1581,15 +1612,15 @@ impl VoltApp {
                 });
             }
             if !self.hub.pack_report.is_empty() {
-                ui.add_space(8.0);
+                ui.add_space(S);
                 egui::ScrollArea::vertical().id_salt("pack_report").max_height(160.0).show(ui, |ui| {
                     for line in &self.hub.pack_report {
-                        ui.label(RichText::new(line).monospace().size(12.0));
+                        ui.label(RichText::new(line).monospace().size(T_BODY));
                     }
                 });
             }
-            ui.add_space(6.0);
-            ui.label(RichText::new("Every entry is checked before a pack is installed (fields, unique ids, pins on the drawing, known primitives and models, at most 5 000 symbols, 20 MB); a pack with any refused entry is not installed. Symbols from a missing pack open as dashed placeholders.").size(11.5).color(dim()));
+            ui.add_space(XS);
+            ui.label(RichText::new("Every entry is checked before a pack is installed (fields, unique ids, pins on the drawing, known primitives and models, at most 5 000 symbols, 20 MB); a pack with any refused entry is not installed. Symbols from a missing pack open as dashed placeholders.").size(T_BODY).color(dim()));
         });
     }
 
@@ -1609,14 +1640,14 @@ impl VoltApp {
             });
             ui.label(RichText::new(if self.feedback.stars == 0 { "Choose 1 to 5 stars.".to_string() } else { format!("{} of 5", self.feedback.stars) }).monospace().color(dim()));
         });
-        ui.add_space(20.0);
+        ui.add_space(L);
         hub::card(ui, 2, "Tell us more", |ui| {
             if let Some(k) = hub::chip_row(ui, "Category", &CATEGORIES, self.feedback.category, false) {
                 self.feedback.category = k;
             }
-            ui.add(egui::TextEdit::multiline(&mut self.feedback.text).desired_rows(7).desired_width(f32::INFINITY).char_limit(MAX_TEXT).hint_text("What happened, what you expected, or your idea").font(FontId::monospace(13.0)));
-            ui.label(RichText::new(format!("{} / {MAX_TEXT}", self.feedback.text.chars().count())).monospace().size(11.0).color(dim()));
-            ui.add_space(6.0);
+            ui.add(egui::TextEdit::multiline(&mut self.feedback.text).desired_rows(7).desired_width(f32::INFINITY).char_limit(MAX_TEXT).hint_text("What happened, what you expected, or your idea").font(FontId::monospace(T_BODY)));
+            ui.label(RichText::new(format!("{} / {MAX_TEXT}", self.feedback.text.chars().count())).monospace().size(T_CAPTION).color(dim()));
+            ui.add_space(XS);
             hub::check_row(ui, &mut self.feedback.drawing, "Keep a copy of the current drawing with it", None);
             if self.feedback.drawing {
                 let (rect, _) = ui.allocate_exact_size(vec2(360.0, 200.0), Sense::hover());
@@ -1628,10 +1659,10 @@ impl VoltApp {
                 ui.add(egui::TextEdit::singleline(&mut self.feedback.email).char_limit(254).hint_text("only if you'd like a reply").desired_width(280.0));
             });
             if let Err(e) = self.feedback.valid() {
-                ui.label(RichText::new(e).size(12.0).color(dim()));
+                ui.label(RichText::new(e).size(T_BODY).color(dim()));
             }
         });
-        ui.add_space(20.0);
+        ui.add_space(L);
         hub::card(ui, 3, "Your previous feedback", |ui| {
             if !self.hub.previous_loaded {
                 self.hub.previous = crate::feedback::Feedback::previous();
@@ -1642,18 +1673,18 @@ impl VoltApp {
             }
             for (when, line) in &self.hub.previous {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(when).monospace().size(12.0).color(dim()));
-                    ui.add(egui::Label::new(RichText::new(line).monospace().size(12.5)).truncate());
+                    ui.label(RichText::new(when).monospace().size(T_BODY).color(dim()));
+                    ui.add(egui::Label::new(RichText::new(line).monospace().size(T_BODY)).truncate());
                 });
             }
         });
     }
 
     fn feedback_side(&mut self, ui: &mut Ui, now: f64) {
-        ui.label(RichText::new("Feedback is saved only on this Mac. Nothing is sent unless you tick the box and press SEND BY EMAIL, which opens a draft in your own mail app. No tracking.").size(12.0).color(dim()));
-        ui.add_space(10.0);
+        ui.label(RichText::new("Feedback is saved only on this Mac. Nothing is sent unless you tick the box and press SEND BY EMAIL, which opens a draft in your own mail app. No tracking.").size(T_BODY).color(dim()));
+        ui.add_space(S);
         hub::check_row(ui, &mut self.feedback.consent, "I agree to share this feedback", None);
-        ui.add_space(12.0);
+        ui.add_space(M);
         let ok = self.feedback.valid().is_ok();
         let mut save = false;
         let mut send = false;
@@ -1693,7 +1724,7 @@ impl VoltApp {
             }
         }
         if !self.feedback.status.is_empty() {
-            ui.add(egui::Label::new(RichText::new(&self.feedback.status).size(12.0)).wrap());
+            ui.add(egui::Label::new(RichText::new(&self.feedback.status).size(T_BODY)).wrap());
         }
     }
 
@@ -1706,11 +1737,11 @@ impl VoltApp {
             if let Some(k) = hub::chip_row(ui, "Language", &["ENGLISH", "BAHASA INDONESIA"], li, false) {
                 self.hub.indonesian = k == 1;
             }
-            ui.add(egui::Label::new(RichText::new(DONATE_TEXT[0][li]).monospace().size(14.0)).wrap());
-            ui.add_space(6.0);
-            ui.add(egui::Label::new(RichText::new(DONATE_TEXT[1][li]).monospace().size(12.5).color(dim())).wrap());
+            ui.add(egui::Label::new(RichText::new(DONATE_TEXT[0][li]).monospace().size(T_HEAD)).wrap());
+            ui.add_space(XS);
+            ui.add(egui::Label::new(RichText::new(DONATE_TEXT[1][li]).monospace().size(T_BODY).color(dim())).wrap());
         });
-        ui.add_space(20.0);
+        ui.add_space(L);
         hub::card(ui, 2, "Ways to support", |ui| {
             for (name, line, url) in DONATE_LINKS {
                 let ready = link_ready(url);
@@ -1720,8 +1751,8 @@ impl VoltApp {
                         let (r, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
                         hub::rail_icon(ui.painter(), RailIcon::Heart, r.center(), ink());
                         ui.vertical(|ui| {
-                            ui.label(RichText::new(name.to_uppercase()).monospace().size(15.0).strong());
-                            ui.label(RichText::new(if ready { line.to_string() } else { format!("{line} (coming soon)") }).monospace().size(12.5).color(dim()));
+                            ui.label(RichText::new(name.to_uppercase()).monospace().size(T_HEAD).strong());
+                            ui.label(RichText::new(if ready { line.to_string() } else { format!("{line} (coming soon)") }).monospace().size(T_BODY).color(dim()));
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if hub::pill(ui, if ready { "OPEN" } else { "COMING SOON" }, ready).on_hover_text(url).clicked() && crate::platform::get().open_url(url) {
@@ -1731,10 +1762,10 @@ impl VoltApp {
                         });
                     });
                 });
-                ui.add_space(8.0);
+                ui.add_space(S);
             }
         });
-        ui.add_space(20.0);
+        ui.add_space(L);
         hub::card(ui, 3, "Other ways to help", |ui| {
             ui.horizontal_wrapped(|ui| {
                 if hub::pill(ui, "STAR THE GITHUB REPO", link_ready(DONATE_LINKS[0].2)).clicked() {
@@ -1757,14 +1788,14 @@ impl VoltApp {
     }
 
     fn donate_side(&mut self, ui: &mut Ui) {
-        ui.label(RichText::new("SUPPORT VOLTCAD").monospace().size(15.0));
-        ui.add_space(8.0);
+        ui.label(RichText::new("SUPPORT VOLTCAD").monospace().size(T_HEAD));
+        ui.add_space(S);
         for (name, _, url) in DONATE_LINKS {
             let mut ready = link_ready(url);
             ui.add_enabled_ui(false, |ui| hub::check_row(ui, &mut ready, &format!("{name}{}", if link_ready(url) { "" } else { " · soon" }), None));
         }
-        ui.add_space(10.0);
-        ui.label(RichText::new("Payments happen on each platform's own site. VoltCAD never sees card data or accounts.").size(12.0).color(dim()));
+        ui.add_space(S);
+        ui.label(RichText::new("Payments happen on each platform's own site. VoltCAD never sees card data or accounts.").size(T_BODY).color(dim()));
     }
 }
 
@@ -1978,8 +2009,8 @@ mod tests {
     #[test]
     fn lesson_text_never_breaks_a_word_or_leaves_the_page() {
         for w in [1470.0, 960.0] {
-            // The right panel and rail take 526 px when the window is wide; the page keeps a 26 px margin.
-            let edge = w - 26.0 - if w < NARROW { 0.0 } else { 526.0 };
+            // Right of the page: its margin, and in a wide window the rail and the side panel.
+            let edge = w - L - if w < NARROW { 0.0 } else { side_panel(w) + RAIL_W };
             for (i, l) in lessons().iter().enumerate() {
                 let s = Screen::lesson(w, i);
                 let texts = s.texts();
@@ -2012,5 +2043,33 @@ mod tests {
         s.click("← PREV");
         s.click("← PREV");
         assert_eq!((s.app.hub.view, s.app.hub.lesson), (LearnView::Book, 2), "stays in the Book, whatever the lesson's group");
+    }
+
+    #[test]
+    fn home_starts_reopens_and_lists_libraries() {
+        let home = || Screen::new(HubKind::Home, vec2(1470.0, 2000.0));
+        let mut s = home();
+        assert!(s.find("SCHNEIDER ELECTRIC").is_some(), "the maker is listed by name");
+        s.click("NEW PROJECT");
+        assert_eq!((s.app.hub.open, s.app.project.name.as_str()), (None, "Untitled"));
+
+        let mut s = home();
+        s.click("ON-DELAY TIMER");
+        assert_eq!((s.app.hub.open, s.app.project.name.clone()), (None, voltcad_core::examples::timer_delay().name));
+
+        let dir = std::env::temp_dir().join(format!("voltcad_test_home_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("panel one.voltcad");
+        std::fs::write(&file, voltcad_core::examples::rc_filter().to_json()).unwrap();
+        let mut s = home();
+        s.app.settings.recent = vec![file.to_string_lossy().into()];
+        s.frame(Vec::new());
+        s.click("PANEL ONE");
+        assert_eq!((s.app.hub.open, s.app.path.clone()), (None, Some(file)));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let mut s = home();
+        s.click("CONTINUE DRAWING");
+        assert_eq!(s.app.hub.open, None);
     }
 }

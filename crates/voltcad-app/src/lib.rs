@@ -2,7 +2,9 @@
 
 pub mod app;
 pub mod canvas;
+pub mod dots;
 pub mod feedback;
+pub mod home;
 pub mod hub;
 pub mod hubs;
 pub mod learning;

@@ -11,7 +11,7 @@ pub const ACTIONS: [(&str, &str, &str); 8] = [
     ("rotate", "Rotate 90°", "R"),
     ("mirror_x", "Mirror X", "X"),
     ("mirror_y", "Mirror Y", "Y"),
-    ("fit", "Zoom to fit", "F"),
+    ("fit", "Fit to screen", "F"),
     ("play", "Play / pause", "Space"),
 ];
 

@@ -2,6 +2,7 @@
 //! the vertical rail with bracket-corner icon buttons, underlined text tabs, the Voltå card with a speech
 //! bubble and the footer. Written once so the four screens can't drift apart.
 
+use crate::dots;
 use crate::mascot::{self, Mood};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui};
@@ -87,7 +88,7 @@ pub fn text(ui: &mut Ui, rt: RichText) -> egui::Response {
 
 /// Small grey explanation under a group of rows.
 pub fn note(ui: &mut Ui, body: &str) {
-    text(ui, RichText::new(body).size(11.5).color(dim()));
+    text(ui, RichText::new(body).size(T_BODY).color(dim()));
 }
 
 /// The red dot left of a setting that isn't applied yet.
@@ -101,6 +102,18 @@ fn spoken(label: &str, changed: bool) -> String {
     if changed { format!("{label}, not applied yet") } else { label.to_string() }
 }
 
+/// A hairline-bordered block, like the hub cards but without a header.
+pub fn frame<R>(ui: &mut Ui, margin: i8, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
+    egui::Frame::NONE
+        .stroke(Stroke::new(HAIRLINE, dim()))
+        .corner_radius(CornerRadius::same(CARD_RADIUS))
+        .inner_margin(egui::Margin::same(margin))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+}
+
 /// Numbered card: `01 // TITLE`, a hairline rule, then the content.
 pub fn card<R>(ui: &mut Ui, n: usize, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
     card_with(ui, n, title, "", add)
@@ -111,27 +124,65 @@ pub fn card_with<R>(ui: &mut Ui, n: usize, title: &str, caption: &str, add: impl
     egui::Frame::NONE
         .stroke(Stroke::new(HAIRLINE, dim()))
         .corner_radius(CornerRadius::same(CARD_RADIUS))
-        .inner_margin(egui::Margin { left: 22, right: 22, top: 16, bottom: 20 })
+        .inner_margin(egui::Margin { left: L as i8, right: L as i8, top: M as i8, bottom: L as i8 })
         .show(ui, |ui| {
             let w = ui.available_width();
             ui.set_width(w);
             let side = ui.painter().layout_no_wrap(caption.to_uppercase(), FontId::monospace(T_CAPTION), caption_ink());
             let room = if caption.is_empty() { w } else { w - side.size().x - 16.0 };
-            let head = ui.scope(|ui| {
+            let head = ui.horizontal_top(|ui| {
                 ui.set_max_width(room);
-                text(ui, RichText::new(format!("{n:02} // {}", title.to_uppercase())).monospace().size(T_HEAD).strong().color(ink()).extra_letter_spacing(0.4))
+                dots::label(ui, 2.6, &format!("{n:02}"), &format!("Card {n}"));
+                ui.vertical(|ui| text(ui, RichText::new(format!("// {}", title.to_uppercase())).monospace().size(T_HEAD).strong().color(ink()).extra_letter_spacing(0.4))).inner
             });
             if !caption.is_empty() {
                 let r = head.inner.rect;
-                ui.painter().galley(pos2(r.left() + w - side.size().x, r.center().y - side.size().y / 2.0), side, caption_ink());
+                ui.painter().galley(pos2(head.response.rect.left() + w - side.size().x, r.center().y - side.size().y / 2.0), side, caption_ink());
             }
             ui.add_space(3.0);
             let r = ui.cursor();
             ui.painter().line_segment([r.left_top(), pos2(r.left() + w, r.top())], Stroke::new(HAIRLINE, dim()));
-            ui.add_space(12.0);
+            ui.add_space(M);
             add(ui)
         })
         .inner
+}
+
+/// Page header: the title in dots on a halftone, with a caption below it.
+pub fn hero(ui: &mut Ui, title: &str, caption: &str) {
+    hero_with(ui, title, caption, |_| {});
+}
+
+/// A hero with more below its caption.
+pub fn hero_with(ui: &mut Ui, title: &str, caption: &str, add: impl FnOnce(&mut Ui)) {
+    let slot = ui.painter().add(egui::Shape::Noop);
+    let r = frame(ui, L as i8, |ui| {
+        let pitch = (ui.available_width() / dots::size(1.0, title).x).min(5.0);
+        dots::label(ui, pitch, title, title);
+        ui.add_space(XS);
+        ui.add(egui::Label::new(RichText::new(caption.to_uppercase()).monospace().size(T_CAPTION).color(caption_ink())).wrap());
+        add(ui);
+    });
+    ui.painter().set(slot, dots::halftone(r.response.rect));
+}
+
+/// Width of one of `n` tiles side by side in this Ui; a tile is PHI times as wide as it is high.
+pub fn tile_width(ui: &Ui, n: usize) -> f32 {
+    ((ui.available_width() - M * (n - 1) as f32) / n as f32).floor()
+}
+
+/// Clickable hairline tile of golden proportion; the caller draws its content into the rect.
+pub fn tile(ui: &mut Ui, width: f32, spoken: &str) -> (Rect, egui::Response) {
+    let (r, resp) = ui.allocate_exact_size(vec2(width, (width / PHI).round()), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, spoken));
+    let p = ui.painter();
+    let hot = resp.hovered() || resp.has_focus();
+    if hot {
+        p.rect_filled(r, 8.0, row_hover());
+    }
+    p.rect_stroke(r, 8.0, Stroke::new(1.0, if hot { ink() } else { faint() }), egui::StrokeKind::Inside);
+    focus_ring(p, &resp, r, 8.0);
+    (r, resp.on_hover_cursor(egui::CursorIcon::PointingHand))
 }
 
 /// The 2 px red ring around the focused control.
@@ -212,9 +263,9 @@ pub fn slider_row(ui: &mut Ui, cap: &str, v: &mut f32, value: impl Fn(f32) -> St
     ui.horizontal_wrapped(|ui| {
         caption(ui, cap, changed);
         moved = track(ui, v, 0, 240.0, cap, reset);
-        ui.label(RichText::new(format!("[ {} ]", value(*v))).monospace().size(13.0).color(ink()));
+        ui.label(RichText::new(format!("[ {} ]", value(*v))).monospace().size(T_BODY).color(ink()));
     });
-    ui.add_space(4.0);
+    ui.add_space(XS);
     moved
 }
 
@@ -272,7 +323,11 @@ pub fn row(ui: &mut Ui, mark: Mark, title: &str, sub: &str, on: bool, hot: bool,
 /// `PROGRESS 3/8 · 38 %` with a thin bar.
 pub fn progress(ui: &mut Ui, done: usize, total: usize) {
     let f = if total == 0 { 0.0 } else { done as f32 / total as f32 };
-    ui.label(RichText::new(format!("PROGRESS {done}/{total} · {:.0} %", f * 100.0)).monospace().size(T_CAPTION).color(caption_ink()));
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(format!("PROGRESS {done}/{total}")).monospace().size(T_CAPTION).color(caption_ink()));
+        let pct = format!("{:.0}%", f * 100.0);
+        dots::label(ui, 2.0, &pct, &pct);
+    });
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 3.0), Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, format!("{done} of {total} complete")));
     ui.painter().rect_filled(r, 1.5, sep());
@@ -281,12 +336,12 @@ pub fn progress(ui: &mut Ui, done: usize, total: usize) {
 
 /// Empty state: Voltå and one line in caps.
 pub fn empty(ui: &mut Ui, text: &str) {
-    ui.add_space(8.0);
+    ui.add_space(S);
     let cell = 4.0;
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), mascot::size(cell).y + 8.0), Sense::hover());
     mascot::draw(ui.painter(), pos2(r.center().x - mascot::size(cell).x / 2.0, r.top() + 4.0), cell, Mood::Sleepy, 0.0, false);
     ui.vertical_centered(|ui| ui.add(egui::Label::new(RichText::new(text.to_uppercase()).monospace().size(T_BODY).color(caption_ink())).wrap()));
-    ui.add_space(8.0);
+    ui.add_space(S);
 }
 
 /// Single-choice chip in the bracket style: `[● 2.50 mm]` when chosen, `[ 2.50 mm ]` otherwise. Hover
@@ -296,7 +351,7 @@ fn chip(ui: &mut Ui, label: &str, on: bool, sense: Sense) -> egui::Response {
         let mut job = egui::text::LayoutJob::default();
         let (a, b) = if on { ("[● ", "]") } else { ("[ ", " ]") };
         for (t, c) in [(a, edge), (label, text), (b, edge)] {
-            job.append(t, 0.0, egui::TextFormat::simple(FontId::monospace(13.0), c));
+            job.append(t, 0.0, egui::TextFormat::simple(FontId::monospace(T_BODY), c));
         }
         ui.painter().layout_job(job)
     };
@@ -354,7 +409,7 @@ pub fn chip_row(ui: &mut Ui, cap: &str, labels: &[&str], current: usize, changed
         row.widget_info(|| egui::WidgetInfo::labeled(egui::Role::RadioGroup, true, format!("{}: {}", spoken(cap, changed), labels.get(current).unwrap_or(&""))));
         focus_ring(ui.painter(), &row, area.expand(1.0), 4.0);
     });
-    ui.add_space(4.0);
+    ui.add_space(XS);
     picked
 }
 
@@ -368,7 +423,7 @@ pub fn setting(ui: &mut Ui, cap: &str, changed: bool, body: impl FnOnce(&mut Ui)
 
 /// Caption of a settings row, with a red dot while its change isn't applied.
 pub fn caption(ui: &mut Ui, text: &str, changed: bool) {
-    let g = ui.painter().layout_no_wrap(format!("{}:", text.to_uppercase()), FontId::monospace(13.0), ink());
+    let g = ui.painter().layout_no_wrap(format!("{}:", text.to_uppercase()), FontId::monospace(T_BODY), ink());
     let (r, resp) = ui.allocate_exact_size(vec2(g.size().x.max(230.0), 20.0), Sense::hover());
     let at = pos2(r.left(), r.center().y - g.size().y / 2.0);
     ui.painter().galley(at, g.clone(), ink());
@@ -384,7 +439,7 @@ pub fn text_row(ui: &mut Ui, cap: &str, v: &mut String, was: &str) {
         let r = ui.add(egui::TextEdit::singleline(v).char_limit(60).desired_width(260.0));
         focus_ring(ui.painter(), &r, r.rect, 4.0);
     });
-    ui.add_space(4.0);
+    ui.add_space(XS);
 }
 
 /// The 18 px box: filled with a tick when on.
@@ -404,7 +459,7 @@ fn check_box(p: &egui::Painter, slot: Rect, on: bool, down: bool) {
 
 /// Square checkbox; its label is part of the button. `was` is the applied value of a setting.
 pub fn check_row(ui: &mut Ui, on: &mut bool, label: &str, was: Option<bool>) -> bool {
-    let g = ui.painter().layout_no_wrap(label.to_uppercase(), FontId::monospace(13.5), ink());
+    let g = ui.painter().layout_no_wrap(label.to_uppercase(), FontId::monospace(T_BODY), ink());
     let (rect, resp) = ui.allocate_exact_size(vec2(28.0 + g.size().x, 22.0), Sense::click());
     if resp.hovered() {
         ui.painter().rect_filled(rect.expand2(vec2(4.0, 1.0)), 6.0, row_hover());
@@ -433,7 +488,7 @@ pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
     let size = if names.len() > 4 { 13.5 } else { 14.5 };
     for (row, chunk) in names.chunks(4).enumerate() {
         if row > 0 {
-            ui.add_space(10.0);
+            ui.add_space(S);
         }
         ui.horizontal(|ui| {
             // Closer together in the narrow drawer, where four tabs would push the panel wider.
@@ -467,10 +522,10 @@ pub fn tabs(ui: &mut Ui, names: &[&str], idx: &mut usize) -> bool {
         let (a, b, y) = (origin.x + go("a", a - origin.x), origin.x + go("b", b - origin.x), origin.y + go("y", y - origin.y));
         ui.painter().line_segment([pos2(a, y), pos2(b, y)], Stroke::new(2.0, ink()));
     }
-    ui.add_space(10.0);
+    ui.add_space(S);
     let r = ui.cursor();
     ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], Stroke::new(1.0, sep()));
-    ui.add_space(14.0);
+    ui.add_space(M);
     changed
 }
 
@@ -513,10 +568,10 @@ pub fn pill_on(ui: &mut Ui, text: &str, enabled: bool, on: bool) -> egui::Respon
 /// The footer drawn inside a bottom-up layout (items in reverse order).
 pub fn footer_reversed(ui: &mut Ui) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new("VOLTCAD // ELECTRICAL INDUSTRIES STANDARD CAD").monospace().size(10.5).color(dim()));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new("© 2026").monospace().size(10.5).color(dim())));
+        ui.label(RichText::new("VOLTCAD // ELECTRICAL INDUSTRIES STANDARD CAD").monospace().size(T_CAPTION).color(dim()));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new("© 2026").monospace().size(T_CAPTION).color(dim())));
     });
-    ui.add_space(8.0);
+    ui.add_space(S);
     let r = ui.cursor();
     ui.painter().line_segment([pos2(r.left(), r.bottom()), pos2(r.left() + ui.available_width(), r.bottom())], Stroke::new(1.0, sep()));
 }
@@ -554,19 +609,20 @@ pub fn check_label(ui: &mut Ui, on: &mut bool, label: &str, current: bool) -> (b
 
 /// Footer line of every right panel.
 pub fn footer(ui: &mut Ui) {
-    ui.add_space(6.0);
+    ui.add_space(XS);
     let r = ui.cursor();
     ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], Stroke::new(1.0, sep()));
-    ui.add_space(8.0);
+    ui.add_space(S);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("VOLTCAD // ELECTRICAL INDUSTRIES STANDARD CAD").monospace().size(10.5).color(dim()));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new("© 2026").monospace().size(10.5).color(dim())));
+        ui.label(RichText::new("VOLTCAD // ELECTRICAL INDUSTRIES STANDARD CAD").monospace().size(T_CAPTION).color(dim()));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new("© 2026").monospace().size(T_CAPTION).color(dim())));
     });
 }
 
 /// Rail icons, in rail order.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RailIcon {
+    Home,
     Book,
     Chip,
     Diagram,
@@ -579,7 +635,8 @@ pub enum RailIcon {
     Back,
 }
 
-pub const RAIL: [(RailIcon, &str); 10] = [
+pub const RAIL: [(RailIcon, &str); 11] = [
+    (RailIcon::Home, "Home: new, open, recent projects"),
     (RailIcon::Book, "Learning: lessons"),
     (RailIcon::Chip, "Components: study a part"),
     (RailIcon::Diagram, "Circuits"),
@@ -597,6 +654,11 @@ pub fn rail_icon(p: &egui::Painter, icon: RailIcon, c: Pos2, col: Color32) {
     let s = Stroke::new(1.6, col);
     let v = |x: f32, y: f32| c + vec2(x, y);
     match icon {
+        RailIcon::Home => {
+            p.add(egui::Shape::line(vec![v(-11.0, 0.0), v(0.0, -10.0), v(11.0, 0.0)], s));
+            p.add(egui::Shape::line(vec![v(-7.5, -2.0), v(-7.5, 9.5), v(7.5, 9.5), v(7.5, -2.0)], s));
+            p.add(egui::Shape::line(vec![v(-2.5, 9.5), v(-2.5, 3.0), v(2.5, 3.0), v(2.5, 9.5)], s));
+        }
         RailIcon::Book => {
             p.add(egui::Shape::closed_line(vec![v(0.0, -6.0), v(-10.0, -9.0), v(-10.0, 8.0), v(0.0, 10.0)], s));
             p.add(egui::Shape::closed_line(vec![v(0.0, -6.0), v(10.0, -9.0), v(10.0, 8.0), v(0.0, 10.0)], s));
@@ -661,7 +723,7 @@ pub fn rail_icon(p: &egui::Painter, icon: RailIcon, c: Pos2, col: Color32) {
                     let t = k as f32 / 40.0 * std::f32::consts::TAU;
                     let x = 16.0 * t.sin().powi(3);
                     let y = -(13.0 * t.cos() - 5.0 * (2.0 * t).cos() - 2.0 * (3.0 * t).cos() - (4.0 * t).cos());
-                    v(x * 0.6, y * 0.6 + 1.0)
+                    v(x * 0.56, y * 0.56 - 1.0)
                 })
                 .collect();
             p.add(egui::Shape::closed_line(pts, s));
@@ -674,13 +736,18 @@ pub fn rail_icon(p: &egui::Painter, icon: RailIcon, c: Pos2, col: Color32) {
     }
 }
 
+/// Height of one of a rail's `n` buttons: a little less than normal where the window is low.
+pub fn rail_cell(ui: &Ui, n: usize) -> f32 {
+    ((ui.max_rect().height() - L) / n as f32 - ui.spacing().item_spacing.y).clamp(44.0, 62.0)
+}
+
 /// One rail button: rounded square, corner brackets, filled when active. The tip is its VoiceOver label.
 pub fn rail_button(ui: &mut Ui, icon: RailIcon, active: bool, tip: &str) -> egui::Response {
     // In the collapsed rail (a row) the buttons are only as wide as they need to be.
-    let w = if ui.layout().is_horizontal() { 60.0 } else { ui.available_width() };
-    let (outer, resp) = ui.allocate_exact_size(vec2(w, 62.0), Sense::click());
+    let (w, h) = if ui.layout().is_horizontal() { (60.0, 62.0) } else { (ui.available_width(), rail_cell(ui, RAIL.len())) };
+    let (outer, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, tip));
-    let r = Rect::from_center_size(outer.center(), vec2(44.0, 44.0));
+    let r = Rect::from_center_size(outer.center(), egui::Vec2::splat((h - 14.0).min(44.0)));
     let p = ui.painter();
     if active {
         p.rect_filled(r, 5.0, ink());
@@ -710,7 +777,7 @@ pub fn volta_card(ui: &mut Ui, mood: Mood, line: &str, time: f64, motion: bool) 
     let p = ui.painter();
     mascot::draw(p, rect.left_top() + vec2(4.0, 8.0), cell, mood, time, motion);
     // Speech bubble to the right, pointing at Voltå.
-    let font = FontId::monospace(12.5);
+    let font = FontId::monospace(T_BODY);
     let galley = p.layout(line.to_uppercase(), font, ink(), rect.width() - size.x - 40.0);
     let bub = Rect::from_min_size(pos2(rect.left() + size.x + 24.0, rect.center().y - galley.size().y / 2.0 - 10.0), galley.size() + vec2(24.0, 20.0));
     p.rect_stroke(bub, 10.0, Stroke::new(1.0, ink()), egui::StrokeKind::Inside);
@@ -776,14 +843,14 @@ pub fn dot_star(ui: &mut Ui, on: bool, label: &str) -> egui::Response {
 
 /// Text block: caps heading and wrapped body, as in the LFE card.
 pub fn block(ui: &mut Ui, head: &str, body: &str) {
-    text(ui, RichText::new(format!("{}:", head.to_uppercase())).monospace().size(13.5).color(ink()).strong());
-    text(ui, RichText::new(body).monospace().size(13.0).color(ink()));
-    ui.add_space(10.0);
+    text(ui, RichText::new(format!("{}:", head.to_uppercase())).monospace().size(T_BODY).color(ink()).strong());
+    text(ui, RichText::new(body).monospace().size(T_BODY).color(ink()));
+    ui.add_space(S);
 }
 
 /// Small filled tag pill, e.g. the case id.
 pub fn tag(ui: &mut Ui, text: &str) {
-    let galley = ui.painter().layout_no_wrap(text.to_string(), FontId::monospace(14.0), bg());
+    let galley = ui.painter().layout_no_wrap(text.to_string(), FontId::monospace(T_HEAD), bg());
     let (r, _) = ui.allocate_exact_size(galley.size() + vec2(18.0, 12.0), Sense::hover());
     ui.painter().rect_filled(r, 5.0, ink());
     ui.painter().galley(r.min + vec2(9.0, 6.0), galley, bg());
@@ -791,7 +858,7 @@ pub fn tag(ui: &mut Ui, text: &str) {
 
 /// Centred title text in the chrome row.
 pub fn title_text(p: &egui::Painter, rect: Rect, text: &str) {
-    p.text(rect.center(), Align2::CENTER_CENTER, text, FontId::monospace(14.0), ink());
+    p.text(rect.center(), Align2::CENTER_CENTER, text, FontId::monospace(T_HEAD), ink());
 }
 
 #[cfg(test)]

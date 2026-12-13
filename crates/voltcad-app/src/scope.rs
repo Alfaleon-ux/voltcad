@@ -234,9 +234,9 @@ impl Scope {
         }
         let h = ui.available_height();
         ui.horizontal_top(|ui| {
-            let plot_w = (ui.available_width() - 360.0).max(300.0);
+            let plot_w = (ui.available_width() / PHI).min(ui.available_width() - 360.0).max(300.0);
             self.plot(ui, vec2(plot_w, h), rt, colors);
-            ui.add_space(8.0);
+            ui.add_space(S);
             ui.vertical(|ui| {
                 egui::ScrollArea::vertical().id_salt("scope_ctl").max_height(h).show(ui, |ui| self.controls(ui, rt, colors));
             });
@@ -292,7 +292,7 @@ impl Scope {
             p.text(pos2(x, g.bottom() + 9.0), Align2::CENTER_CENTER, fmt_si(k as f64 * TDIVS[self.tdiv], "s"), FontId::monospace(9.0), dim());
         }
         let state = if !self.running { "STOP" } else if self.display == Display::Roll && self.tdiv >= ROLL_FROM { "ROLL" } else if self.triggered { "TRIG'D" } else if self.mode == TrigMode::Auto { "AUTO" } else { "WAIT" };
-        p.text(g.left_top() + vec2(4.0, -9.0), Align2::LEFT_CENTER, format!("{state}   {}/DIV", fmt_si(TDIVS[self.tdiv], "s")), FontId::monospace(10.5), ink());
+        p.text(g.left_top() + vec2(4.0, -9.0), Align2::LEFT_CENTER, format!("{state}   {}/DIV", fmt_si(TDIVS[self.tdiv], "s")), FontId::monospace(T_CAPTION), ink());
         // cursors
         if self.cursors {
             if resp.drag_started()
@@ -324,9 +324,9 @@ impl Scope {
     }
 
     fn controls(&mut self, ui: &mut Ui, rt: &Runtime, colors: &[Color32]) {
-        let lbl = |s: &str| RichText::new(s).monospace().size(11.0).color(dim());
-        let small = |s: String| RichText::new(s).monospace().size(11.5);
-        ui.horizontal(|ui| {
+        let lbl = |s: &str| RichText::new(s).monospace().size(T_CAPTION).color(dim());
+        let small = |s: String| RichText::new(s).monospace().size(T_CAPTION);
+        ui.horizontal_wrapped(|ui| {
             if ui.add(egui::Button::selectable(self.running, small("RUN/STOP".into()))).clicked() {
                 self.running = !self.running;
             }
@@ -344,7 +344,7 @@ impl Scope {
                 }
             });
         });
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(lbl("TIME/DIV"));
             if ui.small_button("◀").clicked() && self.tdiv > 0 {
                 self.tdiv -= 1;
@@ -353,13 +353,13 @@ impl Scope {
             if ui.small_button("▶").clicked() && self.tdiv + 1 < TDIVS.len() {
                 self.tdiv += 1;
             }
-            ui.add_space(6.0);
+            ui.add_space(XS);
             ui.selectable_value(&mut self.display, Display::Sweep, small("SWEEP".into()));
             ui.add_enabled_ui(self.tdiv >= ROLL_FROM, |ui| ui.selectable_value(&mut self.display, Display::Roll, small("ROLL".into())))
                 .response
                 .on_disabled_hover_text("ROLL is for 100 ms/div and slower");
         });
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(lbl("TRIG"));
             egui::ComboBox::from_id_salt("tsrc").width(90.0).selected_text(small(format!("CH{}", self.trig_src + 1))).show_ui(ui, |ui| {
                 for (k, tr) in rt.traces.iter().enumerate() {
@@ -378,7 +378,7 @@ impl Scope {
         });
         if let Some(c) = self.ch.get(self.trig_src) {
             let span = 4.0 * VDIVS[c.vdiv];
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(lbl("LEVEL"));
                 ui.add(egui::Slider::new(&mut self.level, -span..=span).show_value(true).custom_formatter(|v, _| fmt_si(v, rt.traces[self.trig_src].unit)));
             });
@@ -387,13 +387,13 @@ impl Scope {
         for (k, tr) in rt.traces.iter().enumerate() {
             let col = colors.get(k).copied().unwrap_or(ink());
             let c = &mut self.ch[k];
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                 ui.painter().rect_filled(r, 2.0, col);
                 ui.checkbox(&mut c.on, small(format!("CH{} {}", k + 1, tr.name.to_uppercase())));
             });
-            ui.horizontal(|ui| {
-                ui.add_space(18.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(L);
                 if ui.small_button("◀").clicked() && c.vdiv > 0 {
                     c.vdiv -= 1;
                 }
@@ -407,11 +407,11 @@ impl Scope {
             if let Some((vpp, vrms, per)) = self.frame.get(k).and_then(|f| measure(f)) {
                 let freq = per.map_or("—".to_string(), |t| fmt_si(1.0 / t, "Hz"));
                 let period = per.map_or("—".to_string(), |t| fmt_si(t, "s"));
-                ui.label(RichText::new(format!("   PP {}  RMS {}  F {}  T {}", fmt_si(vpp, tr.unit), fmt_si(vrms, tr.unit), freq, period)).monospace().size(10.5).color(col));
+                ui.label(RichText::new(format!("   PP {}  RMS {}  F {}  T {}", fmt_si(vpp, tr.unit), fmt_si(vrms, tr.unit), freq, period)).monospace().size(T_CAPTION).color(col));
             }
         }
         ui.separator();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.checkbox(&mut self.cursors, small("CURSORS".into()));
             if self.cursors {
                 let w = TDIVS[self.tdiv] * HDIV;

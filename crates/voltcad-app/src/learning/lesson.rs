@@ -3,6 +3,7 @@
 //! galley with `hub::underline`, so the search keeps marking matches.
 
 use crate::app::VoltApp;
+use crate::dots;
 use crate::hub;
 use crate::hubs::{HubKind, LearnView};
 use crate::mascot::{self, Mood};
@@ -11,23 +12,10 @@ use egui::{pos2, vec2, Align, FontId, Galley, Painter, Pos2, Rect, RichText, Sen
 use std::sync::Arc;
 use voltcad_core::lessons::{self, lessons, Lesson};
 
-/// 5 x 7 dot-matrix digits, one byte per row (the left dot is bit 4).
-const DIGITS: [[u8; 7]; 10] = [
-    [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110],
-    [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
-    [0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111],
-    [0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110],
-    [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010],
-    [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
-    [0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110],
-    [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
-    [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110],
-    [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100],
-];
 const PITCH: f32 = 8.0;
 const LEVELS: [&str; 3] = ["JUNIOR", "TECHNICIAN", "SENIOR"];
 /// Space between the page's cards.
-const GAP: f32 = 24.0;
+const GAP: f32 = L;
 /// Width of the column with the step circles.
 const STEP_COL: f32 = 40.0;
 const ARROW: f32 = 24.0;
@@ -38,56 +26,13 @@ enum Act {
     Step(isize),
 }
 
-fn dot_number(p: &Painter, at: Pos2, n: usize) {
-    for (k, ch) in format!("{n:02}").chars().enumerate() {
-        for (r, bits) in DIGITS[ch.to_digit(10).unwrap_or(0) as usize].iter().enumerate() {
-            for c in 0..5 {
-                let lit = bits >> (4 - c) & 1 == 1;
-                let centre = at + vec2(((k * 6 + c) as f32 + 0.5) * PITCH, (r as f32 + 0.5) * PITCH);
-                p.circle_filled(centre, PITCH * 0.36, if lit { ink() } else { faint().gamma_multiply(0.7) });
-            }
-        }
-    }
-}
-
-/// Halftone dots that fade out to the left of the hero's right edge.
-fn halftone(rect: Rect) -> Shape {
-    let (pitch, span) = (10.0, (rect.width() * 0.5).min(380.0));
-    let mut dots = Vec::new();
-    let mut row = 0;
-    let mut y = rect.top() + 12.0;
-    while y < rect.bottom() - 8.0 {
-        let mut x = rect.right() - 12.0 - if row % 2 == 1 { pitch / 2.0 } else { 0.0 };
-        while x > rect.right() - span {
-            let k = ((x - (rect.right() - span)) / span).clamp(0.0, 1.0);
-            dots.push(Shape::circle_filled(pos2(x, y), 3.6 * k * k, faint().gamma_multiply(0.55)));
-            x -= pitch;
-        }
-        y += pitch / 2.0;
-        row += 1;
-    }
-    Shape::Vec(dots)
-}
-
 /// Small filled tag.
 fn tag(ui: &mut Ui, text: &str) {
-    let g = ui.painter().layout_no_wrap(text.to_string(), FontId::monospace(11.5), bg());
+    let g = ui.painter().layout_no_wrap(text.to_string(), FontId::monospace(T_BODY), bg());
     let (r, resp) = ui.allocate_exact_size(g.size() + vec2(14.0, 6.0), Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text));
     ui.painter().rect_filled(r, 5.0, ink());
     ui.painter().galley(r.center() - g.size() / 2.0, g, bg());
-}
-
-/// A hairline-bordered block, like the hub cards but without a header.
-fn frame<R>(ui: &mut Ui, margin: i8, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
-    egui::Frame::NONE
-        .stroke(Stroke::new(HAIRLINE, dim()))
-        .corner_radius(egui::CornerRadius::same(CARD_RADIUS))
-        .inner_margin(egui::Margin::same(margin))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            add(ui)
-        })
 }
 
 /// The text of a tile or chip laid out by hand: wraps only between words.
@@ -104,8 +49,8 @@ fn bullet(p: &Painter, c: Pos2) {
 
 /// Entries as hairline tiles in 1 or 2 columns; a row of tiles is as tall as its tallest.
 fn tiles(ui: &mut Ui, cols: &[(&str, &[String])]) {
-    const GAP: f32 = 16.0;
-    const PAD: f32 = 12.0;
+    const GAP: f32 = M;
+    const PAD: f32 = M;
     let w = ui.available_width();
     let cw = (w - GAP * (cols.len() - 1) as f32) / cols.len() as f32;
     ui.scope(|ui| {
@@ -180,7 +125,7 @@ fn step(ui: &mut Ui, w: &str) {
     let w = w.replace('∥', "||");
     let w = w.as_str();
     if w.matches(" → ").count() < 2 {
-        hub::text(ui, RichText::new(w).monospace().size(13.0).color(ink()));
+        hub::text(ui, RichText::new(w).monospace().size(T_BODY).color(ink()));
         return;
     }
     let (cap, chain) = match w.split_once(": ") {
@@ -189,21 +134,21 @@ fn step(ui: &mut Ui, w: &str) {
     };
     if let Some(c) = cap {
         hub::text(ui, RichText::new(c.to_uppercase()).monospace().size(T_CAPTION).color(caption_ink()));
-        ui.add_space(4.0);
+        ui.add_space(XS);
     }
     flow(ui, &chain.split(" → ").collect::<Vec<_>>());
 }
 
 fn what_it_is(ui: &mut Ui, n: usize, l: &Lesson) {
     hub::card(ui, n, "What it is", |ui| {
-        hub::text(ui, RichText::new(&l.definition).monospace().size(13.5).color(ink()).line_height(Some(20.0)));
-        ui.add_space(16.0);
+        hub::text(ui, RichText::new(&l.definition).monospace().size(T_BODY).color(ink()).line_height(Some(20.0)));
+        ui.add_space(M);
         let (types, uses) = (("TYPES", l.types.as_slice()), ("APPLICATIONS", l.applications.as_slice()));
         if ui.available_width() >= 700.0 {
             tiles(ui, &[types, uses]);
         } else {
             tiles(ui, &[types]);
-            ui.add_space(16.0);
+            ui.add_space(M);
             tiles(ui, &[uses]);
         }
     });
@@ -232,9 +177,9 @@ fn wiring(ui: &mut Ui, n: usize, l: &Lesson) {
                 p.line_segment([c + vec2(0.0, 12.0), pos2(c.x, row.bottom() + 16.0)], Stroke::new(1.0, dim()));
             }
             p.circle(c, 12.0, bg(), Stroke::new(1.2, ink()));
-            p.text(c, egui::Align2::CENTER_CENTER, k + 1, FontId::monospace(12.0), ink());
+            p.text(c, egui::Align2::CENTER_CENTER, k + 1, FontId::monospace(T_BODY), ink());
             if k + 1 < l.wiring.len() {
-                ui.add_space(16.0);
+                ui.add_space(M);
             }
         }
     });
@@ -245,13 +190,13 @@ fn trouble_tile(ui: &mut Ui, k: usize, t: &lessons::Trouble) {
         ui.set_width(ui.available_width());
         ui.horizontal_top(|ui| {
             tag(ui, &format!("{k:02}"));
-            hub::text(ui, RichText::new(&t.symptom).monospace().size(14.5).strong().color(ink()));
+            hub::text(ui, RichText::new(&t.symptom).monospace().size(T_HEAD).strong().color(ink()));
         });
-        ui.add_space(16.0);
+        ui.add_space(M);
         let col = |ui: &mut Ui, cap: &str, body: &str| {
             hub::text(ui, RichText::new(cap).monospace().size(T_CAPTION).color(caption_ink()));
-            ui.add_space(4.0);
-            hub::text(ui, RichText::new(body).monospace().size(13.0).color(ink()).line_height(Some(19.0)));
+            ui.add_space(XS);
+            hub::text(ui, RichText::new(body).monospace().size(T_BODY).color(ink()).line_height(Some(19.0)));
         };
         let line = Stroke::new(1.0, faint());
         if ui.available_width() >= 520.0 {
@@ -268,9 +213,9 @@ fn trouble_tile(ui: &mut Ui, k: usize, t: &lessons::Trouble) {
             });
         } else {
             col(ui, "LIKELY CAUSE", &t.cause);
-            ui.add_space(8.0);
+            ui.add_space(S);
             ui.separator();
-            ui.add_space(8.0);
+            ui.add_space(S);
             col(ui, "CHECK", &t.check);
         }
     });
@@ -337,12 +282,12 @@ impl VoltApp {
         let level = lessons::level(l) as usize;
         let back = ui.painter().add(Shape::Noop);
         let mut act = None;
-        let r = frame(ui, 24, |ui| {
+        let r = hub::frame(ui, 24, |ui| {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 24.0;
                 let (r, resp) = ui.allocate_exact_size(vec2(11.0 * PITCH, 7.0 * PITCH), Sense::hover());
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, format!("Lesson {}", i + 1)));
-                dot_number(ui.painter(), r.min, i + 1);
+                dots::text(ui.painter(), r.min, PITCH, &format!("{:02}", i + 1), ink());
                 ui.vertical(|ui| {
                     ui.set_max_width(680.0);
                     ui.horizontal_wrapped(|ui| {
@@ -352,11 +297,11 @@ impl VoltApp {
                             tag(ui, "✓ DONE");
                         }
                     });
-                    ui.add_space(8.0);
-                    hub::text(ui, RichText::new(&l.title).monospace().size(26.0).strong().color(ink()).line_height(Some(32.0)));
-                    ui.add_space(8.0);
-                    hub::text(ui, RichText::new(&l.concept).monospace().size(15.0).color(ink()).line_height(Some(22.0)));
-                    ui.add_space(16.0);
+                    ui.add_space(S);
+                    hub::text(ui, RichText::new(&l.title).monospace().size(T_TITLE).strong().color(ink()).line_height(Some(32.0)));
+                    ui.add_space(S);
+                    hub::text(ui, RichText::new(&l.concept).monospace().size(T_HEAD).color(ink()).line_height(Some(22.0)));
+                    ui.add_space(M);
                     ui.horizontal_wrapped(|ui| {
                         self.bookmark_button(ui, &l.id);
                         if hub::pill(ui, "START QUIZ", !l.quiz.is_empty()).clicked() {
@@ -366,7 +311,7 @@ impl VoltApp {
                 });
             });
         });
-        ui.painter().set(back, halftone(r.response.rect));
+        ui.painter().set(back, dots::halftone(r.response.rect));
         act
     }
 
@@ -380,7 +325,7 @@ impl VoltApp {
             (q, true) => format!("DONE! {q} QUESTION{} TO REVISIT?", if q == 1 { "" } else { "S" }),
             (q, false) => format!("{q} QUESTION{}. READY?", if q == 1 { "" } else { "S" }),
         };
-        frame(ui, 16, |ui| {
+        hub::frame(ui, 16, |ui| {
             let left = |ui: &mut Ui| {
                 if show {
                     let cell = 3.5;
@@ -390,7 +335,7 @@ impl VoltApp {
                         ui.ctx().request_repaint_after(std::time::Duration::from_millis(90));
                     }
                 }
-                hub::text(ui, RichText::new(&line).monospace().size(13.0).strong().color(ink()));
+                hub::text(ui, RichText::new(&line).monospace().size(T_BODY).strong().color(ink()));
                 hub::pill(ui, "START QUIZ", !l.quiz.is_empty()).clicked().then_some(Act::Quiz)
             };
             let nav = |ui: &mut Ui, back: bool| hub::pill(ui, if back { "← PREV" } else { "NEXT →" }, several).clicked().then_some(Act::Step(if back { -1 } else { 1 }));

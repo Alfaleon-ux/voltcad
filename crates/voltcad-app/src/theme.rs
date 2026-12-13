@@ -65,10 +65,27 @@ pub fn pe_stripe(s: crate::phase::Scheme) -> Color32 {
 /// Card corner radius and the hairline used for card borders and rules.
 pub const CARD_RADIUS: u8 = 14;
 pub const HAIRLINE: f32 = 1.5;
-/// Text sizes: card header, body, caption.
-pub const T_HEAD: f32 = 15.0;
-pub const T_BODY: f32 = 12.5;
+/// The golden ratio: panel splits, tile shapes, and both scales below.
+pub const PHI: f32 = 1.618_034;
+/// Spacing scale (Fibonacci: each step is about PHI times the one before).
+pub const XS: f32 = 5.0;
+pub const S: f32 = 8.0;
+pub const M: f32 = 13.0;
+pub const L: f32 = 21.0;
+pub const XL: f32 = 34.0;
+/// Text sizes, two steps to a factor PHI: caption (rounded up to stay legible), body, card header, title.
 pub const T_CAPTION: f32 = 10.5;
+pub const T_BODY: f32 = 13.0;
+pub const T_HEAD: f32 = 16.5;
+pub const T_TITLE: f32 = 27.0;
+/// Width of the icon rails.
+pub const RAIL_W: f32 = 86.0;
+
+/// Width of the side panel in a window `w` wide: with the rail it is the smaller part of a golden section,
+/// within the limits its content needs.
+pub fn side_panel(w: f32) -> f32 {
+    (w * (1.0 - 1.0 / PHI) - RAIL_W).clamp(400.0, 540.0).round()
+}
 
 /// The one accent: focus rings and the highlighted part.
 pub const ACCENT: Color32 = Color32::from_rgb(0xD7, 0x19, 0x21);
@@ -90,4 +107,18 @@ pub fn iso_line() -> Color32 {
 }
 pub fn iso_mark() -> Color32 {
     pick((0x2A, 0x08, 0x0A), (0xFD, 0xE7, 0xE8))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panels_split_the_window_at_the_golden_section() {
+        for w in [1470.0, 1600.0] {
+            let side = side_panel(w) + RAIL_W;
+            assert!(((w - side) / side - PHI).abs() < 0.01, "{w}: {side}");
+        }
+        assert_eq!((side_panel(960.0), side_panel(4000.0)), (400.0, 540.0));
+    }
 }

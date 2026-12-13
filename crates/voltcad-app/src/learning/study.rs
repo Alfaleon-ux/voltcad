@@ -166,10 +166,10 @@ impl VoltApp {
             }
         }
         let Some(m) = shown.and_then(|k| models.get(k)) else {
-            ui.add_space(8.0);
+            ui.add_space(S);
             return;
         };
-        ui.add_space(8.0);
+        ui.add_space(S);
         ui.label(RichText::new("PARTS — HOVER TO HIGHLIGHT").monospace().size(T_CAPTION).color(caption_ink()));
         let hot = self.hub.study.hover.map(|i| m.parts[i].name.as_str());
         let mut seen = std::collections::HashSet::new();
@@ -185,7 +185,7 @@ impl VoltApp {
                 self.hub.study.target = 1.0;
             }
         }
-        ui.add_space(10.0);
+        ui.add_space(S);
     }
 
     /// Cards 01 and 02: symbol beside the isometric drawing, then the datasheet.
@@ -203,7 +203,7 @@ impl VoltApp {
                         hub::check_row(ui, &mut self.hub.try_on, "Try it: operate the symbol", None);
                     }
                 });
-                ui.add_space(4.0);
+                ui.add_space(XS);
             }
             let w = ui.available_width();
             let stacked = ui.ctx().content_rect().width() < crate::hubs::NARROW;
@@ -224,12 +224,12 @@ impl VoltApp {
             }
             self.study_controls(ui, m);
             if let Some(l) = lesson {
-                ui.add_space(14.0);
+                ui.add_space(M);
                 hub::block(ui, "Concept", &l.concept);
                 hub::block(ui, "Definition", &l.definition);
             }
         });
-        ui.add_space(20.0);
+        ui.add_space(L);
         hub::card_with(ui, 2, &format!("Datasheet: {reference}"), "Public datasheet", |ui| datasheet(ui, m));
     }
 
@@ -288,7 +288,7 @@ impl VoltApp {
     }
 
     fn study_controls(&mut self, ui: &mut Ui, m: &Model) {
-        ui.add_space(8.0);
+        ui.add_space(S);
         ui.horizontal_wrapped(|ui| {
             let s = &mut self.hub.study;
             if hub::pill_on(ui, "ASSEMBLED", true, s.target == 0.0).clicked() {
@@ -327,14 +327,14 @@ impl VoltApp {
     /// Inspector: a small assembled view of the selected part with a link to its study.
     pub(crate) fn iso_thumbnail(&mut self, ui: &mut Ui, kind: Kind) {
         let Some(k) = iso::model_for(kind) else { return };
-        ui.add_space(6.0);
+        ui.add_space(XS);
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width().min(260.0), 130.0), Sense::hover());
         let look = Look { callouts: false, axes: false, hl: None };
         view::show(&ui.painter_at(r), r, &mut self.hub.study.thumb, k, 0.0, &look, None);
         if ui.link(RichText::new("OPEN IN LEARNING HUB").monospace().size(T_BODY)).clicked() {
             self.open_study(k, 0.0);
         }
-        ui.add_space(6.0);
+        ui.add_space(XS);
     }
 }
 
@@ -347,7 +347,7 @@ fn datasheet(ui: &mut Ui, m: &Model) {
     ui.spacing_mut().item_spacing.y = 0.0;
     for [k, v] in &m.datasheet.specs {
         let left = w * 0.36;
-        let a = ui.painter().layout(k.to_uppercase(), FontId::monospace(11.5), caption_ink(), left - 12.0);
+        let a = ui.painter().layout(k.to_uppercase(), FontId::monospace(T_BODY), caption_ink(), left - 12.0);
         let b = ui.painter().layout(v.clone(), FontId::monospace(T_BODY), ink(), w - left);
         let (r, resp) = ui.allocate_exact_size(vec2(w, a.size().y.max(b.size().y) + 12.0), Sense::hover());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, format!("{k}: {v}")));
@@ -355,16 +355,16 @@ fn datasheet(ui: &mut Ui, m: &Model) {
         ui.painter().galley(r.min + vec2(left, 6.0), b, ink());
         ui.painter().extend(egui::Shape::dashed_line(&[r.left_bottom(), r.right_bottom()], Stroke::new(1.0, sep()), 4.0, 3.0));
     }
-    ui.add_space(12.0);
+    ui.add_space(M);
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("SOURCES:").monospace().size(11.5).color(caption_ink()));
+        ui.label(RichText::new("SOURCES:").monospace().size(T_BODY).color(caption_ink()));
         for [name, url] in &m.datasheet.sources {
-            if ui.link(RichText::new(name).monospace().size(11.5)).on_hover_text(url).clicked() {
+            if ui.link(RichText::new(name).monospace().size(T_BODY)).on_hover_text(url).clicked() {
                 crate::platform::get().open_url(url);
             }
         }
     });
-    ui.add_space(8.0);
+    ui.add_space(S);
     ui.add(egui::Label::new(RichText::new(NOTE).monospace().size(T_CAPTION).color(caption_ink())).wrap());
 }
 

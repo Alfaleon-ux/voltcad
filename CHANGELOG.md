@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0: 2026-12-13
+
+### Added
+- **Home screen** at start (File > Home, ⇧⌘H): new project, open project, continue drawing, examples, recent projects, learning progress and the registered libraries. Schneider Electric is listed by name.
+- **Fit to screen** button on the drawing toolbar (also ⌘0 or F). Part tags and notes now stay inside the view.
+- `--play` starts the simulation at launch, for screenshots.
+
+### Changed
+- Lessons style across the app: numbered cards, dot-matrix numbers and headings. Panel splits, spacing and type sizes follow the golden ratio.
+- The simulation readout under the pointer updates once per second.
+
+### Fixed
+- Oscilloscope controls wrap instead of running past the window edge, and the panel's close button shows its symbol.
+
 ## 1.4.0: 2026-12-12
 
 Minor release: new features, and files from 1.3.0 still open unchanged.

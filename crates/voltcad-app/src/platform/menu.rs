@@ -49,6 +49,7 @@ pub enum Cmd {
     Troubleshoot,
     DcOp,
     Transient,
+    Home,
     Settings,
     LearningHub,
     Donate,
@@ -95,6 +96,8 @@ impl MenuBar {
         add(&app, "Quit VoltCAD", "CmdOrCtrl+Q", Cmd::Quit);
 
         let file = Submenu::new("File", true);
+        add(&file, "Home", "CmdOrCtrl+Shift+H", Cmd::Home);
+        sep(&file);
         add(&file, "New", "CmdOrCtrl+N", Cmd::New);
         add(&file, "Open…", "CmdOrCtrl+O", Cmd::Open);
         sep(&file);
@@ -132,7 +135,7 @@ impl MenuBar {
         let view = Submenu::new("View", true);
         add(&view, "Zoom In", "CmdOrCtrl+Equal", Cmd::ZoomIn);
         add(&view, "Zoom Out", "CmdOrCtrl+Minus", Cmd::ZoomOut);
-        add(&view, "Zoom to Fit", "CmdOrCtrl+Digit0", Cmd::Fit);
+        add(&view, "Fit to Screen", "CmdOrCtrl+Digit0", Cmd::Fit);
         sep(&view);
         add(&view, "Show Grid", "CmdOrCtrl+Quote", Cmd::Grid);
         add(&view, "Show Oscilloscope", "CmdOrCtrl+Alt+O", Cmd::Scope);

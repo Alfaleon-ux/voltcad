@@ -13,6 +13,7 @@ fn main() -> eframe::Result {
     let lesson = value("--lesson").cloned();
     let explode: f32 = value("--explode").and_then(|v| v.parse().ok()).unwrap_or(0.0);
     let size = value("--size").and_then(|v| v.split_once('x')).and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?])).unwrap_or([1600.0f32, 900.0]);
+    let play = args.iter().any(|a| a == "--play");
     let hub = args.iter().position(|a| a == "--hub").and_then(|i| args.get(i + 1)).cloned();
     // A project passed on the command line (Windows double-click, `open VoltCAD.app --args file.voltcad`).
     let file = args.iter().skip(1).enumerate().find(|(k, a)| !a.starts_with("--") && (*k == 0 || !matches!(args[*k].as_str(), "--screenshot" | "--icons" | "--hub" | "--study" | "--lesson" | "--explode" | "--size")) && [".voltcad", ".json", ".ron"].iter().any(|e| a.to_lowercase().ends_with(e))).map(|(_, a)| std::path::PathBuf::from(a));
@@ -54,6 +55,9 @@ fn main() -> eframe::Result {
         }
     }
     options.viewport = viewport;
+    // Started plainly: the home screen.
+    let home = screenshot.is_none() && file.is_none() && hub.is_none() && study.is_none() && lesson.is_none();
+    let hub = hub.or(home.then(|| "home".into()));
     eframe::run_native("VoltCAD", options, Box::new(move |cc| {
         voltcad_app::app::apply_style(&cc.egui_ctx);
         let mut a = voltcad_app::app::VoltApp::new(screenshot);
@@ -62,10 +66,11 @@ fn main() -> eframe::Result {
         if let Some(f) = file {
             a.open_file(f);
         }
-        // --hub learning|settings|feedback|donate: open a hub (for screenshots and links).
+        // --hub home|learning|settings|feedback|donate: open a hub (for screenshots and links).
         if let Some(h) = hub {
             use voltcad_app::hubs::HubKind::*;
             let k = match h.as_str() {
+                "home" => Some(Home),
                 "settings" => Some(Settings),
                 "feedback" => Some(Feedback),
                 "donate" => Some(Donate),
@@ -81,6 +86,10 @@ fn main() -> eframe::Result {
         }
         if let Some(i) = lesson.and_then(|id| voltcad_core::lessons::lessons().iter().position(|l| l.id == id)) {
             a.open_lesson(i);
+        }
+        // --play: start the simulation (for screenshots).
+        if play {
+            a.play();
         }
         if light_preview || dark_preview {
             a.preview_theme(light_preview); // --light / --dark: preview a theme without touching saved settings
