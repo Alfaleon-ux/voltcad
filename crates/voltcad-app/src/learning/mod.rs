@@ -2,6 +2,7 @@
 //! Learning hub (`hubs.rs`). Here: the isometric painter and the component study cards.
 
 pub mod iso;
+pub mod lesson;
 pub mod study;
 
 pub use voltcad_core::lessons::*;

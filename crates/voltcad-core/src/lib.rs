@@ -6,6 +6,7 @@ pub mod examples;
 pub mod export;
 pub mod geom;
 pub mod iso;
+pub mod layout;
 pub mod lessons;
 pub mod library;
 pub mod netlist;

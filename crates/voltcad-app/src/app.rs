@@ -1484,7 +1484,7 @@ impl VoltApp {
         let mut groups: Vec<(String, Vec<Kind>)> = Vec::new();
         let favs: Vec<Kind> = kinds.iter().copied().filter(|k| self.settings.favorites.contains(&key(*k))).collect();
         if !favs.is_empty() {
-            groups.push(("★ FAVORITES".into(), favs));
+            groups.push(("● FAVORITES".into(), favs));
         }
         let recent: Vec<Kind> = self.settings.recent_parts.iter().filter_map(|s| serde_json::from_str::<Kind>(s).ok()).filter(|k| kinds.contains(k)).collect();
         if !recent.is_empty() {
@@ -1519,7 +1519,7 @@ impl VoltApp {
                         let fav = self.settings.favorites.contains(&key(kind));
                         let (star, resp) = ui
                             .horizontal(|ui| {
-                                let star = ui.add(egui::Button::new(RichText::new(if fav { "★" } else { "☆" }).size(12.0)).frame(false)).on_hover_text("Favorite");
+                                let star = ui.add(egui::Button::new(RichText::new(if fav { "●" } else { "○" }).size(12.0)).frame(false)).on_hover_text("Favorite");
                                 let (rect, _) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::hover());
                                 let c = Component::new(kind, crate::geom::Pos2::ZERO, String::new());
                                 let s = 28.0 / 120.0;
@@ -1871,6 +1871,7 @@ impl eframe::App for VoltApp {
         self.phases = phase::analyze(&self.project, &self.nl);
         self.canvas.phases = self.phases.clone();
         self.canvas.scheme = self.scheme;
+        self.canvas.layout_key = self.nl_hash;
         if self.mode == Mode::Schematic {
         } else {
             ctx.request_repaint();

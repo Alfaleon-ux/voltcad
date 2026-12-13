@@ -53,7 +53,7 @@ fn matches(text: &str, q: &[char]) -> Vec<usize> {
 }
 
 /// Red underline below the search matches in a text drawn at `at`.
-fn underline(ui: &Ui, at: Pos2, g: &egui::Galley) {
+pub(crate) fn underline(ui: &Ui, at: Pos2, g: &egui::Galley) {
     let Some(s) = ui.ctx().data(|d| d.get_temp::<Search>(search_id())).filter(|s| !s.q.is_empty()) else { return };
     let found = matches(g.text(), &s.q);
     for &i in &found {

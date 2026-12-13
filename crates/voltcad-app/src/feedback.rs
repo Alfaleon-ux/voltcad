@@ -60,7 +60,7 @@ impl Feedback {
         crate::settings::app_dir().map(|d| d.join("feedback").join(stamp.to_string()))
     }
 
-    /// Locally saved feedback, newest first: (folder name, "★★★★ Category: first line").
+    /// Locally saved feedback, newest first: (folder name, "●●●● Category: first line").
     pub fn previous() -> Vec<(String, String)> {
         let Some(dir) = crate::settings::app_dir().map(|d| d.join("feedback")) else { return Vec::new() };
         let Ok(rd) = std::fs::read_dir(&dir) else { return Vec::new() };
@@ -71,7 +71,7 @@ impl Feedback {
                 let v: serde_json::Value = serde_json::from_str(&text).ok()?;
                 let stars = v["stars"].as_u64().unwrap_or(0) as usize;
                 let first = v["text"].as_str().unwrap_or("").lines().next().unwrap_or("").chars().take(80).collect::<String>();
-                Some((e.file_name().to_string_lossy().into_owned(), format!("{} {}: {first}", "★".repeat(stars.min(5)), v["category"].as_str().unwrap_or(""))))
+                Some((e.file_name().to_string_lossy().into_owned(), format!("{} {}: {first}", "●".repeat(stars.min(5)), v["category"].as_str().unwrap_or(""))))
             })
             .collect();
         out.sort_by(|a, b| b.0.cmp(&a.0));

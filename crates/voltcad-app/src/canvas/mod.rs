@@ -2,7 +2,7 @@
 //! with corner crosshairs, symbol rendering, placement, orthogonal wiring (wires and buses), text notes,
 //! ruler, probes, moving with attached wires, and live-simulation overlays.
 
-use crate::components::{label_anchor, normal_closed, strip_head, symbol, xf_local, Component, Kind, Prim};
+use crate::components::{normal_closed, strip_head, symbol, xf_local, Component, Kind, Prim};
 use crate::export::net_label_pos;
 use crate::library::{Model, Op};
 use crate::netlist::Netlist;
@@ -81,6 +81,9 @@ enum Drag {
     Note { note: usize, start_mouse: Pos2, start_pos: [f32; 2] },
 }
 
+/// Label places and what they were worked out for.
+type LabelCache = ((u64, u16, i32), Vec<Option<(crate::geom::Pos2, bool)>>);
+
 pub struct Canvas {
     /// Every selected item; `sel` is the primary one (shown in the inspector).
     pub set: SelSet,
@@ -107,6 +110,8 @@ pub struct Canvas {
     pub place_mx: bool,
     pub place_my: bool,
     pub fit_request: bool,
+    /// View size, zoom and offset as last fitted.
+    fitted: Option<(Vec2, f32, Vec2)>,
     /// Gauge given to new wires (mm²).
     pub wire_gauge: f32,
     /// Net picked with the probe tool, for the app to add to the scope.
@@ -132,6 +137,10 @@ pub struct Canvas {
     pub motion: bool,
     /// Scroll wheel zooms instead of panning (Settings → Canvas).
     pub scroll_zooms: bool,
+    /// Changes whenever the drawing does (set by the app); label spots are recomputed only then.
+    pub layout_key: u64,
+    /// Label spots for (layout key, sheet, text scale in 1/16), by part.
+    labels: Option<LabelCache>,
 }
 
 impl Default for Canvas {
@@ -149,7 +158,7 @@ impl Default for Canvas {
             place_rot: 0,
             place_mx: false,
             place_my: false,
-            fit_request: true,
+            fit_request: true, fitted: None,
             wire_gauge: 2.5,
             probe_request: None,
             draft: None,
@@ -173,6 +182,8 @@ impl Default for Canvas {
             band: None,
             group_drag: None,
             keyboard_focus: false,
+            layout_key: 0,
+            labels: None,
         }
     }
 }
@@ -405,9 +416,11 @@ impl Canvas {
             b = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 300.0));
         }
         b = b.expand2(vec2(80.0, 50.0));
-        let inner = rect.shrink(28.0);
+        // The status line at the bottom stays clear of the drawing.
+        let inner = rect.shrink(28.0).with_max_y(rect.bottom() - 52.0);
         self.zoom = (inner.width() / b.width()).min(inner.height() / b.height()).clamp(0.2, 4.0);
-        self.offset = rect.size() / 2.0 - b.center().to_vec2() * self.zoom;
+        self.offset = inner.center() - rect.min - b.center().to_vec2() * self.zoom;
+        self.fitted = Some((rect.size(), self.zoom, self.offset));
     }
 
     pub fn comp_at(&self, p: &Project, w: Pos2) -> Option<usize> {
@@ -512,7 +525,9 @@ impl Canvas {
         let o = rect.min;
         let mut changed = false;
         self.sync_selection();
-        if self.fit_request {
+        // A fitted view the user has not moved follows the window, also when the screen cuts the first size down.
+        let follow = self.fitted.is_some_and(|(size, zoom, off)| size != rect.size() && zoom == self.zoom && off == self.offset);
+        if self.fit_request || follow {
             self.fit(p, rect);
             self.fit_request = false;
         }
@@ -676,6 +691,14 @@ impl Canvas {
         // --- components
         let hovered_comp = world.and_then(|w| self.comp_at(p, w));
         let label_font = (10.5 * zs).clamp(8.0, 20.0);
+        // Text grows in world units when the font is clamped at low zoom; rows and spacing grow with it.
+        let k = (label_font / (10.5 * zs) * 16.0).round() / 16.0;
+        if lay.labels && zs > 0.3 {
+            let key = (self.layout_key, self.sheet, (k * 16.0) as i32);
+            if self.labels.as_ref().is_none_or(|l| l.0 != key) {
+                self.labels = Some((key, voltcad_core::layout::labels(p, self.sheet, &voltcad_core::layout::canvas_rows(k))));
+            }
+        }
         for (ci, c) in p.components.iter().enumerate() {
             if c.sheet != self.sheet {
                 continue;
@@ -724,7 +747,7 @@ impl Canvas {
                     let local = c.kind.info().pins[i];
                     let dir = xf_local(crate::geom::vec2(local.1, local.2), c.rot, c.mirror_x, c.mirror_y).e();
                     let shift = if dir.y.abs() >= dir.x.abs() { vec2(3.0, -dir.y.signum() * 9.0) } else { vec2(-dir.x.signum() * 9.0, -6.0) };
-                    painter.text(pp + shift * zs, Align2::LEFT_CENTER, c.pin_label(i), FontId::monospace(7.0 * zs), dim());
+                    painter.text(pp + shift * zs, Align2::LEFT_CENTER, c.pin_label(i), FontId::monospace(voltcad_core::layout::pin_label_size(c) * zs), dim());
                 }
             }
             if lay.labels && zs > 0.3 {
@@ -733,8 +756,7 @@ impl Canvas {
                         let bb = c.bbox().e();
                         painter.text(sc(pos2(bb.min.x - 5.0, bb.center().y)), Align2::RIGHT_CENTER, format!("{}:", c.designator), FontId::monospace(label_font), ink());
                     }
-                } else if c.kind != Kind::Ground {
-                    let (at, left) = label_anchor(c);
+                } else if let Some((at, left)) = self.labels.as_ref().and_then(|l| l.1.get(ci).copied().flatten()) {
                     let al = if left { Align2::LEFT_CENTER } else { Align2::RIGHT_CENTER };
                     let at = sc(at.e());
                     let tag_rect = painter.text(at, al, c.designator.to_uppercase(), FontId::monospace(label_font), ink());
@@ -748,7 +770,7 @@ impl Canvas {
                             painter.text(pos, a2, format!("[{}]", ph.name()), FontId::monospace(label_font), col);
                         }
                     }
-                    painter.text(at + vec2(0.0, 13.0 * zs), al, c.value.to_uppercase(), FontId::monospace((8.5 * zs).clamp(7.0, 16.0)), dim());
+                    painter.text(at + vec2(0.0, 13.0 * k * zs), al, c.value.to_uppercase(), FontId::monospace(8.5 * k * zs), dim());
                     if let Some(s) = &st {
                         let ac = c.value.to_ascii_uppercase().contains("AC");
                         let readout = match c.kind {
@@ -774,7 +796,7 @@ impl Canvas {
                             _ => None,
                         };
                         if let Some(txt) = readout {
-                            boxed(&painter, at + vec2(0.0, 30.0 * zs), txt, (9.5 * zs).clamp(8.0, 16.0), left);
+                            boxed(&painter, at + vec2(0.0, 30.0 * k * zs), txt, 9.5 * k * zs, left);
                         }
                     }
                 }
@@ -1284,5 +1306,24 @@ impl ToCore for Vec<Pos2> {
     type Out = Vec<crate::geom::Pos2>;
     fn c(self) -> Vec<crate::geom::Pos2> {
         self.into_iter().map(Into::into).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fitted_drawing_stays_above_the_status_line() {
+        for id in ["dol", "rc", "fr", "timer", "star_delta"] {
+            let p = voltcad_core::examples::by_id(id).unwrap();
+            for size in [vec2(560.0, 500.0), vec2(960.0, 725.0)] {
+                let mut c = Canvas::default();
+                c.fit(&p, Rect::from_min_size(pos2(90.0, 95.0), size));
+                let low = p.components.iter().map(|k| k.bbox().max.y).fold(f32::MIN, f32::max) * c.zoom + c.offset.y;
+                // The status text is 11 pt high and ends 32 pt above the edge.
+                assert!(low < size.y - 46.0, "{id} {size:?}: {low}");
+            }
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 use voltcad_core::components::{Component, Kind};
 use voltcad_core::geom::pos2;
+use voltcad_core::layout;
 use voltcad_core::netlist;
 use voltcad_core::project::{Project, Wire};
 
@@ -30,4 +31,14 @@ fn netlist_and_save_with_5000_parts() {
     let json = p.to_json();
     let save = t.elapsed();
     println!("5000 parts, {} wires: netlist {:?}, {} nets; to_json {:?} ({} KB)", p.wires.len(), build, nl.nets.len(), save, json.len() / 1024);
+}
+
+#[test]
+#[ignore]
+fn label_placement_with_5000_parts() {
+    let p = big(5000);
+    let rows = layout::canvas_rows(1.0);
+    let t = std::time::Instant::now();
+    let placed = layout::labels(&p, 0, &rows);
+    println!("5000 parts: layout::labels {:?} ({} labels)", t.elapsed(), placed.iter().flatten().count());
 }

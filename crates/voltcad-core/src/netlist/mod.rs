@@ -314,6 +314,9 @@ impl Netlist {
         for q in &self.dangling {
             push(Level::Warning, format!("Dangling wire end at ({:.0}, {:.0})", q.x, q.y), None);
         }
+        for ci in crate::layout::wires_through_earth(p) {
+            push(Level::Warning, format!("Wire runs through earth symbol {}: end the wire at its top terminal (IEC 60617)", p.components[ci].designator), Some(ci));
+        }
         let needs_ground = p.components.iter().any(|c| matches!(c.kind, Kind::DcVoltage | Kind::DcCurrent | Kind::OpAmp));
         if needs_ground && !self.nets.iter().any(|n| n.ground) {
             push(Level::Warning, "No ground symbol: the solver ties floating nets to 0 V through 1 GΩ".into(), None);
@@ -352,7 +355,7 @@ mod tests {
 
     #[test]
     fn examples_pass_erc() {
-        for p in [crate::examples::dol_starter(), crate::examples::rc_filter()] {
+        for p in [crate::examples::dol_starter(), crate::examples::rc_filter(), crate::examples::forward_reverse(), crate::examples::timer_delay(), crate::examples::star_delta()] {
             let nl = build(&p);
             let errs: Vec<_> = nl.erc(&p).into_iter().filter(|i| i.level != Level::Info).map(|i| i.msg).collect();
             assert!(errs.is_empty(), "{}: {:?}", p.name, errs);

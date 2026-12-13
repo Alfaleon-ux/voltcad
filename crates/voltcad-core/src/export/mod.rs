@@ -1,9 +1,11 @@
 //! Exports: vector drawing with a title block (SVG, PDF) and a bill of materials (CSV).
 
-use crate::components::{label_anchor, normal_closed, strip_head, symbol, Kind, Prim};
+use crate::components::{normal_closed, strip_head, symbol, Component, Kind, Prim};
+use crate::layout::{self, Row};
 use crate::netlist::Netlist;
 use crate::project::Project;
 use crate::geom::{pos2, vec2, Pos2, Rect};
+use std::collections::HashMap;
 use std::fmt::Write;
 
 enum Item {
@@ -41,13 +43,32 @@ impl Default for ExportOpts {
     }
 }
 
-/// Drawing frame of one sheet: the extent of its parts, wires and notes plus margins and the title block.
-pub fn sheet_frame(p: &Project, sheet: u16) -> Rect {
+/// Label rows of a part as exported: tag, rating and the coil/contact cross-reference.
+fn rows(xref: &HashMap<usize, String>) -> impl Fn(usize, &Component) -> Vec<Row> + '_ {
+    move |ci, c| {
+        let n = |s: &str| s.chars().count();
+        let mut r = vec![Row { dy: 0.0, size: 11.0, chars: n(&c.designator), soft: false }, Row { dy: 13.0, size: 9.0, chars: n(&c.value), soft: false }];
+        // One line per contact keeps the block narrow.
+        r.extend(xref.get(&ci).iter().flat_map(|x| x.split("  ")).enumerate().map(|(i, x)| Row { dy: 24.0 + 8.0 * i as f32, size: 7.0, chars: n(x), soft: false }));
+        r
+    }
+}
+
+/// Cross-references against placeholder frames: a zone code has the same length wherever the frame ends up,
+/// and that length is all label placement needs (the frame itself depends on where the labels go).
+fn rough_xrefs(p: &Project) -> HashMap<usize, String> {
+    xrefs(p, &vec![Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)); p.sheets.len().max(1)])
+}
+
+/// Drawing frame of one sheet and where its labels go.
+fn frame_with(p: &Project, sheet: u16, xref: &HashMap<usize, String>) -> (Rect, Vec<Option<(Pos2, bool)>>) {
+    let rows = rows(xref);
+    let placed = layout::labels(p, sheet, &rows);
     let mut b = Rect::NOTHING;
-    for c in p.components.iter().filter(|c| c.sheet == sheet) {
+    for (ci, c) in p.components.iter().enumerate().filter(|(_, c)| c.sheet == sheet) {
         b = b.union(c.bbox());
-        if c.kind != Kind::Ground && c.kind != Kind::Terminal {
-            b = b.union(Rect::from_center_size(label_anchor(c).0, vec2(150.0, 30.0)));
+        if let Some((at, left)) = placed[ci] {
+            b = b.union(layout::label_rect(at, left, &rows(ci, c)));
         }
     }
     for w in p.wires.iter().filter(|w| w.sheet == sheet) {
@@ -62,7 +83,12 @@ pub fn sheet_frame(p: &Project, sheet: u16) -> Rect {
     let mut frame = b.expand(60.0);
     frame.max.y += 70.0;
     frame.max.x = frame.max.x.max(frame.min.x + 420.0);
-    frame
+    (frame, placed)
+}
+
+/// Drawing frame of one sheet: the extent of its parts, their labels, wires and notes plus margins and the title block.
+pub fn sheet_frame(p: &Project, sheet: u16) -> Rect {
+    frame_with(p, sheet, &rough_xrefs(p)).0
 }
 
 /// Zone columns (1..) across and rows (A..) down the frame, IEC 61082 style.
@@ -79,20 +105,27 @@ pub fn zone(frame: Rect, sheet: u16, q: Pos2) -> String {
 
 /// Coil ↔ contact cross-references: for each coil (or overload / timer coil) the locations of its contacts,
 /// and for each contact the location of its coil. Keyed by component index.
-pub fn cross_refs(p: &Project) -> std::collections::HashMap<usize, String> {
-    let frames: Vec<Rect> = (0..p.sheets.len().max(1) as u16).map(|k| sheet_frame(p, k)).collect();
+pub fn cross_refs(p: &Project) -> HashMap<usize, String> {
+    let rough = rough_xrefs(p);
+    let frames: Vec<Rect> = (0..p.sheets.len().max(1) as u16).map(|k| frame_with(p, k, &rough).0).collect();
+    xrefs(p, &frames)
+}
+
+fn xrefs(p: &Project, frames: &[Rect]) -> HashMap<usize, String> {
     let at = |ci: usize| {
         let c = &p.components[ci];
         zone(frames[(c.sheet as usize).min(frames.len() - 1)], c.sheet, c.origin())
     };
+    // A three-pole contact reads "1/L1-6/T3": the full pin list would run across the neighbouring parts.
+    let span = |pins: &[String]| if pins.len() > 2 { format!("{}-{}", pins[0], pins[pins.len() - 1]) } else { pins.join("-") };
     let is_coil = |k: Kind| matches!(k, Kind::ContactorCoil | Kind::TimerCoil | Kind::Overload);
-    let mut out = std::collections::HashMap::new();
+    let mut out = HashMap::new();
     for (ci, c) in p.components.iter().enumerate().filter(|(_, c)| is_coil(c.kind)) {
         let contacts: Vec<usize> = p.components.iter().enumerate().filter(|(k, x)| *k != ci && x.designator == c.designator && x.kind.is_linked_contact()).map(|(k, _)| k).collect();
         if contacts.is_empty() {
             continue;
         }
-        let list: Vec<String> = contacts.iter().map(|&k| format!("{} {}", p.components[k].pins.join("-"), at(k))).collect();
+        let list: Vec<String> = contacts.iter().map(|&k| format!("{} {}", span(&p.components[k].pins), at(k))).collect();
         out.insert(ci, list.join("  "));
         for k in contacts {
             out.insert(k, format!("↑ {}", at(ci)));
@@ -119,6 +152,7 @@ pub fn wire_numbers(p: &Project, nl: &Netlist) -> Vec<String> {
 fn drawing(p: &Project, nl: &Netlist, o: &ExportOpts, sheet: u16) -> (Vec<Item>, Rect) {
     let mut out = Vec::new();
     let xref = cross_refs(p);
+    let (frame, placed) = frame_with(p, sheet, &rough_xrefs(p));
     let numbers = wire_numbers(p, nl);
     for (ci, c) in p.components.iter().enumerate().filter(|(_, c)| c.sheet == sheet) {
         for prim in symbol(c, normal_closed(c), -std::f32::consts::FRAC_PI_2) {
@@ -139,14 +173,12 @@ fn drawing(p: &Project, nl: &Netlist, o: &ExportOpts, sheet: u16) -> (Vec<Item>,
                 let tag = format!("{}:", c.designator);
                 out.push(Item::Text(place(pos2(bb.min.x - 4.0, bb.center().y), false, &tag, 11.0), tag, 11.0, true));
             }
-        } else if c.kind != Kind::Ground {
-            let (at, left) = label_anchor(c);
+        } else if let Some((at, left)) = placed[ci] {
             out.push(Item::Text(place(at, left, &c.designator, 11.0), c.designator.clone(), 11.0, true));
             let v = at + vec2(0.0, 13.0);
             out.push(Item::Text(place(v, left, &c.value, 9.0), c.value.clone(), 9.0, true));
-            if let Some(x) = xref.get(&ci) {
-                let v = v + vec2(0.0, 11.0);
-                out.push(Item::Text(place(v, left, x, 7.0), x.clone(), 7.0, true));
+            for (i, x) in xref.get(&ci).iter().flat_map(|x| x.split("  ")).enumerate() {
+                out.push(Item::Text(place(at + vec2(0.0, 24.0 + 8.0 * i as f32), left, x, 7.0), x.to_string(), 7.0, true));
             }
         }
         for i in 0..c.pin_count() {
@@ -171,7 +203,6 @@ fn drawing(p: &Project, nl: &Netlist, o: &ExportOpts, sheet: u16) -> (Vec<Item>,
         out.push(Item::Dot(*j, 4.0));
     }
     // Frame with zone bands (columns 1.., rows A..) and the title block (bottom right).
-    let frame = sheet_frame(p, sheet);
     let r = |a: Pos2, z: Pos2| Item::Poly(vec![a, pos2(z.x, a.y), z, pos2(a.x, z.y)], true);
     out.push(r(frame.min - vec2(ZONE_BAND, ZONE_BAND), frame.max + vec2(ZONE_BAND, ZONE_BAND)));
     out.push(r(frame.min, frame.max));

@@ -11,6 +11,7 @@ use crate::mascot::Mood;
 use crate::project::{Note, Project};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Ui};
+use voltcad_core::layout;
 use voltcad_core::lessons::{self, cases, lessons, Case, Lesson};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -228,48 +229,125 @@ pub(crate) fn study_parts(lesson: &str) -> Vec<Component> {
     }
 }
 
-/// Draw a project's sheet 1 scaled into `rect`, optionally marking one part with a dashed callout.
-pub fn draw_project(p: &egui::Painter, rect: Rect, proj: &Project, mark: Option<(&str, &str)>) {
-    let mut b = Rect::NOTHING;
-    for c in proj.components.iter().filter(|c| c.sheet == 0) {
-        b = b.union(c.bbox().e());
+/// Callout text size and the padding around it.
+const CALLOUT_FONT: f32 = 11.5;
+const CALLOUT_PAD: f32 = 8.0;
+
+/// How a project's sheet 1 is drawn into a rectangle.
+#[derive(Clone)]
+struct Sketch {
+    scale: f32,
+    off: Pos2,
+    /// Tag size in pixels and where each part's tag goes (world).
+    font: f32,
+    tags: Vec<Option<(voltcad_core::geom::Pos2, bool)>>,
+    /// On screen: the faulty part's frame and its callout, clear of everything drawn.
+    mark: Option<(Rect, Rect)>,
+    /// The dashed line between the two.
+    leader: [Pos2; 2],
+}
+
+impl Sketch {
+    fn at(&self, q: Pos2) -> Pos2 {
+        self.off + q.to_vec2() * self.scale
     }
-    for w in proj.wires.iter().filter(|w| w.sheet == 0) {
-        w.pts().e().into_iter().for_each(|q| b.extend_with(q));
+
+    fn new(rect: Rect, proj: &Project, mark: Option<(&lessons::Fault, &str)>) -> Option<Self> {
+        let mut b = Rect::NOTHING;
+        for c in proj.components.iter().filter(|c| c.sheet == 0) {
+            b = b.union(c.bbox().e());
+        }
+        for w in proj.wires.iter().filter(|w| w.sheet == 0) {
+            w.pts().e().into_iter().for_each(|q| b.extend_with(q));
+        }
+        if !b.is_positive() {
+            return None;
+        }
+        let b = b.expand(30.0);
+        let part = mark.and_then(|(f, text)| Some((&proj.components[*lessons::targets(proj, f).first()?], text)));
+        // A full sheet leaves no room for the callout: then the drawing gives up a strip at the bottom.
+        let mut out = None;
+        for strip in [0.0, 56.0] {
+            let fit = rect.with_max_y(rect.bottom() - strip);
+            let s = (fit.width() / b.width()).min(fit.height() / b.height());
+            let font = (11.0 * s).clamp(8.0, 13.0);
+            let row = |c: &Component| layout::Row { dy: 0.0, size: font / s, chars: c.designator.chars().count(), soft: false };
+            let mut k = Self { scale: s, off: fit.center() - b.center().to_vec2() * s, font, tags: layout::labels(proj, 0, &|_, c| vec![row(c)]), mark: None, leader: [Pos2::ZERO; 2] };
+            let Some((c, text)) = part else { return Some(k) };
+            let mut obs = layout::Obstacles::new(proj, 0);
+            for (c, tag) in proj.components.iter().zip(&k.tags) {
+                if let Some((at, left)) = tag {
+                    obs.add_rect(layout::label_rect(*at, *left, &[row(c)]));
+                }
+            }
+            let world = |r: Rect| voltcad_core::geom::Rect::from_two_pos(((r.min - k.off) / s).to_pos2().c(), ((r.max - k.off) / s).to_pos2().c());
+            // The frame takes in the part's tag, so its line does not run through it.
+            let tag = proj.components.iter().position(|o| std::ptr::eq(o, c)).and_then(|i| k.tags[i]);
+            let b = tag.map_or(c.bbox(), |(at, left)| c.bbox().union(layout::label_rect(at, left, &[row(c)]))).e();
+            let frame = Rect::from_two_pos(k.at(b.min), k.at(b.max)).expand(5.0);
+            let size = vec2(text.chars().count().max(5) as f32 * CALLOUT_FONT * 0.62, CALLOUT_FONT * 2.5) + 2.0 * vec2(CALLOUT_PAD, CALLOUT_PAD);
+            let spot = obs.free_spot(((size + vec2(12.0, 12.0)) / s).c(), world(frame.expand(12.0)), world(rect));
+            k.mark = spot.map(|r| (frame, Rect::from_two_pos(k.at(r.min.e()), k.at(r.max.e())).shrink(6.0)));
+            let found = k.mark.is_some();
+            if let Some((frame, call)) = k.mark {
+                // The shortest leader that crosses the fewest tags.
+                let tags: Vec<_> = proj.components.iter().zip(&k.tags).filter_map(|(c, t)| t.map(|(at, left)| layout::label_rect(at, left, &[row(c)]).expand(1.0))).collect();
+                let ends = |r: Rect| [r.left_top(), r.center_top(), r.right_top(), r.right_center(), r.right_bottom(), r.center_bottom(), r.left_bottom(), r.left_center()];
+                let cost = |a: Pos2, z: Pos2| {
+                    let (wa, wz) = (((a - k.off) / s).to_pos2().c(), ((z - k.off) / s).to_pos2().c());
+                    tags.iter().filter(|t| layout::seg_hits(wa, wz, **t)).count() as f32 * 1000.0 + a.distance(z)
+                };
+                let pairs = ends(frame).into_iter().flat_map(|a| ends(call).map(|z| [a, z]));
+                k.leader = pairs.min_by(|a, b| cost(a[0], a[1]).total_cmp(&cost(b[0], b[1]))).unwrap_or_default();
+            }
+            out = Some(k);
+            if found {
+                break;
+            }
+        }
+        out
     }
-    if !b.is_positive() {
-        return;
-    }
-    let b = b.expand(30.0);
-    let s = (rect.width() / b.width()).min(rect.height() / b.height());
-    let off = rect.center() - b.center().to_vec2() * s;
-    let sc = |q: Pos2| off + q.to_vec2() * s;
+}
+
+/// Draw a project's sheet 1 scaled into `rect`, optionally framing the part with a fault and naming the fault.
+pub fn draw_project(p: &egui::Painter, rect: Rect, proj: &Project, mark: Option<(&lessons::Fault, &str)>) {
+    let k = match mark {
+        // Finding room for a callout takes milliseconds, so it is kept until the card moves or the case changes.
+        Some((_, text)) => {
+            let id = egui::Id::unique("fault-sketch");
+            let key = format!("{text}{rect:?}");
+            let kept = p.ctx().data(|d| d.get_temp::<(String, Option<Sketch>)>(id)).filter(|k| k.0 == key);
+            kept.map(|k| k.1).unwrap_or_else(|| {
+                let k = Sketch::new(rect, proj, mark);
+                p.ctx().data_mut(|d| d.insert_temp(id, (key, k.clone())));
+                k
+            })
+        }
+        None => Sketch::new(rect, proj, None),
+    };
+    let Some(k) = k else { return };
     let stroke = Stroke::new(1.2, ink());
+    // The accent colour keeps frame and leader apart from wires and dashed actuators.
+    let red = Stroke::new(1.5, ACCENT);
+    if k.mark.is_some() {
+        // Under the drawing, so symbols and tags it passes stay readable.
+        p.extend(egui::Shape::dashed_line(&k.leader, red, 4.0, 3.0));
+    }
     for w in proj.wires.iter().filter(|w| w.sheet == 0) {
-        let pts: Vec<Pos2> = w.pts().e().into_iter().map(sc).collect();
+        let pts: Vec<Pos2> = w.pts().e().into_iter().map(|q| k.at(q)).collect();
         p.add(egui::Shape::line(pts, stroke));
     }
-    for c in proj.components.iter().filter(|c| c.sheet == 0) {
+    for (c, tag) in proj.components.iter().zip(&k.tags).filter(|(c, _)| c.sheet == 0) {
         let prims = symbol(c, crate::components::normal_closed(c), 0.0);
-        paint_prims(p, &prims, &|q| sc(c.xf(q.c()).e()), stroke, s);
-        if s > 0.35 && c.kind != Kind::Ground && c.kind != Kind::Terminal {
-            let (at, _) = crate::components::label_anchor(c);
-            p.text(sc(at.e()), Align2::LEFT_CENTER, &c.designator, FontId::monospace((11.0 * s).clamp(8.0, 13.0)), ink());
+        paint_prims(p, &prims, &|q| k.at(c.xf(q.c()).e()), stroke, k.scale);
+        if let Some((at, left)) = tag.filter(|_| k.scale > 0.35) {
+            p.text(k.at(at.e()), if left { Align2::LEFT_CENTER } else { Align2::RIGHT_CENTER }, &c.designator, FontId::monospace(k.font), ink());
         }
     }
-    if let Some((des, text)) = mark {
-        let mut m = Rect::NOTHING;
-        for c in proj.components.iter().filter(|c| c.designator == des && c.sheet == 0) {
-            m = m.union(Rect::from_two_pos(sc(c.bbox().e().min), sc(c.bbox().e().max)));
-        }
-        if m.is_positive() {
-            let r = m.expand(6.0);
-            let pts = [r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()];
-            p.extend(egui::Shape::dashed_line(&pts, Stroke::new(1.4, ink()), 5.0, 4.0));
-            let at = pos2((r.right() + 30.0).min(rect.right() - 160.0), (r.top() - 24.0).max(rect.top() + 8.0));
-            p.extend(egui::Shape::dashed_line(&[r.right_top(), at + vec2(-4.0, 10.0)], Stroke::new(1.2, ink()), 4.0, 3.0));
-            p.text(at, Align2::LEFT_TOP, format!("[FAULT:\n{text}]"), FontId::monospace(11.5), ink());
-        }
+    if let (Some((frame, call)), Some((_, text))) = (k.mark, mark) {
+        p.extend(egui::Shape::dashed_line(&[frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()], red, 5.0, 4.0));
+        p.rect(call, 5.0, bg(), red, egui::StrokeKind::Inside);
+        p.text(call.min + vec2(CALLOUT_PAD, CALLOUT_PAD), Align2::LEFT_TOP, format!("FAULT\n{text}"), FontId::monospace(CALLOUT_FONT), ink());
     }
 }
 
@@ -584,7 +662,7 @@ impl VoltApp {
         }
     }
 
-    fn visible_lessons(&self, group: Option<&str>) -> Vec<usize> {
+    pub(crate) fn visible_lessons(&self, group: Option<&str>) -> Vec<usize> {
         let q = self.hub.search.to_lowercase();
         lessons()
             .iter()
@@ -650,7 +728,7 @@ impl VoltApp {
                 _ => {
                     let marks = self.settings.bookmarks.clone();
                     if marks.is_empty() {
-                        hub::empty(ui, "No bookmarks yet — press ☆ on any lesson");
+                        hub::empty(ui, "No bookmarks yet — press BOOKMARK on any lesson");
                     }
                     for m in marks {
                         let name = lessons().iter().find(|l| l.id == m).map(|l| l.title.clone()).or_else(|| cases().iter().find(|c| c.id == m).map(|c| format!("{}: {}", c.id, c.title))).unwrap_or(m.clone());
@@ -682,7 +760,7 @@ impl VoltApp {
         self.settings.save();
     }
 
-    fn select_lesson(&mut self, i: usize) {
+    pub(crate) fn select_lesson(&mut self, i: usize) {
         self.hub.lesson = i;
         self.hub.quiz_q = 0;
         self.hub.quiz_pick = None;
@@ -836,12 +914,12 @@ impl VoltApp {
                 if let Some(l) = lessons().get(self.hub.lesson) {
                     self.circuit_card(ui, l);
                     ui.add_space(18.0);
-                    self.lesson_text(ui, l, 2);
+                    self.lesson_page(ui, l, 2);
                 }
             }
             LearnView::Book => {
                 if let Some(l) = lesson {
-                    self.lesson_text(ui, l, 1);
+                    self.lesson_page(ui, l, 1);
                 }
             }
             LearnView::Faults => {
@@ -868,7 +946,7 @@ impl VoltApp {
                 hub::card(ui, 1, "Bookmarks", |ui| {
                     let marks = self.settings.bookmarks.clone();
                     if marks.is_empty() {
-                        hub::empty(ui, "No bookmarks yet — press ☆ on any lesson");
+                        hub::empty(ui, "No bookmarks yet — press BOOKMARK on any lesson");
                     }
                     for m in marks {
                         ui.horizontal(|ui| {
@@ -894,7 +972,7 @@ impl VoltApp {
 
     pub(crate) fn bookmark_button(&mut self, ui: &mut Ui, id: &str) {
         let on = self.settings.bookmarks.iter().any(|b| b == id);
-        if hub::pill(ui, if on { "★ BOOKMARKED" } else { "☆ BOOKMARK" }, true).clicked() {
+        if hub::pill(ui, if on { "● BOOKMARKED" } else { "○ BOOKMARK" }, true).clicked() {
             if on {
                 self.settings.bookmarks.retain(|b| b != id);
             } else {
@@ -1010,7 +1088,7 @@ impl VoltApp {
                 });
                 let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 330.0), Sense::hover());
                 if let Some(p) = voltcad_core::examples::by_id(&c.example) {
-                    draw_project(&ui.painter_at(rect), rect, &p, Some((&c.fault.target, &c.callout)));
+                    draw_project(&ui.painter_at(rect), rect, &p, Some((&c.fault, &c.callout)));
                 }
             });
         });
@@ -1030,31 +1108,6 @@ impl VoltApp {
             if let Some(p) = voltcad_core::examples::by_id(&l.example) {
                 draw_project(&ui.painter_at(rect), rect, &p, None);
             }
-        });
-    }
-
-    fn lesson_text(&mut self, ui: &mut Ui, l: &Lesson, n: usize) {
-        hub::card(ui, n, &l.title, |ui| {
-            hub::block(ui, "Concept", &l.concept);
-            hub::block(ui, "Definition", &l.definition);
-            hub::block(ui, "Types", &l.types.join(" · "));
-            hub::block(ui, "Applications", &l.applications.join(" · "));
-            for w in &l.wiring {
-                ui.add(egui::Label::new(RichText::new(format!("▸ {w}")).monospace().size(13.0)).wrap());
-            }
-            ui.add_space(10.0);
-            egui::Grid::new(("trouble", &l.id)).striped(true).num_columns(3).spacing(vec2(14.0, 6.0)).show(ui, |ui| {
-                for h in ["SYMPTOM", "LIKELY CAUSE", "CHECK"] {
-                    ui.label(RichText::new(h).monospace().strong());
-                }
-                ui.end_row();
-                for t in &l.trouble {
-                    for s in [&t.symptom, &t.cause, &t.check] {
-                        ui.add(egui::Label::new(RichText::new(s.as_str()).size(12.5)).wrap());
-                    }
-                    ui.end_row();
-                }
-            });
         });
     }
 
@@ -1726,33 +1779,67 @@ mod tests {
     }
 
     #[test]
+    fn fault_callouts_frame_one_part_and_cover_nothing() {
+        for c in cases() {
+            let p = voltcad_core::examples::by_id(&c.example).unwrap();
+            for size in [vec2(480.0, 330.0), vec2(330.0, 330.0), vec2(800.0, 330.0)] {
+                let rect = Rect::from_min_size(pos2(100.0, 50.0), size);
+                let k = Sketch::new(rect, &p, Some((&c.fault, &c.callout))).unwrap();
+                let (frame, call) = k.mark.unwrap_or_else(|| panic!("{} at {size:?}: no callout", c.id));
+                assert!(rect.expand(0.1).contains_rect(call) && !frame.intersects(call), "{} at {size:?}: {call:?}", c.id);
+                assert!(frame.width() / k.scale < 190.0, "{}: frames one part, not every {}", c.id, c.fault.target);
+                let r = voltcad_core::geom::Rect::from_two_pos(call.min.c(), call.max.c());
+                for part in &p.components {
+                    let (segs, _) = layout::geometry(part);
+                    assert!(!segs.iter().any(|(a, b)| layout::seg_hits(k.at(a.e()).c(), k.at(b.e()).c(), r)), "{} at {size:?} covers {}", c.id, part.designator);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn settings_search_index_points_at_real_cards() {
         for (_, _, card) in SETTING_INDEX {
             assert!((0..6).any(|t| settings_cards(t).contains(&card)), "card {card} reachable from a tab");
         }
     }
 
-    /// The hub on an imaginary 1470 x 840 screen.
+    /// A hub on an imaginary screen.
     struct Screen {
         ctx: egui::Context,
         time: f64,
+        size: egui::Vec2,
         app: VoltApp,
         shapes: Vec<egui::epaint::ClippedShape>,
     }
 
     impl Screen {
-        fn settings() -> Self {
+        fn new(kind: HubKind, size: egui::Vec2) -> Self {
             let mut app = VoltApp::new(None);
             app.settings = Default::default();
-            app.open_hub(HubKind::Settings);
-            let mut s = Self { ctx: egui::Context::default(), time: 0.0, app, shapes: Vec::new() };
+            app.open_hub(kind);
+            let mut s = Self { ctx: egui::Context::default(), time: 0.0, size, app, shapes: Vec::new() };
             (0..3).for_each(|_| s.frame(Vec::new()));
+            s
+        }
+
+        fn settings() -> Self {
+            Self::new(HubKind::Settings, vec2(1470.0, 840.0))
+        }
+
+        /// The Learning hub in the Book view on lesson `i`, a window `w` wide and tall enough to show it all.
+        fn lesson(w: f32, i: usize) -> Self {
+            let mut s = Self::new(HubKind::Learning, vec2(w, 5000.0));
+            s.app.settings.difficulty = 3;
+            s.app.hub.view = LearnView::Book;
+            s.app.hub.lesson = i;
+            s.wait(0.2);
             s
         }
 
         fn frame(&mut self, events: Vec<egui::Event>) {
             self.time += 1.0 / 60.0;
-            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1470.0, 840.0))), time: Some(self.time), events, ..Default::default() };
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)), time: Some(self.time), events, ..Default::default() };
             let app = &mut self.app;
             let mut out = self.ctx.run_ui(input, |ui| {
                 app.shortcuts(&ui.ctx().clone());
@@ -1785,6 +1872,11 @@ mod tests {
         fn key(&mut self, key: egui::Key) {
             self.frame(vec![egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
             self.frame(vec![egui::Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers: Default::default() }]);
+        }
+
+        /// Every text drawn, with its galley and where it ends up.
+        fn texts(&self) -> Vec<(std::sync::Arc<egui::Galley>, Rect)> {
+            self.shapes.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { Some((t.galley.clone(), t.visual_bounding_rect())) } else { None }).collect()
         }
 
         fn marks(&self) -> usize {
@@ -1881,5 +1973,44 @@ mod tests {
         for dt in [1e-6, 2e-5, 1e-4, 2e-4, 1e-3] {
             assert!((step_at(step_pos(dt)) - dt).abs() < dt * 1e-6, "{dt}");
         }
+    }
+
+    #[test]
+    fn lesson_text_never_breaks_a_word_or_leaves_the_page() {
+        for w in [1470.0, 960.0] {
+            // The right panel and rail take 526 px when the window is wide; the page keeps a 26 px margin.
+            let edge = w - 26.0 - if w < NARROW { 0.0 } else { 526.0 };
+            for (i, l) in lessons().iter().enumerate() {
+                let s = Screen::lesson(w, i);
+                let texts = s.texts();
+                let last = &l.trouble.last().expect("every lesson has a fault table").check;
+                assert!(texts.iter().any(|(g, _)| g.text() == last), "{} at {w}: the page is drawn", l.id);
+                for (g, r) in &texts {
+                    for pair in g.rows.windows(2) {
+                        let (a, b) = (pair[0].text(), pair[1].text());
+                        let split = !pair[0].ends_with_newline && a.ends_with(char::is_alphanumeric) && b.starts_with(char::is_alphanumeric);
+                        assert!(!split, "{} at {w}: \"{a}\" | \"{b}\" splits a word", l.id);
+                    }
+                    assert!(!r.is_finite() || r.left() >= edge || r.right() <= edge + 0.5, "{} at {w}: \"{}\" ends at {} past {edge}", l.id, g.text(), r.right());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn lesson_page_starts_the_quiz_and_pages_through_the_book() {
+        let mut s = Screen::lesson(1470.0, 3);
+        s.app.hub.quiz_q = 1;
+        s.app.hub.quiz_pick = Some(0);
+        s.app.hub.quiz_right = 1;
+        s.click("START QUIZ");
+        let h = &s.app.hub;
+        assert_eq!((h.view, h.lesson, h.quiz_q, h.quiz_pick, h.quiz_right), (LearnView::Quiz, 3, 0, None, 0));
+        let mut s = Screen::lesson(1470.0, 3);
+        s.click("NEXT →");
+        assert_eq!((s.app.hub.view, s.app.hub.lesson), (LearnView::Book, 4));
+        s.click("← PREV");
+        s.click("← PREV");
+        assert_eq!((s.app.hub.view, s.app.hub.lesson), (LearnView::Book, 2), "stays in the Book, whatever the lesson's group");
     }
 }

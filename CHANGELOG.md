@@ -16,12 +16,20 @@ Minor release: new features, and files from 1.3.0 still open unchanged.
 - Command line: `--study <id>`, `--explode 0..1`, `--size WxH` and `--dark`, for screenshots.
 
 ### Changed
+- Lessons are laid out as cards: a dot-matrix lesson number, types and applications side by side, wiring as numbered steps with terminal chips, one card per fault with cause and check, and Voltå with the quiz and previous / next buttons.
+- A fault case frames only the faulty part in red and puts the fault text in free space, joined by a dashed line.
+- Command line: `--lesson <id>`, for screenshots.
 - Learning hub: grey card captions, hover / pressed / focus states, a progress line, stepped sliders with labels, a sliding tab underline, empty states with Voltå, and VoiceOver labels on the new controls.
 - Settings hub: a row of chips is one Tab stop and the arrow keys change the choice; sliders show their value in brackets and double-click resets them; the time step is a slider; disabled buttons say why.
 - RESTORE DEFAULTS also keeps favourite parts.
 - Below 1100 px the hub's rail moves to the top and the side panel becomes a PANEL drawer. The window can now be 960 px wide (was 1100).
 
 ### Fixed
+- Labels no longer cover symbols, wires or each other, on the canvas, in the lessons and in exports: a blocked label moves to a free place beside its part.
+- Earth symbols: the wire ends at the top terminal instead of running through the bars (IEC 60617). The timer example is redrawn, and the rule check warns about drawings that still do it.
+- Pin names of three-pole parts no longer run into the next pole's wire.
+- Zoom to fit keeps the drawing above the status line and follows the window until the view is moved.
+- Lesson tables no longer break words in narrow columns; the bookmark and favourite marks are drawn instead of an empty box.
 - With a hub open, arrow keys, Delete, Tab and tool keys no longer edit the hidden drawing.
 - Rows of pill buttons wrap instead of pushing the hub's side panel out of place.
 - A title block text over 60 bytes with accented letters could crash the app when settings were checked.

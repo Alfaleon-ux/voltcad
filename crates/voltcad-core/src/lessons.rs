@@ -93,8 +93,8 @@ pub fn level(l: &Lesson) -> u8 {
 
 use crate::project::{Project, Wire};
 
-/// The parts a fault is about (designator, and kind / value when given).
-fn targets(p: &Project, f: &Fault) -> Vec<usize> {
+/// The parts a fault is about (designator, and kind / value when given); the first one carries it.
+pub fn targets(p: &Project, f: &Fault) -> Vec<usize> {
     p.components
         .iter()
         .enumerate()

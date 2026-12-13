@@ -181,12 +181,13 @@ pub fn forward_reverse() -> Project {
 pub fn timer_delay() -> Project {
     let components = vec![
         c(Kind::DcVoltage, 0.0, 0.0, "G1", "24V"),
-        c(Kind::Ground, 0.0, 40.0, "PE", "0V"),
+        c(Kind::Ground, 0.0, 120.0, "PE", "0V"),
         c(Kind::TimerCoil, 100.0, 0.0, "K1", "24VDC 2s"),
         c(Kind::TimerNO, 200.0, 0.0, "K1", "15-18"),
         c(Kind::PilotLamp, 200.0, 80.0, "H1", "24V"),
     ];
-    let wires = vec![w(&[(0.0, -40.0), (200.0, -40.0)]), w(&[(100.0, 40.0), (0.0, 40.0)]), w(&[(200.0, 120.0), (0.0, 120.0), (0.0, 40.0)])];
+    // The earth hangs below the bottom rail corner: wires end at its terminal, none runs through its bars.
+    let wires = vec![w(&[(0.0, -40.0), (200.0, -40.0)]), w(&[(100.0, 40.0), (0.0, 40.0)]), w(&[(0.0, 40.0), (0.0, 120.0)]), w(&[(200.0, 120.0), (0.0, 120.0)])];
     Project { name: "On-Delay Timer".into(), components, wires, notes: Vec::new(), sim: sim_dc(), ..Default::default() }
 }
 
@@ -336,6 +337,22 @@ mod tests {
             rt.step(&p);
         }
         assert!(rt.state[3].closed && rt.state[4].glow > 0.9, "after the delay");
+    }
+
+    #[test]
+    fn timer_example_lights_the_lamp_after_the_delay() {
+        let p = timer_delay();
+        let nl = netlist::build(&p);
+        let mut rt = Runtime::new(&p, &nl, &[]);
+        for _ in 0..1500 {
+            rt.step(&p);
+        }
+        // components: 0 G1, 1 PE, 2 K1 coil (2 s), 3 K1 contact, 4 H1
+        assert!(rt.state[2].energized && !rt.state[3].closed && rt.state[4].glow == 0.0, "before 2 s");
+        for _ in 0..1000 {
+            rt.step(&p);
+        }
+        assert!(rt.state[3].closed && rt.state[4].glow > 0.9, "after 2 s");
     }
 
     #[test]
