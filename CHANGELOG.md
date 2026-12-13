@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0: 2026-12-13
+
+Minor release: a smaller program, and the glossary and quizzes come from the internet. Files from earlier versions open unchanged.
+
+### Changed
+- The **glossary and the quiz banks are downloaded** when you first open the glossary or a quiz, from GitHub over HTTPS. Nothing about you or your drawings is sent. A copy is kept on the Mac, so they work offline; it is refreshed after 7 days, and a download that fails the check never replaces a good copy. While it loads, Voltå shows LOADING; if it fails, TRY AGAIN.
+- START QUIZ is always enabled; the lesson page says "TEN QUESTIONS" until the quiz is loaded.
+- Settings > Privacy says what the download is.
+- The data lives in `content/learning.json` (one file instead of 23 inside the program).
+- Smaller release build (link-time optimisation, stripped symbols) and lighter debug builds.
+
 ## 1.6.0: 2026-12-13
 
 Minor release: new features, and files from earlier versions open unchanged.

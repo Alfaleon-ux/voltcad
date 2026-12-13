@@ -3,6 +3,7 @@
 
 pub mod components;
 pub mod config;
+pub mod content;
 pub mod examples;
 pub mod export;
 pub mod geom;

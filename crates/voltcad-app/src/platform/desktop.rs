@@ -41,6 +41,25 @@ pub fn post_json(url: &str, headers: &[(&str, &str)], body: &serde_json::Value) 
     resp.body_mut().read_json().map_err(|e| format!("Bad reply: {e}"))
 }
 
+pub fn get_text(url: &str) -> Result<String, String> {
+    if !url.starts_with("https://") {
+        return Err("only HTTPS is allowed".into());
+    }
+    let mut resp = ureq::get(url)
+        .config()
+        .max_redirects(0)
+        .timeout_global(Some(std::time::Duration::from_secs(30)))
+        // A status other than 200 (a redirect, an error page) is an error, not content.
+        .http_status_as_error(false)
+        .build()
+        .call()
+        .map_err(|e| format!("Request failed: {e}"))?;
+    if resp.status() != 200 {
+        return Err(format!("Server answered {}", resp.status()));
+    }
+    resp.body_mut().with_config().limit(crate::settings::MAX_OPEN_BYTES).read_to_string().map_err(|e| format!("Bad reply: {e}"))
+}
+
 /// Linux and other desktops: rfd and ureq, `xdg-open` for URLs.
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub struct Generic;
@@ -61,6 +80,9 @@ impl super::Platform for Generic {
     }
     fn post_json(&self, url: &str, headers: &[(&str, &str)], body: &serde_json::Value) -> Result<serde_json::Value, String> {
         post_json(url, headers, body)
+    }
+    fn get_text(&self, url: &str) -> Result<String, String> {
+        get_text(url)
     }
     fn native_menu(&self) -> bool {
         false

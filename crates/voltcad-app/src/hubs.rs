@@ -120,6 +120,8 @@ pub struct HubState {
     pub study: crate::learning::study::Study,
     /// Below 1100 px: whether the right panel (a drawer then) is open.
     pub drawer: bool,
+    /// The downloaded glossary and quiz data.
+    pub fetch: crate::learning::online::Fetch,
 }
 
 impl HubState {
@@ -1016,11 +1018,17 @@ impl VoltApp {
                 });
             }
             LearnView::Quiz => {
-                if let Some(l) = lesson {
+                if let Some(l) = lesson
+                    && self.online_ready(ui, &format!("Quiz: {}", l.title), now)
+                {
                     self.quiz_card(ui, l, now);
                 }
             }
-            LearnView::Glossary => self.glossary_cards(ui),
+            LearnView::Glossary => {
+                if self.online_ready(ui, "Glossary", now) {
+                    self.glossary_cards(ui);
+                }
+            }
             LearnView::Bookmarks => {
                 hub::card(ui, 1, "Bookmarks", |ui| {
                     let marks = self.settings.bookmarks.clone();
@@ -1568,12 +1576,13 @@ impl VoltApp {
             }
             5 => self.libraries_card(ui),
             6 => {
-                hub::card_with(ui, 6, "Privacy", "Nothing is sent on its own", |ui| {
+                hub::card_with(ui, 6, "Privacy", "Nothing about you or your drawings is sent on its own", |ui| {
                     let (s, b) = (&mut self.settings, &self.hub.saved);
                     if let Some(k) = hub::chip_row(ui, "Ask AI troubleshooting", &["OFF", "ON"], if s.ai_enabled { 1 } else { 0 }, s.ai_enabled != b.ai_enabled) {
                         s.ai_enabled = k == 1;
                     }
-                    hub::note(ui, "When on and you press ASK AI, the netlist and live state are sent to Anthropic with the key you enter. Nothing is sent otherwise.");
+                    hub::note(ui, "When on and you press ASK AI, the netlist and live state are sent to Anthropic with the key you enter. Nothing is sent to Anthropic otherwise.");
+                    hub::note(ui, "Opening the glossary or a quiz downloads the learning data from GitHub. That sends nothing about you or your drawings, and the data is kept on this Mac so it works offline.");
                     let mins = [1u32, 2, 5, 10, 15];
                     let cur = if !s.autosave { 0 } else { mins.iter().position(|m| *m == s.autosave_min).map_or(3, |k| k + 1) };
                     if let Some(k) = hub::chip_row(ui, "Autosave", &["OFF", "1 MIN", "2 MIN", "5 MIN", "10 MIN", "15 MIN"], cur, (s.autosave, s.autosave_min) != (b.autosave, b.autosave_min)) {
@@ -2173,9 +2182,45 @@ mod tests {
         }
     }
 
+    /// The shipped learning data, as if it had been downloaded.
+    fn learning_data(s: &mut Screen) {
+        voltcad_core::content::install(include_str!("../../../content/learning.json")).unwrap();
+        s.app.hub.fetch = crate::learning::online::Fetch::Ready;
+    }
+
+    #[test]
+    fn loading_card_shows_while_the_download_runs() {
+        use crate::learning::online::Fetch;
+        let mut s = Screen::new(HubKind::Learning, vec2(1470.0, 1200.0));
+        let (_tx, rx) = std::sync::mpsc::channel();
+        s.app.hub.fetch = Fetch::Busy(rx);
+        s.app.hub.view = LearnView::Glossary;
+        s.wait(0.2);
+        assert!(s.texts().iter().any(|(g, _)| g.text().starts_with("LOADING")));
+        assert!(s.texts().iter().all(|(g, _)| g.text() != "TRY AGAIN"));
+    }
+
+    #[test]
+    fn offline_glossary_ends_on_try_again_and_retries() {
+        use crate::learning::online::Fetch;
+        let mut s = Screen::new(HubKind::Learning, vec2(1470.0, 1200.0));
+        s.app.hub.view = LearnView::Glossary;
+        for _ in 0..300 {
+            s.frame(Vec::new());
+            if s.find("TRY AGAIN").is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(matches!(&s.app.hub.fetch, Fetch::Failed(e) if e == "offline"));
+        s.click("TRY AGAIN");
+        assert!(matches!(s.app.hub.fetch, Fetch::Busy(_) | Fetch::Failed(_)), "started again");
+    }
+
     #[test]
     fn glossary_chips_switch_category_and_language() {
         let mut s = Screen::new(HubKind::Learning, vec2(1470.0, 1200.0));
+        learning_data(&mut s);
         s.app.hub.view = LearnView::Glossary;
         s.wait(0.2);
         s.click("[ ANSI ]");
@@ -2183,10 +2228,10 @@ mod tests {
         assert_eq!((s.app.hub.glossary_cat, s.app.hub.indonesian), (1, true));
     }
 
-    /// Needs the quiz banks to be written.
     #[test]
     fn quiz_deals_ten_questions_and_ends_with_a_new_round() {
         let mut s = Screen::lesson(1470.0, 3);
+        learning_data(&mut s);
         s.click("START QUIZ");
         s.wait(0.2);
         assert_eq!(s.app.hub.quiz_round.len(), 10);

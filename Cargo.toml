@@ -3,7 +3,7 @@ members = ["crates/voltcad-core", "crates/voltcad-app"]
 resolver = "3"
 
 [workspace.package]
-version = "1.6.0"
+version = "1.7.0"
 edition = "2024"
 license = "Proprietary"
 
@@ -23,3 +23,12 @@ winit = "0.30"
 
 [profile.dev]
 opt-level = 2
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

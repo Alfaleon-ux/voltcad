@@ -22,6 +22,9 @@ impl Platform for Windows {
     fn post_json(&self, url: &str, headers: &[(&str, &str)], body: &serde_json::Value) -> Result<serde_json::Value, String> {
         desktop::post_json(url, headers, body)
     }
+    fn get_text(&self, url: &str) -> Result<String, String> {
+        desktop::get_text(url)
+    }
     fn native_menu(&self) -> bool {
         true
     }

@@ -3,6 +3,7 @@
 
 pub mod iso;
 pub mod lesson;
+pub mod online;
 pub mod study;
 
 pub use voltcad_core::lessons::*;

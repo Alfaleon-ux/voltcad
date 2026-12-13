@@ -1914,6 +1914,10 @@ impl eframe::App for VoltApp {
         self.frame += 1;
         if let Some(path) = self.screenshot.clone() {
             ctx.request_repaint();
+            // The glossary and quizzes download first: wait for them, so the shot shows them (or why not).
+            if self.frame == 120 && matches!(self.hub.fetch, crate::learning::online::Fetch::Busy(_)) {
+                self.frame = 119;
+            }
             if self.frame == 120 {
                 ctx.request_screenshot(move |img| {
                     let ok = save_png(&path, &img);

@@ -21,6 +21,9 @@ impl Platform for Web {
     fn post_json(&self, _url: &str, _headers: &[(&str, &str)], _body: &serde_json::Value) -> Result<serde_json::Value, String> {
         Err("not available in the web version yet".into())
     }
+    fn get_text(&self, _url: &str) -> Result<String, String> {
+        Err("not available in the web version yet".into())
+    }
     fn native_menu(&self) -> bool {
         false
     }

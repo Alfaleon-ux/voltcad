@@ -8,7 +8,7 @@
 	<!-- Open / save projects, exports and symbol libraries the person picks. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
-	<!-- Outgoing HTTPS for the opt-in "Ask AI" troubleshooting only. -->
+	<!-- Outgoing HTTPS for the opt-in "Ask AI" troubleshooting and the download of the glossary and quiz data. -->
 	<key>com.apple.security.network.client</key>
 	<true/>
 </dict>

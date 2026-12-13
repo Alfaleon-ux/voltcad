@@ -1,9 +1,7 @@
 //! Bilingual glossary (data only): ANSI device numbers, electrical terms and industrial terms, each with
-//! its sources. The text lives in `glossary/*.json`; `references.json` maps a source key to its citation.
+//! its sources. The text is downloaded (see `content.rs`); empty until then.
 
 use serde::Deserialize;
-use std::collections::HashMap;
-use std::sync::OnceLock;
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Category {
@@ -21,9 +19,9 @@ pub struct Term {
     pub idn: String,
     pub def_en: String,
     pub def_id: String,
-    /// Keys into `references.json`.
+    /// Keys into the references.
     pub src: Vec<String>,
-    /// Set by the loader from the file the term came from.
+    /// Set by the loader from the list the term came from.
     #[serde(default)]
     pub cat: Category,
 }
@@ -36,27 +34,12 @@ pub struct Reference {
     pub url: String,
 }
 
-const FILES: [(Category, &str); 3] = [
-    (Category::Ansi, include_str!("glossary/ansi.json")),
-    (Category::Electrical, include_str!("glossary/electrical.json")),
-    (Category::Industrial, include_str!("glossary/industrial.json")),
-];
-
-fn load(cat: Category, raw: &str) -> Vec<Term> {
-    // The files are compiled in, so a parse failure is a build-time bug caught by the tests.
-    let mut v: Vec<Term> = serde_json::from_str(raw).unwrap_or_default();
-    v.iter_mut().for_each(|t| t.cat = cat);
-    v
-}
-
 pub fn terms() -> &'static [Term] {
-    static T: OnceLock<Vec<Term>> = OnceLock::new();
-    T.get_or_init(|| FILES.iter().flat_map(|(c, raw)| load(*c, raw)).collect())
+    crate::content::get().map_or(&[], |c| &c.terms)
 }
 
 pub fn reference(key: &str) -> Option<&'static Reference> {
-    static R: OnceLock<HashMap<String, Reference>> = OnceLock::new();
-    R.get_or_init(|| serde_json::from_str(include_str!("glossary/references.json")).unwrap_or_default()).get(key)
+    crate::content::get()?.references.get(key)
 }
 
 /// Terms matching `query` (case-insensitive, in the id, either name or either definition), best first:
@@ -91,9 +74,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ids_are_unique_per_file_and_sources_resolve() {
-        for (c, raw) in FILES {
-            let v = load(c, raw);
+    fn ids_are_unique_per_category_and_sources_resolve() {
+        crate::content::install_for_tests();
+        for c in [Category::Ansi, Category::Electrical, Category::Industrial] {
+            let v: Vec<_> = terms().iter().filter(|t| t.cat == c).collect();
             let mut ids: Vec<_> = v.iter().map(|t| t.id.to_lowercase()).collect();
             ids.sort();
             ids.dedup();
@@ -109,6 +93,7 @@ mod tests {
 
     #[test]
     fn exact_id_ranks_first() {
+        crate::content::install_for_tests();
         assert_eq!(search("52", None).first().map(|t| t.id.as_str()), Some("52"));
         assert!(search("87t", None).first().is_some_and(|t| t.id == "87T"));
         assert!(search("", Some(Category::Ansi)).iter().all(|t| t.cat == Category::Ansi));

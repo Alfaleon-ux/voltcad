@@ -1,4 +1,4 @@
-//! Built-in lessons (data only): concept, definition, types, applications, wiring, troubleshooting. Quiz banks live in `lessons/quiz/<id>.json`.
+//! Built-in lessons (data only): concept, definition, types, applications, wiring, troubleshooting. The quiz banks are downloaded (see `content.rs`).
 
 use serde::Deserialize;
 use std::sync::OnceLock;
@@ -42,17 +42,9 @@ pub fn lessons() -> &'static [Lesson] {
 }
 
 
-macro_rules! banks {
-    ($($id:literal),*) => { [$(($id, include_str!(concat!("lessons/quiz/", $id, ".json")))),*] };
-}
-
-const BANKS: [(&str, &str); 18] = banks!("dol", "star_delta", "forward_reverse", "interlock", "latching", "timer_circuits", "soft_starter", "vfd", "sensor_plc", "control_transformer", "estop", "contactor", "overload", "breaker", "fuse", "pushbutton", "prox_sensor", "rc");
-
-/// The question bank of a lesson (empty for an unknown id).
+/// The question bank of a lesson (empty for an unknown id, and until the learning data is installed).
 pub fn bank(lesson_id: &str) -> &'static [Question] {
-    static B: OnceLock<Vec<(&str, Vec<Question>)>> = OnceLock::new();
-    let all = B.get_or_init(|| BANKS.iter().map(|(id, raw)| (*id, serde_json::from_str(raw).unwrap_or_default())).collect());
-    all.iter().find(|(id, _)| *id == lesson_id).map_or(&[], |(_, v)| v)
+    crate::content::get().and_then(|c| c.quiz.get(lesson_id)).map_or(&[], Vec::as_slice)
 }
 
 /// Questions per round, and the share of a round that has to be right for the lesson to count as done.
@@ -236,6 +228,7 @@ mod tests {
     use super::*;
     #[test]
     fn lessons_cover_every_requested_circuit() {
+        crate::content::install_for_tests();
         let l = lessons();
         for id in ["dol", "star_delta", "forward_reverse", "interlock", "latching", "timer_circuits", "soft_starter", "vfd", "sensor_plc", "control_transformer", "estop"] {
             assert!(l.iter().any(|x| x.id == id), "missing lesson {id}");
@@ -243,13 +236,13 @@ mod tests {
         for x in l {
             assert!(!x.trouble.is_empty(), "{} needs troubleshooting", x.id);
             assert!(crate::examples::by_id(&x.example).is_some(), "{} example {} missing", x.id, x.example);
-            assert!(BANKS.iter().any(|b| b.0 == x.id), "{} has no quiz bank", x.id);
+            assert!(!bank(&x.id).is_empty(), "{} has no quiz bank", x.id);
         }
     }
 
-    /// Needs the quiz banks to be written (100 questions per lesson).
     #[test]
     fn every_bank_is_big_clean_and_cited() {
+        crate::content::install_for_tests();
         for x in lessons() {
             let b = bank(&x.id);
             assert!(b.len() >= 100, "{} has {} questions", x.id, b.len());

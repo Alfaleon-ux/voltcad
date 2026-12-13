@@ -25,6 +25,8 @@ pub trait Platform: Sync {
     fn open_url(&self, url: &str) -> bool;
     /// POST JSON over HTTPS and return the JSON reply.
     fn post_json(&self, url: &str, headers: &[(&str, &str)], body: &serde_json::Value) -> Result<serde_json::Value, String>;
+    /// GET a text file over HTTPS (status 200 only, at most `settings::MAX_OPEN_BYTES`).
+    fn get_text(&self, url: &str) -> Result<String, String>;
     /// Whether menus come from the OS (macOS, Windows) rather than an in-window egui menu.
     fn native_menu(&self) -> bool;
 }
@@ -68,6 +70,9 @@ impl Platform for Inert {
         true
     }
     fn post_json(&self, _: &str, _: &[(&str, &str)], _: &serde_json::Value) -> Result<serde_json::Value, String> {
+        Err("offline".into())
+    }
+    fn get_text(&self, _: &str) -> Result<String, String> {
         Err("offline".into())
     }
     fn native_menu(&self) -> bool {
