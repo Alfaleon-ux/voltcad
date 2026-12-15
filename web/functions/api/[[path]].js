@@ -51,6 +51,7 @@ async function session(request, db) {
 // ---------------------------------------------------------------- sign-in (OpenID Connect, code flow with PKCE)
 
 async function login({ request, env }) {
+  if (!env.GOOGLE_CLIENT_ID) throw new Fail(503, "Google sign-in is not configured on this server yet");
   const [state, nonce, verifier] = [random(), random(), random()];
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
@@ -68,6 +69,7 @@ async function login({ request, env }) {
 }
 
 async function callback({ request, env }) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new Fail(503, "Google sign-in is not configured on this server yet");
   const query = new URL(request.url).searchParams;
   const [state, nonce, verifier] = (readCookie(request, "oauth") ?? "").split(".");
   if (query.get("error")) return new Response(null, { status: 302, headers: { location: "/" } });
@@ -250,6 +252,10 @@ export async function onRequest(context) {
     if (request.method !== "GET" && request.headers.get("origin") !== url.origin) throw new Fail(403, "wrong origin");
     if (!Object.hasOwn(routes, route)) throw new Fail(404, "not found");
     const s = await session(request, env.DB);
+    // The page says whom and which workspace it shows: after switching in another tab, this one may not go on.
+    if (!["GET /me", "POST /logout"].includes(route) && request.headers.get("x-voltcad-scope") !== `${s.user}:${s.workspace}`) {
+      throw new Fail(409, "you switched workspace or account in another tab; download your work if needed, then reload this page");
+    }
     const body = () => request.json().catch(() => ({})).then((b) => b ?? {});
     const out = await routes[route]({ request, db: env.DB, s, id: id ?? "", body });
     return out instanceof Response ? out : json(out);

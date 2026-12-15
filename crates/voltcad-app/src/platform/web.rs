@@ -127,9 +127,17 @@ pub async fn fetch(method: &str, url: &str, headers: &[(&str, &str)], body: Opti
     Ok((resp.status(), text.as_string().unwrap_or_default()))
 }
 
-/// A call to VoltCAD's own server; an answer other than 2xx becomes its `error` text.
+/// "<person>:<workspace>", set on the page after sign-in.
+fn scope() -> String {
+    web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()).and_then(|e| e.get_attribute("data-scope")).unwrap_or_default()
+}
+
+/// A call to VoltCAD's own server; an answer other than 2xx becomes its `error` text. It sends the scope along, so
+/// that a drawing never lands in another workspace after switching in a second tab.
 async fn api(method: &str, path: &str, headers: &[(&str, &str)], body: Option<&str>) -> Result<String, String> {
-    let (status, text) = fetch(method, &format!("/api{path}"), headers, body).await?;
+    let scope = scope();
+    let headers = [headers, &[("x-voltcad-scope", scope.as_str())]].concat();
+    let (status, text) = fetch(method, &format!("/api{path}"), &headers, body).await?;
     if (200..300).contains(&status) {
         return Ok(text);
     }
@@ -201,10 +209,9 @@ fn storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok()?
 }
 
-/// The page sets `data-scope` to the person and workspace, so people sharing a browser don't share settings.
+/// People sharing a browser don't share settings.
 fn key(path: &Path) -> String {
-    let scope = web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()).and_then(|e| e.get_attribute("data-scope")).unwrap_or_default();
-    format!("voltcad:{scope}:{}", path.display())
+    format!("voltcad:{}:{}", scope(), path.display())
 }
 
 pub fn read(path: &Path) -> Option<String> {

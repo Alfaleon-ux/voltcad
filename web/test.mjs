@@ -49,8 +49,12 @@ function server() {
   }
   async function person(email) {
     const cookie = (await callback(email)).headers.getSetCookie()[0].split(";")[0];
-    const as = async (method, path, body, headers) => {
-      const r = await call(method, path, { cookie, body: typeof body === "object" ? JSON.stringify(body) : body, headers });
+    const scope = async () => {
+      const me = await (await call("GET", "/me", { cookie })).json();
+      return `${me.user?.id}:${me.workspace?.id}`;
+    };
+    const as = async (method, path, body, headers = {}) => {
+      const r = await call(method, path, { cookie, body: typeof body === "object" ? JSON.stringify(body) : body, headers: { "x-voltcad-scope": await scope(), ...headers } });
       const v = await r.json();
       return { ...(Array.isArray(v) ? { list: v } : v), status: r.status };
     };
@@ -115,6 +119,16 @@ test("invited people share projects until they are removed", async () => {
   assert.equal((await b("GET", `/projects/${id}`)).status, 401, "removed: the session no longer opens this workspace");
 });
 
+test("a tab that still shows the previous workspace can't save into the new one", async () => {
+  const { person } = server();
+  const a = await person("a@x.id");
+  const me = await a("GET", "/me");
+  const old = { "x-voltcad-scope": `${me.user.id}:${me.workspace.id}` };
+  assert.equal((await a("POST", "/workspaces", { name: "Second" })).status, 200);
+  assert.equal((await a("PUT", `/projects/${crypto.randomUUID()}`, "{}", old)).status, 409);
+  assert.equal((await a("GET", "/projects")).list.length, 0);
+});
+
 test("limits, other origins and signing out", async () => {
   const { call, person } = server();
   const a = await person("a@x.id");
@@ -126,4 +140,14 @@ test("limits, other origins and signing out", async () => {
   assert.equal((await a("GET", "/constructor")).status, 404);
   await a("POST", "/logout");
   assert.equal((await a("GET", "/me")).status, 401);
+});
+
+test("login returns 503 when Google OAuth secrets are not configured", async () => {
+  const res = await onRequest({
+    env: { DB: openDb() },
+    request: new Request(`${ORIGIN}/api/login`, { method: "GET" }),
+  });
+  assert.equal(res.status, 503);
+  const body = await res.json();
+  assert.match(body.error, /not configured/i);
 });

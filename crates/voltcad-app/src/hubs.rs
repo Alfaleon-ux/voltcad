@@ -51,12 +51,12 @@ pub struct FaultRun {
 }
 
 /// Donation links. Replace the placeholders with the real pages; a placeholder shows "coming soon".
-pub const DONATE_LINKS: [(&str, &str, &str); 4] = [
-    ("GitHub Sponsors", "Monthly or one-time support through GitHub.", "https://github.com/sponsors/PLACEHOLDER"),
-    ("Ko-fi", "Buy the developer a coffee.", "https://ko-fi.com/PLACEHOLDER"),
-    ("Saweria", "Dukungan dari Indonesia (QRIS, e-wallet).", "https://saweria.co/PLACEHOLDER"),
-    ("Trakteer", "Traktir kopi lewat Trakteer.", "https://trakteer.id/PLACEHOLDER"),
+pub const DONATE_LINKS: [(&str, &str, &str); 2] = [
+    ("GitHub Sponsors", "Monthly or one-time support through GitHub.", "https://github.com/sponsors/Alfaleon-ux"),
+    ("Saweria", "Dukungan dari Indonesia (QRIS, e-wallet).", "https://saweria.co/Voltcad"),
 ];
+
+const GITHUB_REPO: &str = "https://github.com/Alfaleon-ux/voltcad";
 
 /// A donate link is live only once its placeholder has been replaced with a real https address.
 pub fn link_ready(url: &str) -> bool {
@@ -1932,8 +1932,8 @@ impl VoltApp {
         ui.add_space(L);
         hub::card(ui, 3, "Other ways to help", |ui| {
             ui.horizontal_wrapped(|ui| {
-                if hub::pill(ui, "STAR THE GITHUB REPO", link_ready(DONATE_LINKS[0].2)).clicked() {
-                    crate::platform::get().open_url(DONATE_LINKS[0].2);
+                if hub::pill(ui, "STAR THE GITHUB REPO", link_ready(GITHUB_REPO)).clicked() {
+                    crate::platform::get().open_url(GITHUB_REPO);
                 }
                 if hub::pill(ui, "SHARE VOLTCAD", true).clicked() {
                     ui.ctx().copy_text("VoltCAD: free electrical CAD, wiring and simulation".into());
@@ -1967,10 +1967,12 @@ impl VoltApp {
 mod tests {
     use super::*;
     #[test]
-    fn donate_placeholders_are_disabled() {
-        assert!(DONATE_LINKS.iter().all(|(_, _, u)| !link_ready(u)), "placeholders stay disabled until filled in");
+    fn donate_links_are_live_and_https_only() {
+        assert!(DONATE_LINKS.iter().all(|(_, _, u)| link_ready(u)), "all configured donate links must be live https URLs");
+        assert!(link_ready(GITHUB_REPO));
         assert!(link_ready("https://ko-fi.com/voltcad"));
         assert!(!link_ready("http://ko-fi.com/voltcad"), "https only");
+        assert!(!link_ready("https://saweria.co/PLACEHOLDER"), "placeholders stay disabled");
     }
 
     #[test]

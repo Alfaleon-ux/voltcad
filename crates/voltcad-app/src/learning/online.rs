@@ -58,8 +58,11 @@ fn start() -> Fetch {
     let (tx, rx) = channel();
     #[cfg(target_arch = "wasm32")]
     wasm_bindgen_futures::spawn_local(async move {
-        // The browser's own cache keeps the copy.
-        let got = platform::web::fetch("GET", URL, &[], None).await.and_then(|(status, text)| if status == 200 { Ok(text) } else { Err(format!("Server answered {status}")) });
+        // Prefer same-origin Cloudflare static asset; fall back to GitHub raw URL if unavailable.
+        let got = match platform::web::fetch("GET", "/content/learning.json", &[], None).await {
+            Ok((200, text)) => Ok(text),
+            _ => platform::web::fetch("GET", URL, &[], None).await.and_then(|(status, text)| if status == 200 { Ok(text) } else { Err(format!("Server answered {status}")) }),
+        };
         load(None, || got.clone(), |r| drop(tx.send(r)));
     });
     #[cfg(not(target_arch = "wasm32"))]
