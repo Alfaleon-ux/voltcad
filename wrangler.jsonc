@@ -4,11 +4,15 @@
   "main": "web/worker.js",
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "traces": {
       "enabled": true
     }
+  },
+  "vars": {
+    "ALLOWED_HOSTS": "voltcad.airaalfariors.workers.dev"
   },
   "assets": {
     "directory": "./web/dist",

@@ -151,3 +151,59 @@ test("login returns 503 when Google OAuth secrets are not configured", async () 
   const body = await res.json();
   assert.match(body.error, /not configured/i);
 });
+
+test("security hardening: rev validation, host allowlist, headers, methods, UUIDs, OAuth error & invite cap", async () => {
+  const { call, person } = server();
+  const a = await person("a@x.id");
+  const pid = crypto.randomUUID();
+
+  // 1. Missing or non-numeric x-voltcad-rev must return 400 (never treated as 0)
+  assert.equal((await a("PUT", `/projects/${pid}`, "{}")).status, 400);
+  assert.equal((await a("PUT", `/projects/${pid}`, "{}", { "x-voltcad-rev": "abc" })).status, 400);
+  assert.equal((await a("PUT", `/projects/${pid}`, "{}", { "x-voltcad-rev": "-1" })).status, 400);
+
+  // 2. Unauthorized host when ALLOWED_HOSTS is configured returns 403
+  const hostDenied = await onRequest({
+    env: { DB: openDb(), ALLOWED_HOSTS: "voltcad.airaalfariors.workers.dev" },
+    request: new Request("https://clone.evil.test/api/me", { method: "GET" }),
+  });
+  assert.equal(hostDenied.status, 403);
+
+  // 3. Sec-Fetch-Site: cross-site on POST returns 403
+  assert.equal((await a("POST", "/workspaces", { name: "X" }, { "sec-fetch-site": "cross-site" })).status, 403);
+
+  // 4. Unsupported HTTP method returns 405
+  assert.equal((await a("PATCH", "/me")).status, 405);
+
+  // 5. Extra path segments on non-ID routes return 404
+  assert.equal((await a("GET", "/me/extra")).status, 404);
+  assert.equal((await call("GET", "/projects/a/b")).status, 404);
+
+  // 6. Non-UUID IDs on ID routes return 400
+  assert.equal((await a("POST", "/switch/bad-id")).status, 400);
+  assert.equal((await a("POST", "/join/bad-id")).status, 400);
+  assert.equal((await a("DELETE", "/members/bad-id")).status, 400);
+  assert.equal((await a("GET", "/projects/bad-id")).status, 400);
+  assert.equal((await a("DELETE", "/projects/bad-id")).status, 400);
+
+  // 7. API responses carry security headers
+  const meRaw = await call("GET", "/me");
+  assert.equal(meRaw.headers.get("x-frame-options"), "DENY");
+  assert.equal(meRaw.headers.get("cross-origin-resource-policy"), "same-origin");
+  assert.match(meRaw.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+
+  // 8. OAuth error callback clears __Host-oauth cookie and redirects to /?auth_error=cancelled
+  const errCb = await onRequest({
+    env: { DB: openDb(), GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" },
+    request: new Request(`${ORIGIN}/api/callback?error=access_denied`, { method: "GET" }),
+  });
+  assert.equal(errCb.status, 302);
+  assert.equal(errCb.headers.get("location"), "/?auth_error=cancelled");
+  assert.match(errCb.headers.getSetCookie()[0] ?? "", /^__Host-oauth=;.*Max-Age=0/);
+
+  // 9. Per-workspace invite cap (50) returns 403 on the 51st invite
+  for (let i = 0; i < 50; i++) {
+    assert.equal((await a("POST", "/invites", { email: `user${i}@example.com` })).status, 200);
+  }
+  assert.equal((await a("POST", "/invites", { email: "user50@example.com" })).status, 403);
+});

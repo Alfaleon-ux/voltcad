@@ -26,6 +26,9 @@ pub mod web {
     use wasm_bindgen::JsCast;
 
     pub fn start() {
+        if !crate::platform::web::host_allowed() {
+            return;
+        }
         wasm_bindgen_futures::spawn_local(async {
             let Some(canvas) = web_sys::window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("voltcad_canvas")).and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok()) else {
                 return;

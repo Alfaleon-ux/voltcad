@@ -79,6 +79,17 @@ pub fn events() -> Vec<Event> {
     EVENTS.take()
 }
 
+pub fn host_allowed() -> bool {
+    let Some(win) = web_sys::window() else { return false };
+    let Ok(Some(top)) = win.top() else { return false };
+    if !js_sys::Object::is(top.as_ref(), win.as_ref()) {
+        return false;
+    }
+    let Ok(host) = win.location().hostname() else { return false };
+    let host = host.to_ascii_lowercase();
+    matches!(host.as_str(), "voltcad.airaalfariors.workers.dev" | "localhost" | "127.0.0.1")
+}
+
 /// Call once at start: finished work wakes `ctx`, and leaving the page with unsaved changes asks first.
 pub fn install(ctx: &egui::Context) {
     CTX.set(Some(ctx.clone()));
@@ -250,12 +261,19 @@ pub fn list(dir: &Path) -> Vec<PathBuf> {
 fn download(name: &str, bytes: &[u8]) -> Result<(), JsValue> {
     let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(bytes));
     let url = Url::create_object_url_with_blob(&Blob::new_with_u8_array_sequence(&parts)?)?;
-    let doc = web_sys::window().and_then(|w| w.document()).ok_or("no document")?;
+    let win = web_sys::window().ok_or("no window")?;
+    let doc = win.document().ok_or("no document")?;
     let a: HtmlAnchorElement = doc.create_element("a")?.unchecked_into();
     a.set_href(&url);
     a.set_download(name);
     a.click();
-    Url::revoke_object_url(&url)
+    let revoke_url = url.clone();
+    let revoke = Closure::once(move || {
+        let _ = Url::revoke_object_url(&revoke_url);
+    });
+    let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.as_ref().unchecked_ref(), 60_000);
+    revoke.forget();
+    Ok(())
 }
 
 /// Read a picked or dropped file, then report it as `Opened`.

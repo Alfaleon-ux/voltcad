@@ -47,7 +47,7 @@ winit.workspace = true
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "HtmlInputElement", "Event", "EventTarget", "Storage", "Crypto", "Blob", "File", "FileList", "Url", "Headers", "Request", "RequestInit", "RequestRedirect", "Response", "AbortSignal"] }
+web-sys = { version = "0.3", features = ["Window", "Location", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "HtmlInputElement", "Event", "EventTarget", "Storage", "Crypto", "Blob", "File", "FileList", "Url", "Headers", "Request", "RequestInit", "RequestRedirect", "Response", "AbortSignal"] }
 
 # `cargo packager --release -p voltcad-app` (see scripts/release-macos.sh): VoltCAD.app + .dmg now,
 # NSIS/MSI on Windows later. Paths are relative to this Cargo.toml.

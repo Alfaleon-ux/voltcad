@@ -1,4 +1,6 @@
 const BUILD_ID = "__BUILD_ID__";
+const OFFICIAL_URL = "https://voltcad.airaalfariors.workers.dev";
+const ALLOWED_HOSTS = new Set(["voltcad.airaalfariors.workers.dev", "localhost", "127.0.0.1"]);
 
 const $ = (id) => document.getElementById(id);
 
@@ -41,7 +43,8 @@ function openModal(title, render) {
   const body = $("modal-body");
   body.replaceChildren();
   render(body);
-  $("ws-modal").showModal();
+  const dlg = $("ws-modal");
+  if (!dlg.open) dlg.showModal();
 }
 
 function el(tag, className, text) {
@@ -240,9 +243,11 @@ function setupBar(me) {
       await api("POST", `/switch/${encodeURIComponent(select.value)}`);
       location.reload();
     } catch (err) {
-      alert(err.message);
       select.value = me.workspace.id;
       select.disabled = false;
+      openModal("Could not switch workspace", (body) => {
+        body.append(el("p", "modal-msg", err.message));
+      });
     }
   });
 
@@ -294,6 +299,22 @@ async function bootWasm() {
 }
 
 async function main() {
+  const host = window.location.hostname.toLowerCase();
+  if (window.top !== window.self || !ALLOWED_HOSTS.has(host)) {
+    $("auth-checking").hidden = true;
+    showAuthError(`This page can only run directly on the official VoltCAD host (${OFFICIAL_URL}).`);
+    return;
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const authError = params.get("auth_error");
+  if (authError) {
+    if (authError === "cancelled") {
+      showAuthError("Google sign-in was cancelled. Please try again.");
+    }
+    history.replaceState(null, "", "/");
+  }
+
   try {
     const me = await api("GET", "/me");
     currentScope = `${me.user.id}:${me.workspace.id}`;
