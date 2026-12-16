@@ -2,5 +2,4 @@
 .build/
 .DS_Store
 graphify-out/
-web/dist/
 web/.wrangler/

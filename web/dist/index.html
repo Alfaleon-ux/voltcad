@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="VoltCAD — Electrical CAD, wiring and simulation in your browser.">
+  <title>VoltCAD — Electrical CAD, Wiring &amp; Simulation</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="auth-gate">
+    <section class="auth-card" aria-label="Sign in to VoltCAD">
+      <div class="auth-head">
+        <img src="/favicon.png" alt="VoltCAD" width="44" height="44" class="brand-icon">
+        <div>
+          <h1>VOLTCAD</h1>
+          <p class="subtitle">Electrical CAD, wiring &amp; simulation</p>
+        </div>
+      </div>
+
+      <div id="auth-checking" class="auth-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Checking session…</p>
+      </div>
+
+      <div id="auth-login" class="auth-state" hidden>
+        <p class="tagline">
+          Draw IEC 60617 schematics, run live motor &amp; relay simulations, and collaborate in shared cloud workspaces.
+        </p>
+        <a href="/api/login" class="btn-primary" id="google-login-btn">Sign in with Google</a>
+        <p class="privacy-note">
+          Your drawings stay in your workspace. Settings and local symbol packs remain in this browser.
+        </p>
+      </div>
+
+      <div id="auth-error" class="auth-error" hidden></div>
+
+      <footer class="auth-footer">
+        <span>Support VoltCAD:</span>
+        <a href="https://github.com/sponsors/Alfaleon-ux" target="_blank" rel="noopener">GitHub Sponsors</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://saweria.co/Voltcad" target="_blank" rel="noopener">Saweria (QRIS / ID)</a>
+      </footer>
+    </section>
+  </main>
+
+  <div id="app-shell" hidden>
+    <header id="ws-bar">
+      <div class="ws-left">
+        <img src="/favicon.png" alt="" width="18" height="18" class="bar-icon">
+        <span class="bar-brand">VOLTCAD</span>
+        <span class="bar-sep" aria-hidden="true">|</span>
+        <label class="sr-only" for="ws-select">Active workspace</label>
+        <select id="ws-select" title="Switch workspace"></select>
+        <button type="button" id="ws-new-btn" class="bar-btn">+ New</button>
+        <button type="button" id="ws-members-btn" class="bar-btn">Members</button>
+        <button type="button" id="ws-invites-btn" class="bar-btn bar-btn-accent" hidden>Invites</button>
+      </div>
+      <div class="ws-right">
+        <nav class="support-links" aria-label="Support VoltCAD">
+          <a href="https://github.com/sponsors/Alfaleon-ux" target="_blank" rel="noopener">GitHub Sponsors</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://saweria.co/Voltcad" target="_blank" rel="noopener">Saweria</a>
+        </nav>
+        <span class="bar-sep" aria-hidden="true">|</span>
+        <span id="user-label" class="user-label"></span>
+        <button type="button" id="logout-btn" class="bar-btn">Sign out</button>
+      </div>
+    </header>
+
+    <div id="canvas-wrap">
+      <div id="wasm-loading">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="wasm-status">Loading VoltCAD engine…</p>
+      </div>
+      <canvas id="voltcad_canvas"></canvas>
+    </div>
+  </div>
+
+  <dialog id="ws-modal" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title">Workspace</h2>
+      <button type="button" id="modal-close" class="bar-btn" aria-label="Close">✕</button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
