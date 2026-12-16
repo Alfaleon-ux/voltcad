@@ -153,6 +153,13 @@ sh scripts/release-macos.sh
 
 ### Build & Deploy to Cloudflare Workers
 
+**Cloudflare Workers Builds (Git Integration):**
+- **Root directory:** `/`
+- **Build command:** `sh scripts/build-web.sh`
+- **Deploy command:** `npx wrangler deploy`
+
+**Manual CLI Deploy (from repository root):**
+
 ```sh
 # 1. Build the release WASM bundle and assemble web/dist/
 sh scripts/build-web.sh
@@ -161,7 +168,6 @@ sh scripts/build-web.sh
 node --test web/test.mjs
 
 # 3. Apply D1 database migrations & deploy
-cd web
 npx wrangler d1 migrations apply voltcad --remote -y
 npx wrangler deploy
 

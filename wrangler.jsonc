@@ -1,0 +1,26 @@
+{
+  "$schema": "web/node_modules/wrangler/config-schema.json",
+  "name": "voltcad",
+  "main": "web/worker.js",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "voltcad",
+      "database_id": "5c3857ad-9caa-4dd2-a045-2c761420ca9f",
+      "migrations_dir": "web/migrations"
+    }
+  ]
+}
