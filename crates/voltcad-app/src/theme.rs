@@ -81,6 +81,23 @@ pub const T_TITLE: f32 = 27.0;
 /// Width of the icon rails.
 pub const RAIL_W: f32 = 86.0;
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DeviceClass {
+    Phone,
+    Tablet,
+    Desktop,
+}
+
+pub fn device_class(width: f32) -> DeviceClass {
+    if width < 720.0 {
+        DeviceClass::Phone
+    } else if width < 1100.0 {
+        DeviceClass::Tablet
+    } else {
+        DeviceClass::Desktop
+    }
+}
+
 /// Width of the side panel in a window `w` wide: with the rail it is the smaller part of a golden section,
 /// within the limits its content needs.
 pub fn side_panel(w: f32) -> f32 {

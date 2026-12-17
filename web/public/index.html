@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="VoltCAD — Electrical CAD, wiring and simulation in your browser.">
   <title>VoltCAD — Electrical CAD, Wiring &amp; Simulation</title>
   <link rel="icon" type="image/png" href="/favicon.png">
@@ -14,7 +14,7 @@
       <div class="auth-head">
         <img src="/favicon.png" alt="VoltCAD" width="44" height="44" class="brand-icon">
         <div>
-          <h1>VOLTCAD</h1>
+          <h1>VOLTCAD <span class="ver-chip">v__APP_VERSION__</span></h1>
           <p class="subtitle">Electrical CAD, wiring &amp; simulation</p>
         </div>
       </div>
@@ -26,11 +26,11 @@
 
       <div id="auth-login" class="auth-state" hidden>
         <p class="tagline">
-          Draw IEC 60617 schematics, run live motor &amp; relay simulations, and collaborate in shared cloud workspaces.
+          Draw IEC 60617 schematics, run live motor &amp; relay simulations, and collaborate or share workspaces publicly.
         </p>
         <a href="/api/login" class="btn-primary" id="google-login-btn">Sign in with Google</a>
         <p class="privacy-note">
-          Your drawings stay in your workspace. Settings and local symbol packs remain in this browser.
+          Your personal profile is encrypted with AES-256-GCM. Only your chosen display name is shown to collaborators.
         </p>
       </div>
 
@@ -45,27 +45,116 @@
     </section>
   </main>
 
+  <main id="profile-gate" hidden>
+    <section class="auth-card onboarding-card" aria-label="User Profile Re-Registration">
+      <div class="auth-head">
+        <img src="/favicon.png" alt="VoltCAD" width="40" height="40" class="brand-icon">
+        <div>
+          <h1>PENDATAAN USER</h1>
+          <p class="subtitle">Lengkapi profil Anda sebelum masuk workspace</p>
+        </div>
+      </div>
+      <div class="enc-badge">
+        <span class="enc-dot" aria-hidden="true"></span>
+        <span>AES-256-GCM ENCRYPTED · NAMA TAMPILAN MENGGANTIKAN EMAIL</span>
+      </div>
+      <form id="onboarding-form" class="form-stack">
+        <label class="field-label">
+          <span>Display Name (tampil di aplikasi &amp; kolaborasi) *</span>
+          <input type="text" id="ob-display-name" class="modal-input" required minlength="2" maxlength="50" placeholder="cth. Andi Teknisi">
+        </label>
+        <label class="field-label">
+          <span>Nama Lengkap (terenkripsi) *</span>
+          <input type="text" id="ob-full-name" class="modal-input" required minlength="1" maxlength="100" placeholder="Nama lengkap Anda">
+        </label>
+        <div class="field-grid">
+          <label class="field-label">
+            <span>Profesi / Peran</span>
+            <select id="ob-role" class="modal-input">
+              <option value="Electrical Engineer">Electrical Engineer</option>
+              <option value="Technician">Technician</option>
+              <option value="Student">Student</option>
+              <option value="Educator">Educator</option>
+              <option value="Industrial Designer">Industrial Designer</option>
+              <option value="Hobbyist">Hobbyist</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Bahasa</span>
+            <select id="ob-locale" class="modal-input">
+              <option value="id">Indonesia</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+        </div>
+        <label class="field-label">
+          <span>Institusi / Perusahaan (opsional, terenkripsi)</span>
+          <input type="text" id="ob-org" class="modal-input" maxlength="100" placeholder="PT / Kampus / Bengkel">
+        </label>
+        <label class="check-line">
+          <input type="checkbox" id="ob-public-profile">
+          <span>Tampilkan Display Name saat workspace dibagikan ke publik</span>
+        </label>
+        <p id="ob-error" class="modal-msg" hidden></p>
+        <div class="form-actions">
+          <button type="submit" id="ob-submit" class="btn-primary">Simpan &amp; Buka Workspace</button>
+          <button type="button" id="ob-logout" class="bar-btn">Sign out</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
   <div id="app-shell" hidden>
     <header id="ws-bar">
       <div class="ws-left">
         <img src="/favicon.png" alt="" width="18" height="18" class="bar-icon">
         <span class="bar-brand">VOLTCAD</span>
+        <span class="ver-chip hide-xs">v__APP_VERSION__</span>
         <span class="bar-sep" aria-hidden="true">|</span>
-        <label class="sr-only" for="ws-select">Active workspace</label>
-        <select id="ws-select" title="Switch workspace"></select>
-        <button type="button" id="ws-new-btn" class="bar-btn">+ New</button>
-        <button type="button" id="ws-members-btn" class="bar-btn">Members</button>
+        <button type="button" id="ws-collab-btn" class="bar-btn ws-pill" title="Workspace &amp; Collaboration">
+          <span id="ws-vis-dot" class="vis-dot"></span>
+          <span id="ws-name-label">Workspace</span>
+        </button>
+        <button type="button" id="ws-share-btn" class="bar-btn bar-btn-accent" title="Share workspace publicly or invite collaborators">Share</button>
         <button type="button" id="ws-invites-btn" class="bar-btn bar-btn-accent" hidden>Invites</button>
       </div>
       <div class="ws-right">
         <nav class="support-links" aria-label="Support VoltCAD">
-          <a href="https://github.com/sponsors/Alfaleon-ux" target="_blank" rel="noopener">GitHub Sponsors</a>
+          <a href="https://github.com/sponsors/Alfaleon-ux" target="_blank" rel="noopener">Sponsors</a>
           <span aria-hidden="true">·</span>
           <a href="https://saweria.co/Voltcad" target="_blank" rel="noopener">Saweria</a>
         </nav>
-        <span class="bar-sep" aria-hidden="true">|</span>
-        <span id="user-label" class="user-label"></span>
-        <button type="button" id="logout-btn" class="bar-btn">Sign out</button>
+        <span class="bar-sep hide-sm" aria-hidden="true">|</span>
+        <button type="button" id="ws-settings-btn" class="bar-btn hide-xs" title="Workspace Settings">WS Settings</button>
+        <div class="user-menu-wrap">
+          <button type="button" id="user-menu-btn" class="bar-btn user-pill" aria-haspopup="true" aria-expanded="false">
+            <span id="user-avatar" class="user-avatar">VC</span>
+            <span id="user-label" class="user-label">User</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="user-dropdown" class="dropdown-menu" hidden>
+            <button type="button" data-action="user-settings">User Profile &amp; Encryption</button>
+            <button type="button" data-action="workspace-settings">Workspace Settings</button>
+            <button type="button" data-action="collab">Collaboration &amp; Shared</button>
+            <hr class="menu-sep">
+            <button type="button" data-action="logout" class="danger-item">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <header id="public-bar" hidden>
+      <div class="ws-left">
+        <img src="/favicon.png" alt="" width="18" height="18" class="bar-icon">
+        <span class="bar-brand">VOLTCAD</span>
+        <span class="vis-badge" id="pub-vis-badge">PUBLIC VIEW</span>
+        <span id="pub-ws-title" class="pub-title">Shared Workspace</span>
+        <span id="pub-owner-label" class="pub-owner"></span>
+      </div>
+      <div class="ws-right">
+        <select id="pub-project-select" class="modal-input pub-select" aria-label="Select shared project"></select>
+        <button type="button" id="pub-fork-btn" class="bar-btn bar-btn-accent" hidden>Copy to My Workspace</button>
+        <a href="/" id="pub-home-link" class="bar-btn">My Workspace</a>
       </div>
     </header>
 
@@ -73,6 +162,9 @@
       <div id="wasm-loading">
         <div class="spinner" aria-hidden="true"></div>
         <p id="wasm-status">Loading VoltCAD engine…</p>
+        <div class="progress-track" aria-hidden="true">
+          <div id="wasm-progress-fill" class="progress-fill"></div>
+        </div>
       </div>
       <canvas id="voltcad_canvas"></canvas>
     </div>

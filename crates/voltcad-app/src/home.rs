@@ -7,15 +7,33 @@ use crate::hub::{self, Mark};
 use crate::hubs::{draw_project, HubKind};
 use crate::theme::*;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Ui};
+use std::collections::HashMap;
+use std::sync::OnceLock;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::{Path, PathBuf};
-use voltcad_core::{examples, iso, lessons::lessons};
+use voltcad_core::{examples, iso, lessons::lessons, project::Project};
 
 /// Tiles of card 01: example id (empty = a blank drawing) and title.
 const TEMPLATES: [(&str, &str); 6] = [("", "Blank drawing"), ("dol", "DOL motor starter"), ("star_delta", "Star-delta starter"), ("fr", "Forward / reverse"), ("timer", "On-delay timer"), ("rc", "RC low-pass filter")];
 
 /// Makers whose parts are in the built-in library, by the prefix of their component models. Names only, no logos.
 const BRANDS: [(&str, &str, &str); 1] = [("Schneider Electric", "schneider-", "TeSys · Acti9 · Harmony")];
+
+fn cached_example(id: &str) -> Option<&'static Project> {
+    static CACHE: OnceLock<HashMap<&'static str, Project>> = OnceLock::new();
+    let map = CACHE.get_or_init(|| {
+        let mut m = HashMap::new();
+        for (tid, _) in TEMPLATES {
+            if !tid.is_empty()
+                && let Some(p) = examples::by_id(tid)
+            {
+                m.insert(tid, p);
+            }
+        }
+        m
+    });
+    map.get(id)
+}
 
 /// One registered library: its name, a line about it, how many entries it has and of what.
 fn library_tile(ui: &mut Ui, width: f32, name: &str, line: &str, n: usize, what: &str) -> bool {
@@ -56,11 +74,11 @@ impl VoltApp {
                 }
             });
             ui.add_space(XS);
-            // Opening a file can fail, and the drawing's own status line is hidden here.
             ui.add(egui::Label::new(RichText::new(&self.status).monospace().size(T_CAPTION).color(caption_ink())).truncate());
         });
         ui.add_space(L);
-        let per_row = if ui.available_width() < 640.0 { 2 } else { 3 };
+        let aw = ui.available_width();
+        let per_row = if aw < 460.0 { 1 } else if aw < 680.0 { 2 } else { 3 };
         hub::card_with(ui, 1, "Start a project", "Blank or from an example", |ui| {
             let w = hub::tile_width(ui, per_row);
             ui.spacing_mut().item_spacing = vec2(M, M);
@@ -107,14 +125,14 @@ impl VoltApp {
         let p = ui.painter_at(r);
         p.text(r.left_bottom(), Align2::LEFT_BOTTOM, title.to_uppercase(), FontId::monospace(T_CAPTION), ink());
         let art = Rect::from_min_max(r.min, r.max - vec2(0.0, L));
-        match examples::by_id(id) {
-            Some(e) => draw_project(&p, art, &e, None),
+        match cached_example(id) {
+            Some(e) => draw_project(&p, art, e, None),
             None => dots::text(&p, art.center() - dots::size(5.0, "NEW") / 2.0, 5.0, "NEW", ink()),
         }
         if resp.clicked() {
-            match examples::by_id(id) {
+            match cached_example(id) {
                 Some(e) => {
-                    self.replace(e);
+                    self.replace(e.clone());
                 }
                 None => self.new_project(),
             }
@@ -123,7 +141,6 @@ impl VoltApp {
 
     /// The side panel: recent projects and where learning stopped.
     pub(crate) fn home_side(&mut self, ui: &mut Ui) {
-        // Room for the learning block and the footer.
         let h = (ui.available_height() - 210.0).max(120.0);
         ui.label(RichText::new(if cfg!(target_arch = "wasm32") { "WORKSPACE PROJECTS" } else { "RECENT PROJECTS" }).monospace().size(T_HEAD));
         ui.add_space(S);
@@ -143,18 +160,41 @@ impl VoltApp {
         }
     }
 
-    /// The projects of the workspace, last changed first.
+    /// The projects of the workspace, paginated and loaded on demand.
     #[cfg(target_arch = "wasm32")]
     fn recent_list(&mut self, ui: &mut Ui) {
         use crate::platform::web;
+        web::ensure_projects_loaded();
         let items = web::projects();
+        let loading = web::projects_loading();
+        let total = web::projects_total();
+        ui.horizontal_wrapped(|ui| {
+            if hub::pill(ui, if loading { "LOADING..." } else { "REFRESH" }, !loading).clicked() {
+                web::refresh_projects();
+            }
+            if total > 0 {
+                ui.label(RichText::new(format!("{} / {total}", items.len())).monospace().size(T_CAPTION).color(caption_ink()));
+            }
+        });
+        ui.add_space(XS);
+        if items.is_empty() && loading {
+            ui.label(RichText::new("LOADING PROJECTS…").monospace().size(T_BODY).color(caption_ink()));
+            return;
+        }
         if items.is_empty() {
             hub::empty(ui, "No projects in this workspace yet");
+            return;
         }
         for p in items {
             let line = format!("{} · {}", p.when(), p.by);
             if hub::row(ui, Mark::Dot, &p.name, &line, false, false, &format!("Open {}", p.name)).clicked() {
                 web::open_project(p.id);
+            }
+        }
+        if web::projects_has_more() {
+            ui.add_space(XS);
+            if hub::pill(ui, if loading { "LOADING..." } else { "LOAD MORE" }, !loading).clicked() {
+                web::load_more_projects();
             }
         }
     }

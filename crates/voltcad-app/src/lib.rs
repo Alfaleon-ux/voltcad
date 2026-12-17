@@ -40,9 +40,17 @@ pub mod web {
                     Box::new(|cc| {
                         crate::app::apply_style(&cc.egui_ctx);
                         let mut a = crate::app::VoltApp::new(None);
+                        if a.settings.drawn_by.is_empty() {
+                            let dn = crate::platform::web::display_name();
+                            if !dn.is_empty() {
+                                a.settings.drawn_by = dn;
+                            }
+                        }
                         a.apply_settings(&cc.egui_ctx);
                         crate::platform::web::install(&cc.egui_ctx);
-                        a.open_hub(crate::hubs::HubKind::Home);
+                        if crate::platform::web::public_slug().is_empty() {
+                            a.open_hub(crate::hubs::HubKind::Home);
+                        }
                         Ok(Box::new(a))
                     }),
                 )

@@ -89,15 +89,15 @@ if [ -z "${CARGO_TARGET_DIR:-}" ]; then
 fi
 export CARGO_TARGET_DIR
 
-echo "==> Building voltcad (wasm32-unknown-unknown, release) in $CARGO_TARGET_DIR"
-cargo build -p voltcad-app --bin voltcad --target wasm32-unknown-unknown --release
+echo "==> Building voltcad (wasm32-unknown-unknown, release-wasm) in $CARGO_TARGET_DIR"
+cargo build -p voltcad-app --bin voltcad --target wasm32-unknown-unknown --profile release-wasm
 
 rm -rf web/dist
 mkdir -p web/dist/pkg web/dist/content
 
 echo "==> Running wasm-bindgen"
 wasm-bindgen --target web --no-typescript --out-dir web/dist/pkg \
-  "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/voltcad.wasm"
+  "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release-wasm/voltcad.wasm"
 
 if command -v wasm-opt >/dev/null 2>&1; then
   echo "==> Optimizing WASM with wasm-opt -Oz"
@@ -109,7 +109,14 @@ fi
 
 cp -R web/public/. web/dist/
 cp assets/icon/icon_128.png web/dist/favicon.png
-cp content/learning.json web/dist/content/learning.json
+if command -v node >/dev/null 2>&1; then
+  node scripts/split-content.mjs web/dist/content
+else
+  cp content/learning.json web/dist/content/learning.json
+fi
+
+APP_VERSION="$(awk -F'"' '/^version =/{print $2; exit}' Cargo.toml)"
+APP_VERSION="${APP_VERSION:-1.7.1}"
 
 BUILD_ID="$(date -u +%Y%m%d%H%M%S)"
 if command -v git >/dev/null 2>&1; then
@@ -120,14 +127,18 @@ if command -v git >/dev/null 2>&1; then
 fi
 
 if command -v node >/dev/null 2>&1; then
-  BUILD_ID="$BUILD_ID" node -e '
+  BUILD_ID="$BUILD_ID" APP_VERSION="$APP_VERSION" node -e '
     const fs = require("fs");
     const p = "web/dist/app.js";
     fs.writeFileSync(p, fs.readFileSync(p, "utf8").replaceAll("__BUILD_ID__", process.env.BUILD_ID));
+    const idx = "web/dist/index.html";
+    fs.writeFileSync(idx, fs.readFileSync(idx, "utf8").replaceAll("__APP_VERSION__", process.env.APP_VERSION));
   '
 else
   sed "s/__BUILD_ID__/$BUILD_ID/g" web/dist/app.js > web/dist/app.js.tmp
   mv web/dist/app.js.tmp web/dist/app.js
+  sed "s/__APP_VERSION__/$APP_VERSION/g" web/dist/index.html > web/dist/index.html.tmp
+  mv web/dist/index.html.tmp web/dist/index.html
 fi
 
 test -f web/dist/index.html || { echo "error: web/dist/index.html missing" >&2; exit 1; }
@@ -135,6 +146,6 @@ test -f web/dist/pkg/voltcad_bg.wasm || { echo "error: web/dist/pkg/voltcad_bg.w
 
 RAW_BYTES=$(wc -c < web/dist/pkg/voltcad_bg.wasm | tr -d ' ')
 GZ_BYTES=$(gzip -c web/dist/pkg/voltcad_bg.wasm | wc -c | tr -d ' ')
-echo "==> web/dist ready (build $BUILD_ID)"
+echo "==> web/dist ready (build $BUILD_ID, v$APP_VERSION)"
 echo "    voltcad_bg.wasm: ${RAW_BYTES} bytes raw, ${GZ_BYTES} bytes gzip"
 ls -lh web/dist web/dist/pkg web/dist/content

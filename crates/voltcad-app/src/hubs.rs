@@ -165,11 +165,11 @@ fn kind_index(k: HubKind) -> usize {
     }
 }
 
-const SETTINGS_TABS: [&str; 6] = ["GENERAL", "DRAFTING", "SIMULATION", "LIBRARIES", "PRIVACY", "SHORTCUTS"];
+const SETTINGS_TABS: [&str; 7] = ["GENERAL", "DRAFTING", "SIMULATION", "LIBRARIES", "PRIVACY", "SHORTCUTS", "WORKSPACE"];
 const LEARN_TABS: [&str; 3] = ["COMPONENTS", "CASES", "BOOKMARKS"];
 
 /// Every setting: caption, other words people search for, the card holding it.
-const SETTING_INDEX: [(&str, &str, usize); 30] = [
+const SETTING_INDEX: [(&str, &str, usize); 33] = [
     ("Snap grid spacing", "mm", 1),
     ("Snap to grid", "", 1),
     ("Wire routing", "orthogonal free angle", 1),
@@ -200,6 +200,9 @@ const SETTING_INDEX: [(&str, &str, usize); 30] = [
     ("Recent files", "clear", 6),
     ("Feedback folder", "open", 6),
     ("Shortcuts", "keyboard keys", 7),
+    ("User profile", "account display name encryption", 8),
+    ("Workspace settings", "visibility share public preferences", 8),
+    ("Collaborate", "invite members shared workspace", 8),
 ];
 
 /// The setting a search means, as (caption, tab, card): every word must fit. The open tab wins.
@@ -246,7 +249,8 @@ fn settings_cards(tab: usize) -> &'static [usize] {
         2 => &[2],
         3 => &[5],
         4 => &[6],
-        _ => &[7],
+        5 => &[7],
+        _ => &[8],
     }
 }
 
@@ -465,7 +469,7 @@ impl VoltApp {
                 };
                 format!("VOLTCAD // LEARNING_HUB // {sec} // v{v}")
             }
-            HubKind::Settings => format!("VOLTCAD // SETTINGS // {} // v{v}", SETTINGS_TABS[t.min(5)]),
+            HubKind::Settings => format!("VOLTCAD // SETTINGS // {} // v{v}", SETTINGS_TABS[t.min(SETTINGS_TABS.len() - 1)]),
             HubKind::Home => format!("VOLTCAD // HOME // v{v}"),
             HubKind::Feedback => format!("VOLTCAD // FEEDBACK // v{v}"),
             HubKind::Donate => format!("VOLTCAD // SUPPORT_VOLTCAD // v{v}"),
@@ -511,11 +515,17 @@ impl VoltApp {
         hub::set_search(ui.ctx(), &self.hub.search);
         let w = ui.available_width();
         let narrow = w < NARROW;
+        let phone = matches!(device_class(w), DeviceClass::Phone);
         if narrow {
-            egui::Panel::top("hub_rail_row").frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin::symmetric(16, 0))).show(ui, |ui| {
+            egui::Panel::top("hub_rail_row").frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin::symmetric(if phone { 8 } else { 16 }, 0))).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
-                    self.hub_rail(ui, kind);
+                    egui::ScrollArea::horizontal().id_salt("hub_rail_hscroll").max_width((ui.available_width() - 88.0).max(120.0)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 4.0;
+                            self.hub_rail(ui, kind);
+                        });
+                    });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if hub::pill_on(ui, "PANEL", true, self.hub.drawer).on_hover_text("Show or hide the side panel").clicked() {
                             self.hub.drawer = !self.hub.drawer;
@@ -525,7 +535,8 @@ impl VoltApp {
             });
         }
         if !narrow || self.hub.drawer {
-            egui::Panel::right("hub_right").exact_size(if narrow { 380.0 } else { side_panel(w) }).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: L as i8, right: L as i8, top: M as i8, bottom: S as i8 })).show(ui, |ui| self.hub_right(ui, kind));
+            let panel_w = if narrow { (w - 16.0).min(360.0).max(260.0) } else { side_panel(w) };
+            egui::Panel::right("hub_right").exact_size(panel_w).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: if phone { M as i8 } else { L as i8 }, right: if phone { M as i8 } else { L as i8 }, top: M as i8, bottom: S as i8 })).show(ui, |ui| self.hub_right(ui, kind));
         }
         if !narrow {
             egui::Panel::right("hub_rail").exact_size(RAIL_W).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| {
@@ -536,7 +547,9 @@ impl VoltApp {
         if kind == HubKind::Settings {
             self.unsaved_bar(ui);
         }
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: XL as i8, right: L as i8, top: M as i8, bottom: M as i8 })).show(ui, |ui| {
+        let cm = if phone { M as i8 } else { XL as i8 };
+        let rm = if phone { M as i8 } else { L as i8 };
+        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: cm, right: rm, top: M as i8, bottom: M as i8 })).show(ui, |ui| {
             egui::ScrollArea::vertical().id_salt(("hub_scroll", kind_index(kind))).auto_shrink([false, false]).show(ui, |ui| {
                 if let Some((title, line)) = self.hero_text(kind) {
                     hub::hero(ui, title, line);
@@ -567,7 +580,7 @@ impl VoltApp {
                 LearnView::Glossary => ("GLOSSARY", "ANSI device numbers, electrical and industry terms, in English and Indonesian"),
                 LearnView::Bookmarks => ("BOOKMARKS", "Lessons and cases you marked"),
             },
-            HubKind::Settings => (SETTINGS_TABS[self.hub.tabs[1].min(5)], "Settings apply when you press APPLY"),
+            HubKind::Settings => (SETTINGS_TABS[self.hub.tabs[1].min(SETTINGS_TABS.len() - 1)], "Settings apply when you press APPLY"),
             HubKind::Feedback => ("FEEDBACK", "Rate VoltCAD and tell us what to improve"),
             HubKind::Donate => ("SUPPORT", "Keep VoltCAD free and growing"),
         })
@@ -1022,13 +1035,15 @@ impl VoltApp {
             }
             LearnView::Quiz => {
                 if let Some(l) = lesson
-                    && self.online_ready(ui, &format!("Quiz: {}", l.title), now)
+                    && self.online_quiz_ready(ui, &l.id, &format!("Quiz: {}", l.title), now)
                 {
                     self.quiz_card(ui, l, now);
                 }
             }
             LearnView::Glossary => {
-                if self.online_ready(ui, "Glossary", now) {
+                let cats = [None, Some(Category::Ansi), Some(Category::Electrical), Some(Category::Industrial)];
+                let cat = cats[self.hub.glossary_cat.min(3)];
+                if self.online_glossary_ready(ui, cat, "Glossary", now) {
                     self.glossary_cards(ui);
                 }
             }
@@ -1157,10 +1172,9 @@ impl VoltApp {
             }
         let Some(c): Option<Case> = cases().get(self.hub.case).cloned() else { return };
         hub::card(ui, n, &format!("Learning from event (LFE): case #{}", c.id), |ui| {
-            ui.horizontal_top(|ui| {
-                let w = ui.available_width();
+            let w = ui.available_width();
+            if w < 680.0 {
                 ui.vertical(|ui| {
-                    ui.set_width((w * (1.0 - 1.0 / PHI)).max(260.0));
                     ui.horizontal(|ui| {
                         hub::tag(ui, &c.id);
                         ui.add(egui::Label::new(RichText::new(c.title.to_uppercase()).monospace().size(T_HEAD).strong()).wrap());
@@ -1175,12 +1189,37 @@ impl VoltApp {
                         }
                         self.bookmark_button(ui, &c.id);
                     });
+                    ui.add_space(S);
+                    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 220.0), Sense::hover());
+                    if let Some(p) = voltcad_core::examples::by_id(&c.example) {
+                        draw_project(&ui.painter_at(rect), rect, &p, Some((&c.fault, &c.callout)));
+                    }
                 });
-                let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 330.0), Sense::hover());
-                if let Some(p) = voltcad_core::examples::by_id(&c.example) {
-                    draw_project(&ui.painter_at(rect), rect, &p, Some((&c.fault, &c.callout)));
-                }
-            });
+            } else {
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width((w * (1.0 - 1.0 / PHI)).max(260.0));
+                        ui.horizontal(|ui| {
+                            hub::tag(ui, &c.id);
+                            ui.add(egui::Label::new(RichText::new(c.title.to_uppercase()).monospace().size(T_HEAD).strong()).wrap());
+                        });
+                        ui.add_space(M);
+                        hub::block(ui, "Symptom", &c.symptom);
+                        hub::block(ui, "Root cause", &c.root_cause);
+                        hub::block(ui, "Action", &c.action);
+                        ui.horizontal_wrapped(|ui| {
+                            if hub::pill(ui, "TEST CIRCUIT", true).clicked() {
+                                self.start_fault_case(now);
+                            }
+                            self.bookmark_button(ui, &c.id);
+                        });
+                    });
+                    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 330.0), Sense::hover());
+                    if let Some(p) = voltcad_core::examples::by_id(&c.example) {
+                        draw_project(&ui.painter_at(rect), rect, &p, Some((&c.fault, &c.callout)));
+                    }
+                });
+            }
         });
     }
 
@@ -1424,7 +1463,7 @@ impl VoltApp {
     }
 
     fn settings_cards(&mut self, ui: &mut Ui) {
-        let tab = self.hub.tabs[1].min(5);
+        let tab = self.hub.tabs[1].min(SETTINGS_TABS.len() - 1);
         let mut first = true;
         for &card in settings_cards(tab) {
             if !first {
@@ -1605,7 +1644,7 @@ impl VoltApp {
                     hub::note(ui, if cfg!(target_arch = "wasm32") { "Projects are kept on VoltCAD's server, where the members of your workspace can open them. Settings and library packs stay in this browser." } else { "VoltCAD doesn't check for updates or contact any server on its own." });
                 });
             }
-            _ => {
+            7 => {
                 hub::card_with(ui, 7, "Shortcuts", "Click, then press a key", |ui| {
                     let (s, b) = (&mut self.settings, &self.hub.saved);
                     if let Some(i) = self.capture_key
@@ -1634,6 +1673,41 @@ impl VoltApp {
                     hub::note(ui, "Menu shortcuts: ⌘N ⌘O ⌘S, ⌘Z ⌘⇧Z, ⌘C ⌘X ⌘V ⌘D ⌘A, ⌘, settings, ⌘L learning, Esc back.");
                     if hub::pill(ui, "RESTORE SHORTCUTS", true).clicked() {
                         s.keys = crate::settings::Settings::default().keys;
+                    }
+                });
+            }
+            _ => {
+                hub::card_with(ui, 8, "Workspace & User", "Collaboration, public share & encrypted user profile", |ui| {
+                    #[cfg(target_arch = "wasm32")]
+                    {
+                        use crate::platform::web;
+                        let name = web::display_name();
+                        let ws = web::workspace_name();
+                        let role = web::workspace_role();
+                        let vis = web::workspace_visibility();
+                        hub::block(ui, "Display Name (public identity)", if name.is_empty() { "VoltCAD User" } else { &name });
+                        hub::block(ui, "Active Workspace", &format!("{ws}  ·  ROLE: {}  ·  VISIBILITY: {}", role.to_uppercase(), vis.to_uppercase()));
+                        ui.add_space(XS);
+                        ui.horizontal_wrapped(|ui| {
+                            if hub::pill(ui, "USER PROFILE & ENCRYPTION", true).clicked() {
+                                web::open_web_modal("user");
+                            }
+                            if hub::pill(ui, "WORKSPACE SETTINGS", true).clicked() {
+                                web::open_web_modal("workspace");
+                            }
+                            if hub::pill(ui, "COLLABORATE & SHARE", true).clicked() {
+                                web::open_web_modal("collab");
+                            }
+                        });
+                        ui.add_space(XS);
+                        hub::note(ui, "User identity fields are stored encrypted with AES-256-GCM. Each user also has their own workspace preferences in Workspace Settings.");
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        let (s, b) = (&mut self.settings, &self.hub.saved);
+                        hub::text_row(ui, "User / Drawn by", &mut s.drawn_by, &b.drawn_by);
+                        hub::block(ui, "Local Workspace", &format!("Grid {} mm · Units: {}", s.grid_mm, if s.units_mm { "Metric (mm)" } else { "Imperial (inch)" }));
+                        hub::note(ui, "On desktop, projects live in your local folder. Collaboration workspaces, public share links, and AES-256-GCM cloud profiles are built into VoltCAD Web.");
                     }
                 });
             }
@@ -1701,37 +1775,64 @@ impl VoltApp {
                 }
             }
             let mut action: Option<(&'static str, String)> = None;
-            egui::Grid::new("packs").num_columns(6).spacing(vec2(16.0, 8.0)).striped(true).show(ui, |ui| {
-                for h in ["PACK", "ID", "VERSION", "SYMBOLS", "SOURCE", ""] {
-                    ui.label(RichText::new(h).monospace().strong());
-                }
-                ui.end_row();
+            if ui.available_width() < 600.0 {
                 for (name, id, version, n, src) in &rows {
-                    ui.label(RichText::new(name).monospace());
-                    ui.label(RichText::new(id).monospace().color(dim()));
-                    ui.label(RichText::new(version).monospace());
-                    ui.label(RichText::new(n).monospace());
-                    ui.label(RichText::new(src).monospace().size(T_BODY));
-                    ui.horizontal(|ui| {
-                        if id != crate::library::BUILTIN {
-                            if hub::pill(ui, "UPDATE", true).on_hover_text("Install a newer version of this pack").clicked() {
-                                action = Some(("update", id.clone()));
+                    hub::frame(ui, 10, |ui| {
+                        ui.label(RichText::new(format!("{name}  ({id} · v{version})")).monospace().strong());
+                        ui.label(RichText::new(format!("{n} symbols · {src}")).monospace().size(T_CAPTION).color(dim()));
+                        ui.horizontal_wrapped(|ui| {
+                            if id != crate::library::BUILTIN {
+                                if hub::pill(ui, "UPDATE", true).clicked() {
+                                    action = Some(("update", id.clone()));
+                                }
+                                let off = self.settings.disabled_packs.contains(id);
+                                if hub::pill(ui, if off { "ENABLE" } else { "DISABLE" }, true).clicked() {
+                                    action = Some(("toggle", id.clone()));
+                                }
+                                if hub::pill(ui, "REMOVE", true).clicked() {
+                                    action = Some(("drop", id.clone()));
+                                }
                             }
-                            let off = self.settings.disabled_packs.contains(id);
-                            if hub::pill(ui, if off { "ENABLE" } else { "DISABLE" }, true).clicked() {
-                                action = Some(("toggle", id.clone()));
+                            if hub::pill(ui, "EXPORT", true).clicked() {
+                                action = Some(("export", id.clone()));
                             }
-                            if hub::pill(ui, "REMOVE", true).clicked() {
-                                action = Some(("drop", id.clone()));
-                            }
-                        }
-                        if hub::pill(ui, "EXPORT", true).clicked() {
-                            action = Some(("export", id.clone()));
-                        }
+                        });
                     });
-                    ui.end_row();
+                    ui.add_space(XS);
                 }
-            });
+            } else {
+                egui::Grid::new("packs").num_columns(6).spacing(vec2(16.0, 8.0)).striped(true).show(ui, |ui| {
+                    for h in ["PACK", "ID", "VERSION", "SYMBOLS", "SOURCE", ""] {
+                        ui.label(RichText::new(h).monospace().strong());
+                    }
+                    ui.end_row();
+                    for (name, id, version, n, src) in &rows {
+                        ui.label(RichText::new(name).monospace());
+                        ui.label(RichText::new(id).monospace().color(dim()));
+                        ui.label(RichText::new(version).monospace());
+                        ui.label(RichText::new(n).monospace());
+                        ui.label(RichText::new(src).monospace().size(T_BODY));
+                        ui.horizontal(|ui| {
+                            if id != crate::library::BUILTIN {
+                                if hub::pill(ui, "UPDATE", true).on_hover_text("Install a newer version of this pack").clicked() {
+                                    action = Some(("update", id.clone()));
+                                }
+                                let off = self.settings.disabled_packs.contains(id);
+                                if hub::pill(ui, if off { "ENABLE" } else { "DISABLE" }, true).clicked() {
+                                    action = Some(("toggle", id.clone()));
+                                }
+                                if hub::pill(ui, "REMOVE", true).clicked() {
+                                    action = Some(("drop", id.clone()));
+                                }
+                            }
+                            if hub::pill(ui, "EXPORT", true).clicked() {
+                                action = Some(("export", id.clone()));
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
+            }
             match action {
                 Some(("update", _)) => {
                     if let Some(p) = crate::platform::get().pick_open("VoltCAD library pack", &["voltlib", "json"]) {
@@ -1997,7 +2098,7 @@ mod tests {
     #[test]
     fn settings_search_index_points_at_real_cards() {
         for (_, _, card) in SETTING_INDEX {
-            assert!((0..6).any(|t| settings_cards(t).contains(&card)), "card {card} reachable from a tab");
+            assert!((0..SETTINGS_TABS.len()).any(|t| settings_cards(t).contains(&card)), "card {card} reachable from a tab");
         }
     }
 
@@ -2137,9 +2238,9 @@ mod tests {
         assert_eq!(find_setting("autosave", 4).map(|h| h.1), Some(4), "the open tab wins");
         assert_eq!(find_setting("no such thing", 0), None);
         // Every indexed row is really on its card, under that name.
-        for (name, _, card) in SETTING_INDEX.iter().filter(|x| ![5, 7].contains(&x.2)) {
+        for (name, _, card) in SETTING_INDEX.iter().filter(|x| ![5, 7, 8].contains(&x.2)) {
             let mut s = Screen::settings();
-            s.app.hub.tabs[1] = (0..6).find(|t| settings_cards(*t).contains(card)).unwrap();
+            s.app.hub.tabs[1] = (0..SETTINGS_TABS.len()).find(|t| settings_cards(*t).contains(card)).unwrap();
             s.frame(Vec::new());
             assert!(s.find(&format!("{}:", name.to_uppercase())).is_some(), "{name}");
         }

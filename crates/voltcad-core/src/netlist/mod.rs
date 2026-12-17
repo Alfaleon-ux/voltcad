@@ -44,6 +44,7 @@ pub enum Level {
     Info,
 }
 
+#[derive(Clone)]
 pub struct Issue {
     pub level: Level,
     pub msg: String,

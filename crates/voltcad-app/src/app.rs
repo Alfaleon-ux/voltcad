@@ -84,6 +84,12 @@ pub struct VoltApp {
     pub(crate) lib_pack: String,
     /// Fingerprint of the drawing the netlist was built from.
     pub(crate) nl_hash: u64,
+    /// Lightweight fingerprint of the project used to skip per-frame JSON serialization.
+    pub(crate) doc_fp: u64,
+    pub(crate) erc_cache: Vec<netlist::Issue>,
+    pub(crate) erc_cache_key: (u64, Vec<String>),
+    pub(crate) lib_show_all: std::collections::HashSet<String>,
+    pub(crate) last_device: Option<DeviceClass>,
     pub(crate) last_autosave: f64,
     pub(crate) feedback: crate::feedback::Feedback,
     pub(crate) last_input: f64,
@@ -91,6 +97,10 @@ pub struct VoltApp {
     pub(crate) fault_run: Option<crate::hubs::FaultRun>,
     /// The egui context, kept so settings can be applied from anywhere.
     pub(crate) ctx: Option<egui::Context>,
+    #[cfg(test)]
+    pub(crate) last_rail_rect: Rect,
+    #[cfg(test)]
+    pub(crate) last_diag_rect: Rect,
 }
 
 
@@ -411,12 +421,21 @@ impl VoltApp {
             lib_view: 0,
             lib_pack: String::new(),
             nl_hash: 0,
+            doc_fp: 0,
+            erc_cache: Vec::new(),
+            erc_cache_key: (0, Vec::new()),
+            lib_show_all: std::collections::HashSet::new(),
+            last_device: None,
             last_autosave: 0.0,
             feedback: Default::default(),
             last_input: 0.0,
             hub: Default::default(),
             fault_run: None,
             ctx: None,
+            #[cfg(test)]
+            last_rail_rect: Rect::NOTHING,
+            #[cfg(test)]
+            last_diag_rect: Rect::NOTHING,
         }
     }
 
@@ -644,6 +663,10 @@ impl VoltApp {
         self.undo.clear();
         self.redo.clear();
         self.last_json.clear();
+        self.nl_hash = 0;
+        self.doc_fp = 0;
+        self.erc_cache.clear();
+        self.erc_cache_key = (0, Vec::new());
         // The home screen has done its job.
         if self.hub.open == Some(HubKind::Home) {
             self.close_hub();
@@ -809,8 +832,8 @@ impl VoltApp {
         let ron_format = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ron"));
         match crate::settings::read_limited(&path).and_then(|t| Project::from_text(&t, ron_format)) {
             Ok(_) if !self.may_discard() => {}
-            // A file picked in the browser can't be written back: saving puts it in the workspace.
-            Ok(p) if cfg!(target_arch = "wasm32") && path.starts_with("/picked") => self.load(p, None),
+            // A file picked in the browser or opened from a public share can't be written back in place.
+            Ok(p) if cfg!(target_arch = "wasm32") && (path.starts_with("/picked") || path.starts_with("/public")) => self.load(p, None),
             Ok(p) => {
                 self.settings.add_recent(&path.to_string_lossy());
                 self.save_settings();
@@ -867,9 +890,19 @@ impl VoltApp {
         };
     }
 
-    /// Rules-check issues, minus the alert kinds switched off in Settings.
-    pub(crate) fn erc_issues(&self) -> Vec<netlist::Issue> {
-        self.nl.erc(&self.project).into_iter().filter(|i| !self.settings.erc_off.iter().any(|k| k == crate::settings::erc_kind(&i.msg))).collect()
+    /// Rules-check issues, minus the alert kinds switched off in Settings (cached by netlist hash).
+    pub(crate) fn erc_issues(&mut self) -> Vec<netlist::Issue> {
+        let key = (self.nl_hash, self.settings.erc_off.clone());
+        if self.erc_cache_key != key {
+            self.erc_cache = self
+                .nl
+                .erc(&self.project)
+                .into_iter()
+                .filter(|i| !self.settings.erc_off.iter().any(|k| k == crate::settings::erc_kind(&i.msg)))
+                .collect();
+            self.erc_cache_key = key;
+        }
+        self.erc_cache.clone()
     }
 
     pub(crate) fn drc(&mut self) {
@@ -898,7 +931,13 @@ impl VoltApp {
     }
 
     pub(crate) fn toolbar(&mut self, ui: &mut Ui) {
-        let roomy = ui.available_width() > 1180.0;
+        let w = ui.available_width();
+        let dc = device_class(w);
+        if dc == DeviceClass::Phone {
+            self.mobile_toolbar(ui);
+            return;
+        }
+        let roomy = w > 1180.0;
         ui.horizontal(|ui| {
             ui.add_space(M);
             let state = self.sim_status();
@@ -918,12 +957,14 @@ impl VoltApp {
             }
             self.speed_stops(ui);
             ui.add(egui::Separator::default().vertical().spacing(14.0));
-            // Room for the text and the icons at the right; in a narrow window the icons win.
             if ui.available_width() > 380.0 {
                 dots::label(ui, 2.6, state, &format!("Simulation: {state}")).on_hover_text("Simulation state");
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(M);
+                if dc == DeviceClass::Tablet && button(ui, "PANEL", self.show_panel, true).clicked() {
+                    self.show_panel = !self.show_panel;
+                }
                 let hub = self.hub.open;
                 if icon_button(ui, Icon::Home, false, "Home: new, open, recent projects (⇧⌘H)").clicked() {
                     self.open_hub(HubKind::Home);
@@ -952,10 +993,131 @@ impl VoltApp {
         });
     }
 
+    fn mobile_toolbar(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.add_space(S);
+            ui.spacing_mut().item_spacing.x = 5.0;
+            let ctx = ui.ctx().clone();
+            egui::MenuBar::new().ui(ui, |ui| {
+                ui.menu_button(t("☰").size(T_HEAD), |ui| {
+                    for (lbl, cmd) in [
+                        ("Home", Cmd::Home),
+                        ("New Project", Cmd::New),
+                        ("Open...", Cmd::Open),
+                        ("Save", Cmd::Save),
+                        ("Undo", Cmd::Undo),
+                        ("Redo", Cmd::Redo),
+                        ("Auto-Wire", Cmd::AutoWire),
+                        ("DRC Check", Cmd::Drc),
+                        ("Export PDF", Cmd::ExportPdf),
+                        ("Learning Hub", Cmd::LearningHub),
+                        ("Settings", Cmd::Settings),
+                    ] {
+                        if ui.button(t(lbl).size(T_BODY)).clicked() {
+                            self.run_cmd(&ctx, cmd);
+                            ui.close();
+                        }
+                    }
+                });
+            });
+            if self.running {
+                if button(ui, "||", true, true).clicked() {
+                    self.running = false;
+                }
+                if button(ui, "■", false, true).clicked() {
+                    self.stop_sim();
+                }
+            } else if button(ui, "▶", false, true).clicked() {
+                self.play();
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(S);
+                if button(ui, "PANEL", self.show_panel, true).clicked() {
+                    self.show_panel = !self.show_panel;
+                    if self.show_panel {
+                        self.show_diag = false;
+                    }
+                }
+                if button(ui, "SCOPE", self.show_diag, true).clicked() {
+                    self.show_diag = !self.show_diag;
+                    if self.show_diag {
+                        self.show_panel = false;
+                    }
+                }
+                if button(ui, "FIT", false, true).clicked() {
+                    self.canvas.fit_request = true;
+                }
+            });
+        });
+    }
+
+    /// Horizontal touch-friendly tool strip along the bottom edge for phones.
+    fn mobile_tool_bar(&mut self, ui: &mut Ui) {
+        ui.set_clip_rect(ui.max_rect());
+        let tools: [(Option<Tool>, &str); 8] = [
+            (Some(Tool::Select), "Select"),
+            (Some(Tool::Wire), "Wire"),
+            (None, "Parts"),
+            (Some(Tool::Bus), "Bus"),
+            (Some(Tool::Probe), "Probe"),
+            (Some(Tool::Text), "Text"),
+            (Some(Tool::Ruler), "Ruler"),
+            (None, "Settings"),
+        ];
+        egui::ScrollArea::horizontal().id_salt("mobile_tools_hscroll").auto_shrink([false, false]).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.add_space(S);
+                ui.spacing_mut().item_spacing.x = 8.0;
+                for (k, (tool, tip)) in tools.iter().enumerate() {
+                    let active = match (k, tool) {
+                        (2, _) => matches!(self.canvas.tool, Tool::Place(_)),
+                        (7, _) => self.hub.open == Some(HubKind::Settings),
+                        (_, Some(tl)) => self.canvas.tool == *tl,
+                        _ => false,
+                    };
+                    let (outer, resp) = ui.allocate_exact_size(vec2(46.0, 46.0), Sense::click());
+                    let r = Rect::from_center_size(outer.center(), egui::Vec2::splat(36.0));
+                    let p = ui.painter();
+                    if active {
+                        p.rect_filled(r, 5.0, ink());
+                    } else {
+                        p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { dim() }), egui::StrokeKind::Inside);
+                    }
+                    let b = r.expand(4.0);
+                    for (c, dx, dy) in [(b.left_top(), 4.0, 4.0), (b.right_top(), -4.0, 4.0), (b.left_bottom(), 4.0, -4.0), (b.right_bottom(), -4.0, -4.0)] {
+                        p.line_segment([c, c + vec2(dx, 0.0)], Stroke::new(1.0, dim()));
+                        p.line_segment([c, c + vec2(0.0, dy)], Stroke::new(1.0, dim()));
+                    }
+                    tool_icon(p, k, r.center(), if active { bg() } else { ink() });
+                    if resp.on_hover_text(*tip).clicked() {
+                        match (k, tool) {
+                            (2, _) => {
+                                self.set_section(ui.ctx(), 1, Some(true));
+                                self.show_panel = true;
+                                self.show_diag = false;
+                                if let Some(kind) = self.last_kind {
+                                    self.place(kind);
+                                }
+                            }
+                            (7, _) => self.toggle_hub(HubKind::Settings),
+                            (_, Some(tl)) => {
+                                self.canvas.cancel();
+                                self.canvas.tool = *tl;
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                ui.add_space(S);
+            });
+        });
+    }
+
     /// 1x / 2x / 5x speed stops: bracketed when selected, joined by a line with a thumb.
     pub(crate) fn speed_stops(&mut self, ui: &mut Ui) {
         let n = SPEEDS.len();
-        let (rect, resp) = ui.allocate_exact_size(vec2(290.0, 28.0), Sense::click_and_drag());
+        let w = if ui.available_width() < 780.0 { 190.0 } else { 290.0 };
+        let (rect, resp) = ui.allocate_exact_size(vec2(w, 28.0), Sense::click_and_drag());
         let p = ui.painter();
         let xs: Vec<f32> = (0..n).map(|k| rect.left() + 24.0 + k as f32 * (rect.width() - 48.0) / (n - 1) as f32).collect();
         let y = rect.center().y;
@@ -1049,7 +1211,9 @@ impl VoltApp {
 
     // ---------- left tool rail
     pub(crate) fn tool_rail(&mut self, ui: &mut Ui) {
-        ui.add_space(L);
+        ui.set_clip_rect(ui.max_rect());
+        let avail_h = ui.available_height();
+        let top_pad = if avail_h < 460.0 { S } else { L };
         let tools: [(Option<Tool>, &str); 8] = [
             (Some(Tool::Select), "Select (Esc)"),
             (Some(Tool::Wire), "Wire (W)"),
@@ -1060,47 +1224,54 @@ impl VoltApp {
             (Some(Tool::Ruler), "Ruler: drag to measure"),
             (None, "Settings"),
         ];
-        for (k, (tool, tip)) in tools.iter().enumerate() {
-            let active = match (k, tool) {
-                (2, _) => matches!(self.canvas.tool, Tool::Place(_)),
-                (7, _) => self.hub.open == Some(HubKind::Settings),
-                (_, Some(tl)) => self.canvas.tool == *tl,
-                _ => false,
-            };
-            let h = hub::rail_cell(ui, tools.len());
-            let (outer, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
-            let r = Rect::from_center_size(outer.center(), egui::Vec2::splat((h - 14.0).min(44.0)));
-            let p = ui.painter();
-            if active {
-                p.rect_filled(r, 5.0, ink());
-            } else {
-                p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { dim() }), egui::StrokeKind::Inside);
-            }
-            // corner brackets
-            let b = r.expand(6.0);
-            for (c, dx, dy) in [(b.left_top(), 5.0, 5.0), (b.right_top(), -5.0, 5.0), (b.left_bottom(), 5.0, -5.0), (b.right_bottom(), -5.0, -5.0)] {
-                p.line_segment([c, c + vec2(dx, 0.0)], Stroke::new(1.0, dim()));
-                p.line_segment([c, c + vec2(0.0, dy)], Stroke::new(1.0, dim()));
-            }
-            tool_icon(p, k, r.center(), if active { bg() } else { ink() });
-            if resp.on_hover_text(*tip).clicked() {
-                match (k, tool) {
-                    (2, _) => {
-                        self.set_section(ui.ctx(), 1, Some(true));
-                        self.show_panel = true;
-                        if let Some(kind) = self.last_kind {
-                            self.place(kind);
+        let cell_h = ((avail_h - top_pad) / tools.len() as f32 - ui.spacing().item_spacing.y).clamp(36.0, 62.0);
+        egui::ScrollArea::vertical()
+            .id_salt("tool_rail_scroll")
+            .auto_shrink([false, false])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+            .show(ui, |ui| {
+                ui.add_space(top_pad);
+                for (k, (tool, tip)) in tools.iter().enumerate() {
+                    let active = match (k, tool) {
+                        (2, _) => matches!(self.canvas.tool, Tool::Place(_)),
+                        (7, _) => self.hub.open == Some(HubKind::Settings),
+                        (_, Some(tl)) => self.canvas.tool == *tl,
+                        _ => false,
+                    };
+                    let (outer, resp) = ui.allocate_exact_size(vec2(ui.available_width(), cell_h), Sense::click());
+                    let r = Rect::from_center_size(outer.center(), egui::Vec2::splat((cell_h - 12.0).clamp(24.0, 44.0)));
+                    let p = ui.painter();
+                    if active {
+                        p.rect_filled(r, 5.0, ink());
+                    } else {
+                        p.rect_stroke(r, 5.0, Stroke::new(1.2, if resp.hovered() { ink() } else { dim() }), egui::StrokeKind::Inside);
+                    }
+                    // corner brackets
+                    let b = r.expand(5.0);
+                    for (c, dx, dy) in [(b.left_top(), 5.0, 5.0), (b.right_top(), -5.0, 5.0), (b.left_bottom(), 5.0, -5.0), (b.right_bottom(), -5.0, -5.0)] {
+                        p.line_segment([c, c + vec2(dx, 0.0)], Stroke::new(1.0, dim()));
+                        p.line_segment([c, c + vec2(0.0, dy)], Stroke::new(1.0, dim()));
+                    }
+                    tool_icon(p, k, r.center(), if active { bg() } else { ink() });
+                    if resp.on_hover_text(*tip).clicked() {
+                        match (k, tool) {
+                            (2, _) => {
+                                self.set_section(ui.ctx(), 1, Some(true));
+                                self.show_panel = true;
+                                if let Some(kind) = self.last_kind {
+                                    self.place(kind);
+                                }
+                            }
+                            (7, _) => self.toggle_hub(HubKind::Settings),
+                            (_, Some(tl)) => {
+                                self.canvas.cancel();
+                                self.canvas.tool = *tl;
+                            }
+                            _ => {}
                         }
                     }
-                    (7, _) => self.toggle_hub(HubKind::Settings),
-                    (_, Some(tl)) => {
-                        self.canvas.cancel();
-                        self.canvas.tool = *tl;
-                    }
-                    _ => {}
                 }
-            }
-        }
+            });
     }
 
     // ---------- right panel
@@ -1677,8 +1848,11 @@ impl VoltApp {
         egui::ScrollArea::vertical().id_salt("library").max_height(380.0).auto_shrink([false, true]).show(ui, |ui| {
             for (gi, (title, ks)) in groups.iter().enumerate() {
                 let open = gi == 0 || !q.is_empty() || title.starts_with("INDUSTRIAL");
+                let show_all = !q.is_empty() || self.lib_show_all.contains(title);
+                const PAGE_CAP: usize = 24;
+                let limit = if show_all { ks.len() } else { PAGE_CAP.min(ks.len()) };
                 egui::CollapsingHeader::new(t(title).size(T_BODY).color(dim())).id_salt((self.lib_view, title.as_str())).default_open(open).show(ui, |ui| {
-                    for &kind in ks {
+                    for &kind in &ks[..limit] {
                         let on = self.canvas.tool == Tool::Place(kind);
                         let fav = self.settings.favorites.contains(&key(kind));
                         let (star, resp) = ui
@@ -1705,6 +1879,11 @@ impl VoltApp {
                         }
                         if resp.clicked() && edit {
                             self.place(kind);
+                        }
+                    }
+                    if ks.len() > limit {
+                        if button(ui, &format!("SHOW ALL ({})", ks.len()), false, true).clicked() {
+                            self.lib_show_all.insert(title.clone());
                         }
                     }
                 });
@@ -1741,15 +1920,23 @@ impl VoltApp {
     pub(crate) fn diagnostics(&mut self, ui: &mut Ui) {
         let issues = self.erc_issues();
         let errs = issues.iter().filter(|i| i.level != Level::Info).count();
+        let phone = device_class(ui.available_width()) == DeviceClass::Phone;
         ui.add_space(XS);
-        ui.horizontal(|ui| {
-            for (tab, label) in [(Tab::Scope, "OSCILLOSCOPE".to_string()), (Tab::Netlist, "NETLIST".into()), (Tab::Drc, format!("DRC ({errs})")), (Tab::Trouble, "TROUBLESHOOT".into())] {
+        ui.horizontal_wrapped(|ui| {
+            let labels = if phone {
+                [(Tab::Scope, "SCOPE".to_string()), (Tab::Netlist, "NET".into()), (Tab::Drc, format!("DRC({errs})")), (Tab::Trouble, "FIX".into())]
+            } else {
+                [(Tab::Scope, "OSCILLOSCOPE".to_string()), (Tab::Netlist, "NETLIST".into()), (Tab::Drc, format!("DRC ({errs})")), (Tab::Trouble, "TROUBLESHOOT".into())]
+            };
+            for (tab, label) in labels {
                 if button(ui, &label, self.tab == tab, true).clicked() {
                     self.tab = tab;
                 }
             }
-            ui.add_space(S);
-            ui.label(t(&self.status).color(dim()));
+            if !phone {
+                ui.add_space(S);
+                ui.label(t(&self.status).color(dim()));
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if button(ui, "×", false, true).on_hover_text("Hide").clicked() {
                     self.show_diag = false;
@@ -1757,7 +1944,7 @@ impl VoltApp {
             });
         });
         ui.add_space(XS);
-        hub::frame(ui, M as i8, |ui| {
+        hub::frame(ui, if phone { S as i8 } else { M as i8 }, |ui| {
             ui.set_min_height(ui.available_height());
             self.diagnostics_body(ui, &issues);
         });
@@ -2000,30 +2187,28 @@ impl eframe::App for VoltApp {
         let dt = ctx.input(|i| i.stable_dt).min(0.1) as f64;
         self.advance(dt);
         if self.mode == Mode::Schematic {
-            // Rebuild the netlist only when the drawing changed (large drawings stay responsive).
-            let cur = self.project.to_json();
-            let h = {
-                use std::hash::{Hash, Hasher};
-                let mut hs = std::collections::hash_map::DefaultHasher::new();
-                cur.hash(&mut hs);
-                hs.finish()
-            };
+            // Fast structural fingerprint avoids allocating a multi-KB JSON string on every frame.
+            let h = project_fingerprint(&self.project);
             if h != self.nl_hash {
                 crate::config::sync(&mut self.project);
                 self.nl = netlist::build(&self.project);
-                self.nl_hash = h;
+                self.phases = phase::analyze(&self.project, &self.nl);
+                self.nl_hash = project_fingerprint(&self.project);
             }
             // Undo snapshot once an edit settles (no button held).
-            if !ctx.input(|i| i.pointer.any_down()) && cur != self.last_json {
-                if !self.last_json.is_empty() {
-                    self.undo.push(std::mem::replace(&mut self.last_json, cur));
-                    self.redo.clear();
-                    // At most 200 steps and 256 MB: one step of a 5 000-part drawing is several MB.
-                    while self.undo.len() > 200 || self.undo.len() > 1 && self.undo.iter().map(String::len).sum::<usize>() > 256 << 20 {
-                        self.undo.remove(0);
+            if !ctx.input(|i| i.pointer.any_down()) && self.nl_hash != self.doc_fp {
+                let cur = self.project.to_json();
+                self.doc_fp = self.nl_hash;
+                if cur != self.last_json {
+                    if !self.last_json.is_empty() {
+                        self.undo.push(std::mem::replace(&mut self.last_json, cur));
+                        self.redo.clear();
+                        while self.undo.len() > 200 || self.undo.len() > 1 && self.undo.iter().map(String::len).sum::<usize>() > 256 << 20 {
+                            self.undo.remove(0);
+                        }
+                    } else {
+                        self.last_json = cur;
                     }
-                } else {
-                    self.last_json = cur;
                 }
             }
         }
@@ -2045,7 +2230,9 @@ impl eframe::App for VoltApp {
         }
         self.canvas.motion = !self.settings.reduce_motion;
         self.canvas.mascot = self.settings.show_mascot.then(|| self.mood(now));
-        self.phases = phase::analyze(&self.project, &self.nl);
+        if self.phases.len() != self.nl.nets.len() {
+            self.phases = phase::analyze(&self.project, &self.nl);
+        }
         self.canvas.phases = self.phases.clone();
         self.canvas.scheme = self.scheme;
         self.canvas.layout_key = self.nl_hash;
@@ -2063,14 +2250,24 @@ impl eframe::App for VoltApp {
             }
         let line = Stroke::new(1.0, sep());
         let hub = self.hub.open;
+        let win_w = ui.available_width();
+        let dc = device_class(win_w);
+        if self.last_device != Some(dc) {
+            if dc == DeviceClass::Phone {
+                self.show_panel = false;
+            }
+            self.last_device = Some(dc);
+        }
         egui::Panel::top("chrome").frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| {
-            self.title_row(ui);
-            let r = ui.cursor();
-            ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], line);
+            if dc != DeviceClass::Phone {
+                self.title_row(ui);
+                let r = ui.cursor();
+                ui.painter().line_segment([pos2(r.left(), r.top()), pos2(r.left() + ui.available_width(), r.top())], line);
+            }
             if hub.is_none() {
-                ui.add_space(9.0);
+                ui.add_space(if dc == DeviceClass::Phone { 4.0 } else { 9.0 });
                 self.toolbar(ui);
-                ui.add_space(9.0);
+                ui.add_space(if dc == DeviceClass::Phone { 4.0 } else { 9.0 });
             }
         });
         if let Some(k) = hub {
@@ -2079,13 +2276,54 @@ impl eframe::App for VoltApp {
             self.help_window(&ctx);
             return;
         }
-        if self.show_diag {
-            egui::Panel::bottom("diagnostics").resizable(true).default_size((ui.available_height() * (1.0 - 1.0 / PHI)).round()).min_size(160.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(10)).show(ui, |ui| self.diagnostics(ui));
-        }
         let w = ui.available_width();
-        egui::Panel::left("rail").exact_size(RAIL_W).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.tool_rail(ui));
-        if self.show_panel {
-            egui::Panel::right("inspector").exact_size(side_panel(w)).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: M as i8, right: L as i8, top: 0, bottom: S as i8 })).show(ui, |ui| self.right_panel(ui));
+        let h = ui.available_height();
+        #[cfg(test)]
+        {
+            self.last_rail_rect = Rect::NOTHING;
+            self.last_diag_rect = Rect::NOTHING;
+        }
+        if dc == DeviceClass::Phone {
+            // Mutual exclusion on Phone so the schematic stays usable.
+            if self.show_panel && self.show_diag {
+                self.show_panel = false;
+            }
+            let rail_resp = egui::Panel::bottom("mobile_tool_bar").exact_size(54.0).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.mobile_tool_bar(ui));
+            #[cfg(test)]
+            {
+                self.last_rail_rect = rail_resp.response.rect;
+            }
+            let _ = rail_resp;
+            if self.show_diag {
+                let diag_resp = egui::Panel::bottom("diagnostics").resizable(true).default_size((h * 0.46).clamp(180.0, 360.0)).min_size(140.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(6)).show(ui, |ui| self.diagnostics(ui));
+                #[cfg(test)]
+                {
+                    self.last_diag_rect = diag_resp.response.rect;
+                }
+                let _ = diag_resp;
+            } else if self.show_panel {
+                egui::Panel::bottom("mobile_inspector").resizable(true).default_size((h * 0.50).clamp(200.0, 400.0)).min_size(140.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: S as i8, right: S as i8, top: XS as i8, bottom: XS as i8 })).show(ui, |ui| self.right_panel(ui));
+            }
+        } else {
+            // Left rail must be placed BEFORE the bottom diagnostics panel so the rail gets full vertical
+            // room and never overflows into the OSCILLOSCOPE tab bar.
+            let rail_resp = egui::Panel::left("rail").exact_size(RAIL_W).resizable(false).frame(egui::Frame::NONE.fill(bg())).show(ui, |ui| self.tool_rail(ui));
+            #[cfg(test)]
+            {
+                self.last_rail_rect = rail_resp.response.rect;
+            }
+            let _ = rail_resp;
+            if self.show_diag {
+                let diag_resp = egui::Panel::bottom("diagnostics").resizable(true).default_size((h * (1.0 - 1.0 / PHI)).round()).min_size(160.0).frame(egui::Frame::NONE.fill(bg()).inner_margin(10)).show(ui, |ui| self.diagnostics(ui));
+                #[cfg(test)]
+                {
+                    self.last_diag_rect = diag_resp.response.rect;
+                }
+                let _ = diag_resp;
+            }
+            if self.show_panel {
+                egui::Panel::right("inspector").exact_size(side_panel(w)).resizable(false).frame(egui::Frame::NONE.fill(bg()).inner_margin(egui::Margin { left: M as i8, right: L as i8, top: 0, bottom: S as i8 })).show(ui, |ui| self.right_panel(ui));
+            }
         }
         egui::CentralPanel::no_frame().show(ui, |ui| {
             let rt = self.rt.as_mut();
@@ -2096,6 +2334,64 @@ impl eframe::App for VoltApp {
             ctx.request_repaint();
         }
     }
+}
+
+/// Fast structural fingerprint of `Project` (avoids allocating JSON every frame).
+fn project_fingerprint(p: &Project) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    p.format_version.hash(&mut h);
+    p.name.hash(&mut h);
+    p.sheets.len().hash(&mut h);
+    for s in &p.sheets {
+        s.name.hash(&mut h);
+    }
+    p.sim.dt.to_bits().hash(&mut h);
+    (p.sim.method as u8).hash(&mut h);
+    p.sim.speed.to_bits().hash(&mut h);
+    p.sim.window.to_bits().hash(&mut h);
+    p.sim.stop_time.to_bits().hash(&mut h);
+    p.components.len().hash(&mut h);
+    for c in &p.components {
+        format!("{:?}", c.kind).hash(&mut h);
+        c.pos[0].to_bits().hash(&mut h);
+        c.pos[1].to_bits().hash(&mut h);
+        c.rot.hash(&mut h);
+        c.mirror_x.hash(&mut h);
+        c.mirror_y.hash(&mut h);
+        c.designator.hash(&mut h);
+        c.value.hash(&mut h);
+        c.pins.hash(&mut h);
+        c.actuated.hash(&mut h);
+        c.position.hash(&mut h);
+        c.env.map(f64::to_bits).hash(&mut h);
+        c.cfg.len().hash(&mut h);
+        for (k, v) in &c.cfg {
+            k.hash(&mut h);
+            v.hash(&mut h);
+        }
+        c.sheet.hash(&mut h);
+    }
+    p.wires.len().hash(&mut h);
+    for w in &p.wires {
+        w.points.len().hash(&mut h);
+        for pt in &w.points {
+            pt[0].to_bits().hash(&mut h);
+            pt[1].to_bits().hash(&mut h);
+        }
+        w.net.hash(&mut h);
+        w.bus.hash(&mut h);
+        w.gauge.to_bits().hash(&mut h);
+        w.sheet.hash(&mut h);
+    }
+    p.notes.len().hash(&mut h);
+    for n in &p.notes {
+        n.pos[0].to_bits().hash(&mut h);
+        n.pos[1].to_bits().hash(&mut h);
+        n.text.hash(&mut h);
+        n.sheet.hash(&mut h);
+    }
+    h.finish()
 }
 
 /// Fingerprint of what a save would keep, leaving out switch positions (they change while simulating).
@@ -2286,5 +2582,30 @@ mod tests {
             r.cmd(c);
         }
         assert_eq!(r.app.project.to_json(), before);
+    }
+
+    #[test]
+    fn tool_rail_never_overlaps_oscilloscope_on_short_windows() {
+        for (w, h) in [(960.0f32, 640.0f32), (1280.0, 700.0), (390.0, 844.0)] {
+            let mut r = Rig::new();
+            r.app.show_diag = true;
+            r.app.tab = Tab::Scope;
+            let screen = Rect::from_min_size(Pos2::ZERO, vec2(w, h));
+            for _ in 0..3 {
+                r.time += 1.0 / 60.0;
+                let input = egui::RawInput { screen_rect: Some(screen), time: Some(r.time), ..Default::default() };
+                let app = &mut r.app;
+                let mut frame = eframe::Frame::_new_kittest();
+                r.ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame)).textures_delta.clear();
+            }
+            if w < 720.0 {
+                assert!(r.app.last_rail_rect.width() > 300.0 && r.app.last_rail_rect.height() >= 44.0, "mobile bottom tool bar should be visible at {w}x{h}");
+            } else {
+                assert!(r.app.last_rail_rect.height() > 100.0 && r.app.last_rail_rect.width() > 40.0, "rail should have positive area at {w}x{h}");
+            }
+            assert!(r.app.last_diag_rect.height() > 100.0 && r.app.last_diag_rect.width() > 200.0, "diag should have positive area at {w}x{h}");
+            assert!(r.app.last_rail_rect.intersect(r.app.last_diag_rect).area() < 0.01, "rail {:?} overlaps diag {:?} at {w}x{h}", r.app.last_rail_rect, r.app.last_diag_rect);
+            assert!(r.app.last_rail_rect.bottom() <= h + 0.5 && r.app.last_diag_rect.bottom() <= h + 0.5);
+        }
     }
 }

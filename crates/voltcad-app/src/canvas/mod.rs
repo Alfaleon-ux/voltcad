@@ -160,6 +160,8 @@ pub struct Canvas {
     labels: Option<LabelCache>,
     /// Hover readout on a wire while simulating, held between samples.
     reading: Option<Reading>,
+    /// True while touch pointers are active, widening hit-test targets for fingers.
+    touch_input: bool,
 }
 
 impl Default for Canvas {
@@ -204,6 +206,7 @@ impl Default for Canvas {
             keyboard_focus: false,
             layout_key: 0,
             labels: None,
+            touch_input: false,
         }
     }
 }
@@ -468,20 +471,24 @@ impl Canvas {
     }
 
     pub fn comp_at(&self, p: &Project, w: Pos2) -> Option<usize> {
-        p.components.iter().rposition(|c| c.sheet == self.sheet && c.bbox().e().expand(3.0).contains(w))
+        let pad = if self.touch_input { 8.0 } else { 3.0 };
+        p.components.iter().rposition(|c| c.sheet == self.sheet && c.bbox().e().expand(pad).contains(w))
     }
 
     fn wire_at(&self, p: &Project, w: Pos2) -> Option<usize> {
-        let tol = (6.0 / self.zoom).max(2.0);
+        let base = if self.touch_input { 12.0 } else { 6.0 };
+        let tol = (base / self.zoom).max(2.0);
         p.wires.iter().rposition(|wi| wi.sheet == self.sheet && wi.pts().e().windows(2).any(|s| dist_to_seg(w, s[0], s[1]) < tol))
     }
 
     fn note_at(&self, p: &Project, w: Pos2) -> Option<usize> {
-        p.notes.iter().rposition(|n| n.sheet == self.sheet && note_rect(n).expand(2.0).contains(w))
+        let pad = if self.touch_input { 6.0 } else { 2.0 };
+        p.notes.iter().rposition(|n| n.sheet == self.sheet && note_rect(n).expand(pad).contains(w))
     }
 
     fn pin_at(&self, p: &Project, w: Pos2) -> Option<Pos2> {
-        let tol = (7.0 / self.zoom).max(3.0);
+        let base = if self.touch_input { 14.0 } else { 7.0 };
+        let tol = (base / self.zoom).max(3.0);
         p.components.iter().filter(|c| c.sheet == self.sheet).flat_map(|c| (0..c.pin_count()).map(move |i| c.pin_pos(i).e())).find(|q| q.distance(w) < tol)
     }
 
@@ -578,7 +585,18 @@ impl Canvas {
         let sim = rt.is_some();
         let lay = &self.layers;
 
-        // --- pan & zoom (trackpad scroll pans, pinch / ⌘-scroll zooms around the cursor)
+        // --- pan & zoom (trackpad scroll pans, pinch / ⌘-scroll / multi-touch zooms around the cursor)
+        self.touch_input = ui.input(|i| i.any_touches());
+        if let Some(mt) = ui.input(|i| i.multi_touch())
+            && rect.contains(mt.center_pos)
+        {
+            if (mt.zoom_delta - 1.0).abs() > 1e-4 {
+                let before = self.to_world(o, mt.center_pos);
+                self.zoom = (self.zoom * mt.zoom_delta).clamp(0.1, 8.0);
+                self.offset = mt.center_pos - o - before.to_vec2() * self.zoom;
+            }
+            self.offset += mt.translation_delta;
+        }
         if resp.hovered() {
             let (scroll, zoom, hover) = ui.input(|i| (i.smooth_scroll_delta(), i.zoom_delta(), i.pointer.hover_pos()));
             let zoom = if self.scroll_zooms && scroll.y != 0.0 { (scroll.y * 0.004).exp() } else { zoom };

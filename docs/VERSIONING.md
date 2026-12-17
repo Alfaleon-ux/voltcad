@@ -5,7 +5,7 @@ VoltCAD follows semantic versioning (`MAJOR.MINOR.PATCH`). The version lives in 
 | Change | Bump | Example |
 |--------|------|---------|
 | New features, or new symbols shipped in the built-in pack or in a new official pack, with old files still opening unchanged | **minor** | 1.3.0 → 1.4.0 |
-| A fix to a symbol drawing, a simulation fix or a UI fix, with no new features | **patch** | 1.4.0 → 1.4.1 |
+| A fix to a symbol drawing, a simulation fix or a UI fix, or an iterative `1.7.x` update with compatible files | **patch** | 1.7.0 → 1.7.1 |
 | A change that breaks project files from older versions, so they can't be migrated automatically | **major** | 1.x → 2.0.0 |
 
 ## Project files

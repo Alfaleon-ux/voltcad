@@ -1,5 +1,6 @@
 //! The browser. Paths keep their meaning for the rest of the app, only where they lead differs:
 //! `/cloud/<id>/<name>.voltcad` is a project of the signed-in workspace (saved by the server, see web/functions),
+//! `/public/<slug>/<id>/<name>.voltcad` is a shared public project,
 //! `/download/<name>` hands the file to the browser, `/picked/<name>` is a file the person picked or dropped, and
 //! anything else (settings, library packs, feedback) is kept in localStorage.
 //!
@@ -14,6 +15,8 @@ use std::path::{Path, PathBuf};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 use web_sys::{Blob, HtmlAnchorElement, HtmlInputElement, Url};
+
+const PAGE_LIMIT: usize = 20;
 
 /// Something that finished after the call that started it.
 pub enum Event {
@@ -43,10 +46,23 @@ impl Item {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ProjectPage {
+    items: Vec<Item>,
+    total: usize,
+    has_more: bool,
+    next_offset: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Doc {
     name: String,
+    #[allow(dead_code)]
     rev: u64,
     data: String,
+    #[serde(default)]
+    can_edit: Option<bool>,
 }
 
 thread_local! {
@@ -55,6 +71,11 @@ thread_local! {
     /// The server's revision of each project opened or saved here; it refuses a save based on an older one.
     static REVS: RefCell<HashMap<String, u64>> = RefCell::default();
     static PROJECTS: RefCell<Vec<Item>> = RefCell::default();
+    static PROJECTS_LOADED: Cell<bool> = const { Cell::new(false) };
+    static PROJECTS_LOADING: Cell<bool> = const { Cell::new(false) };
+    static PROJECTS_HAS_MORE: Cell<bool> = const { Cell::new(false) };
+    static PROJECTS_TOTAL: Cell<usize> = const { Cell::new(0) };
+    static PROJECTS_OFFSET: Cell<usize> = const { Cell::new(0) };
     static SAVING: Cell<bool> = const { Cell::new(false) };
     static DIRTY: Cell<bool> = const { Cell::new(false) };
     static CTX: RefCell<Option<egui::Context>> = RefCell::default();
@@ -91,6 +112,7 @@ pub fn host_allowed() -> bool {
 }
 
 /// Call once at start: finished work wakes `ctx`, and leaving the page with unsaved changes asks first.
+/// Projects are NOT eagerly loaded at startup; `ensure_projects_loaded()` fetches them lazily when opened.
 pub fn install(ctx: &egui::Context) {
     CTX.set(Some(ctx.clone()));
     let ask = Closure::<dyn Fn(web_sys::Event)>::new(|e: web_sys::Event| {
@@ -100,9 +122,13 @@ pub fn install(ctx: &egui::Context) {
     });
     if let Some(w) = web_sys::window() {
         let _ = w.add_event_listener_with_callback("beforeunload", ask.as_ref().unchecked_ref());
+        let load_pub = Closure::<dyn Fn(String, String)>::new(|slug: String, pid: String| {
+            open_public_project(slug, pid);
+        });
+        let _ = js_sys::Reflect::set(&w, &JsValue::from_str("__voltcadLoadPublicProject"), load_pub.as_ref().unchecked_ref());
+        load_pub.forget();
     }
     ask.forget();
-    refresh_projects();
 }
 
 pub fn set_dirty(dirty: bool) {
@@ -111,6 +137,53 @@ pub fn set_dirty(dirty: bool) {
 
 pub fn saving() -> bool {
     SAVING.get()
+}
+
+fn doc_attr(attr: &str) -> String {
+    web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.document_element())
+        .and_then(|e| e.get_attribute(attr))
+        .unwrap_or_default()
+}
+
+pub fn display_name() -> String {
+    doc_attr("data-display-name")
+}
+
+pub fn workspace_name() -> String {
+    doc_attr("data-workspace-name")
+}
+
+pub fn workspace_role() -> String {
+    let r = doc_attr("data-workspace-role");
+    if r.is_empty() { "owner".into() } else { r }
+}
+
+pub fn workspace_visibility() -> String {
+    let v = doc_attr("data-workspace-visibility");
+    if v.is_empty() { "private".into() } else { v }
+}
+
+pub fn public_slug() -> String {
+    doc_attr("data-public-slug")
+}
+
+pub fn can_edit() -> bool {
+    let role = workspace_role();
+    if !public_slug().is_empty() {
+        return workspace_visibility() == "public_edit";
+    }
+    role != "viewer"
+}
+
+pub fn open_web_modal(kind: &str) {
+    if let Some(w) = web_sys::window()
+        && let Ok(f) = js_sys::Reflect::get(&w, &JsValue::from_str("__voltcadOpenModal"))
+        && let Ok(func) = f.dyn_into::<js_sys::Function>()
+    {
+        let _ = func.call1(&w, &JsValue::from_str(kind));
+    }
 }
 
 // ---------------------------------------------------------------- HTTP
@@ -140,11 +213,10 @@ pub async fn fetch(method: &str, url: &str, headers: &[(&str, &str)], body: Opti
 
 /// "<person>:<workspace>", set on the page after sign-in.
 fn scope() -> String {
-    web_sys::window().and_then(|w| w.document()).and_then(|d| d.document_element()).and_then(|e| e.get_attribute("data-scope")).unwrap_or_default()
+    doc_attr("data-scope")
 }
 
-/// A call to VoltCAD's own server; an answer other than 2xx becomes its `error` text. It sends the scope along, so
-/// that a drawing never lands in another workspace after switching in a second tab.
+/// A call to VoltCAD's own server; an answer other than 2xx becomes its `error` text.
 async fn api(method: &str, path: &str, headers: &[(&str, &str)], body: Option<&str>) -> Result<String, String> {
     let scope = scope();
     let headers = [headers, &[("x-voltcad-scope", scope.as_str())]].concat();
@@ -156,16 +228,82 @@ async fn api(method: &str, path: &str, headers: &[(&str, &str)], body: Option<&s
     Err(v["error"].as_str().map_or_else(|| format!("the server answered {status}"), String::from))
 }
 
-// ---------------------------------------------------------------- workspace projects
+// ---------------------------------------------------------------- workspace projects (paginated, lazy)
 
 pub fn projects() -> Vec<Item> {
     PROJECTS.with_borrow(Clone::clone)
 }
 
+pub fn projects_loading() -> bool {
+    PROJECTS_LOADING.get()
+}
+
+pub fn projects_has_more() -> bool {
+    PROJECTS_HAS_MORE.get()
+}
+
+pub fn projects_total() -> usize {
+    PROJECTS_TOTAL.get()
+}
+
+pub fn ensure_projects_loaded() {
+    if !public_slug().is_empty() {
+        return;
+    }
+    if !PROJECTS_LOADED.get() && !PROJECTS_LOADING.get() {
+        load_projects_page(true);
+    }
+}
+
+pub fn load_more_projects() {
+    if PROJECTS_HAS_MORE.get() && !PROJECTS_LOADING.get() {
+        load_projects_page(false);
+    }
+}
+
 pub fn refresh_projects() {
-    spawn_local(async {
-        match api("GET", "/projects", &[], None).await.and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
-            Ok(list) => PROJECTS.set(list),
+    if !public_slug().is_empty() {
+        return;
+    }
+    load_projects_page(true);
+}
+
+fn load_projects_page(reset: bool) {
+    if PROJECTS_LOADING.replace(true) {
+        return;
+    }
+    let offset = if reset { 0 } else { PROJECTS_OFFSET.get() };
+    spawn_local(async move {
+        let res = api("GET", &format!("/projects?limit={PAGE_LIMIT}&offset={offset}"), &[], None).await;
+        PROJECTS_LOADING.set(false);
+        match res {
+            Ok(t) => {
+                if let Ok(page) = serde_json::from_str::<ProjectPage>(&t) {
+                    PROJECTS.with_borrow_mut(|list| {
+                        if reset {
+                            *list = page.items;
+                        } else {
+                            for item in page.items {
+                                if !list.iter().any(|x| x.id == item.id) {
+                                    list.push(item);
+                                }
+                            }
+                        }
+                    });
+                    PROJECTS_TOTAL.set(page.total);
+                    PROJECTS_HAS_MORE.set(page.has_more);
+                    PROJECTS_OFFSET.set(page.next_offset);
+                    PROJECTS_LOADED.set(true);
+                } else if let Ok(legacy) = serde_json::from_str::<Vec<Item>>(&t) {
+                    PROJECTS_TOTAL.set(legacy.len());
+                    PROJECTS_HAS_MORE.set(false);
+                    PROJECTS_OFFSET.set(legacy.len());
+                    PROJECTS.set(legacy);
+                    PROJECTS_LOADED.set(true);
+                } else {
+                    push(Event::Failed("The project list had an unexpected format.".into()));
+                }
+            }
             Err(e) => push(Event::Failed(format!("The project list couldn't be loaded: {e}"))),
         }
         wake();
@@ -183,6 +321,7 @@ pub fn open_project(id: String) {
                 let path = Path::new("/cloud").join(&id).join(file_name(&d.name, "voltcad"));
                 REVS.with_borrow_mut(|r| r.insert(id, d.rev));
                 FILES.with_borrow_mut(|f| f.insert(path.clone(), d.data));
+                let _ = d.can_edit;
                 push(Event::Opened(path, "Project".into()));
             }
             Err(e) => push(Event::Failed(format!("Open failed: {e}"))),
@@ -190,7 +329,28 @@ pub fn open_project(id: String) {
     });
 }
 
+pub fn open_public_project(slug: String, id: String) {
+    spawn_local(async move {
+        match fetch("GET", &format!("/api/public/{slug}/projects/{id}"), &[], None).await {
+            Ok((200, text)) => match serde_json::from_str::<Doc>(&text) {
+                Ok(d) => {
+                    let path = Path::new("/public").join(&slug).join(&id).join(file_name(&d.name, "voltcad"));
+                    REVS.with_borrow_mut(|r| r.insert(id, d.rev));
+                    FILES.with_borrow_mut(|f| f.insert(path.clone(), d.data));
+                    push(Event::Opened(path, "Project".into()));
+                }
+                Err(e) => push(Event::Failed(format!("Open failed: {e}"))),
+            },
+            Ok((status, text)) => push(Event::Failed(format!("Open failed ({status}): {text}"))),
+            Err(e) => push(Event::Failed(format!("Open failed: {e}"))),
+        }
+    });
+}
+
 fn save_project(path: &Path, id: String, text: String) -> std::io::Result<()> {
+    if !can_edit() {
+        return Err(Error::new(ErrorKind::PermissionDenied, "viewers cannot save changes in this workspace"));
+    }
     // One save at a time: the next one needs the revision this one gets.
     if SAVING.replace(true) {
         return Err(Error::new(ErrorKind::WouldBlock, "the previous save is still running; try again in a moment"));
@@ -198,7 +358,7 @@ fn save_project(path: &Path, id: String, text: String) -> std::io::Result<()> {
     let path = path.to_path_buf();
     spawn_local(async move {
         let name = serde_json::from_str::<serde_json::Value>(&text).ok().and_then(|v| v["name"].as_str().map(String::from)).unwrap_or_default();
-        let name = String::from(js_sys::encode_uri_component(&name)); // headers carry ASCII only
+        let name = String::from(js_sys::encode_uri_component(&name));
         let rev = REVS.with_borrow(|r| r.get(&id).copied()).unwrap_or(0).to_string();
         let r = api("PUT", &format!("/projects/{id}"), &[("content-type", "application/json"), ("x-voltcad-rev", &rev), ("x-voltcad-name", &name)], Some(&text)).await;
         SAVING.set(false);
@@ -238,7 +398,6 @@ pub fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         let id = p.iter().next().unwrap_or_default().to_string_lossy().into_owned();
         return save_project(path, id, text.to_string());
     }
-    // shortcut: localStorage holds about 5 MB per site; move to IndexedDB when people install large packs.
     storage().and_then(|s| s.set_item(&key(path), text).ok()).ok_or_else(|| Error::new(ErrorKind::StorageFull, "the browser's storage is full or switched off"))
 }
 
@@ -338,7 +497,6 @@ impl Platform for Web {
     fn open_url(&self, url: &str) -> bool {
         web_sys::window().and_then(|w| w.open_with_url_and_target_and_features(url, "_blank", "noopener").ok()).is_some()
     }
-    // Blocking requests don't exist here; the callers use `fetch`.
     fn post_json(&self, _url: &str, _headers: &[(&str, &str)], _body: &serde_json::Value) -> Result<serde_json::Value, String> {
         Err("not available in the browser".into())
     }

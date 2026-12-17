@@ -233,14 +233,23 @@ impl Scope {
             self.capture(rt);
         }
         let h = ui.available_height();
-        ui.horizontal_top(|ui| {
-            let plot_w = (ui.available_width() / PHI).min(ui.available_width() - 360.0).max(300.0);
-            self.plot(ui, vec2(plot_w, h), rt, colors);
-            ui.add_space(S);
-            ui.vertical(|ui| {
-                egui::ScrollArea::vertical().id_salt("scope_ctl").max_height(h).show(ui, |ui| self.controls(ui, rt, colors));
+        let w = ui.available_width();
+        if w < 680.0 {
+            let plot_h = (h * 0.48).clamp(130.0, 260.0);
+            self.plot(ui, vec2(w, plot_h), rt, colors);
+            ui.add_space(XS);
+            let rest_h = (ui.available_height()).max(80.0);
+            egui::ScrollArea::vertical().id_salt("scope_ctl_mobile").max_height(rest_h).show(ui, |ui| self.controls(ui, rt, colors));
+        } else {
+            ui.horizontal_top(|ui| {
+                let plot_w = (w / PHI).min(w - 360.0).max(300.0);
+                self.plot(ui, vec2(plot_w, h), rt, colors);
+                ui.add_space(S);
+                ui.vertical(|ui| {
+                    egui::ScrollArea::vertical().id_salt("scope_ctl").max_height(h).show(ui, |ui| self.controls(ui, rt, colors));
+                });
             });
-        });
+        }
     }
 
     fn plot(&mut self, ui: &mut Ui, size: egui::Vec2, rt: &Runtime, colors: &[Color32]) {

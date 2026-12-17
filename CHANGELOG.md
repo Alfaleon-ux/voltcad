@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.1: 2026-12-16
+
+Patch/iterative update (`1.7.1`): fixes side-menu/oscilloscope overlap, replaces multi-tenant workspaces with collaboration & public sharing, encrypts user profile re-registration, adds lazy chunked loading, and adapts the UI for mobile and tablet devices.
+
+### Fixed
+- **Side tool rail vs Oscilloscope overlap:** Placed the left tool rail before the bottom diagnostics panel, added vertical scroll/clipping protection, and refined cell sizing so the Settings gear icon and rail border never overlap the `OSCILLOSCOPE` bar on shorter windows.
+
+### Changed
+- **Collaboration Workspace & Public Sharing (replaces multi-tenant):** Removed multi-tenant workspace creation (`+ New`); users now have one personal workspace and can invite collaborators (`Owner` / `Editor` / `Viewer` roles), switch to workspaces shared with them, configure per-user workspace preferences as well as owner workspace visibility (`Private`, `Public View & Fork`, `Public Edit`), and generate or revoke public share links (`/s/<slug>`).
+- **User Settings & Encrypted Profile Re-Registration:** Added mandatory profile re-onboarding and a dedicated User Profile & Security menu. Personal details (full name, email, role, organization) are encrypted at rest with AES-256-GCM (AAD bound to `user_id`) and HMAC-SHA-256 email blind indexing; UI displays the user's chosen `displayName` instead of email.
+- **Lighter Lazy / On-Demand Loading:** Split glossary categories and per-lesson quizzes into chunked JSON files fetched on demand; added paginated `GET /api/projects` loading (`limit`/`offset`/`q`) with `LOAD MORE`; eliminated per-frame JSON serialization in `VoltApp::ui`; cached `phase::analyze`, `erc_issues`, and Home template previews; added `release-wasm` (`opt-level = "z"`) and streaming WASM download progress.
+- **Responsive Mobile / Tablet / Desktop UI:** Added `DeviceClass` (`Phone < 720 px`, `Tablet < 1100 px`, `Desktop >= 1100 px`), compact mobile top bar, scrollable bottom tool bar, stacked Oscilloscope plot + controls on narrow screens, multi-touch pinch-to-zoom & pan, and mobile bottom-sheet modals in the web shell while preserving the technical-blueprint design system.
+
 ## 1.7.0: 2026-12-13
 
 Minor release: a smaller program, and the glossary and quizzes come from the internet. Files from earlier versions open unchanged.

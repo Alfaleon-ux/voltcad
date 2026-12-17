@@ -237,7 +237,7 @@ pub fn track(ui: &mut Ui, v: &mut f32, steps: usize, width: f32, label: &str, re
 /// goes back to stop `default`.
 pub fn step_slider(ui: &mut Ui, idx: &mut usize, ticks: &[&str], unit: &str, label: &str, default: usize) -> bool {
     const BOX: f32 = 82.0;
-    let w = ui.available_width() - BOX;
+    let w = (ui.available_width() - BOX).max(90.0);
     let n = ticks.len();
     let mut v = *idx as f32 / (n - 1) as f32;
     let mut changed = false;
@@ -260,11 +260,23 @@ pub fn step_slider(ui: &mut Ui, idx: &mut usize, ticks: &[&str], unit: &str, lab
 /// A setting on a pill track: caption, track, `[ 0.10 ms ]`. `v` is the position 0..1.
 pub fn slider_row(ui: &mut Ui, cap: &str, v: &mut f32, value: impl Fn(f32) -> String, reset: f32, changed: bool) -> bool {
     let mut moved = false;
-    ui.horizontal_wrapped(|ui| {
-        caption(ui, cap, changed);
-        moved = track(ui, v, 0, 240.0, cap, reset);
-        ui.label(RichText::new(format!("[ {} ]", value(*v))).monospace().size(T_BODY).color(ink()));
-    });
+    let narrow = ui.available_width() < 520.0;
+    let track_w = if narrow { (ui.available_width() - 104.0).clamp(110.0, 240.0) } else { 240.0 };
+    if narrow {
+        ui.vertical(|ui| {
+            caption(ui, cap, changed);
+            ui.horizontal(|ui| {
+                moved = track(ui, v, 0, track_w, cap, reset);
+                ui.label(RichText::new(format!("[ {} ]", value(*v))).monospace().size(T_BODY).color(ink()));
+            });
+        });
+    } else {
+        ui.horizontal_wrapped(|ui| {
+            caption(ui, cap, changed);
+            moved = track(ui, v, 0, track_w, cap, reset);
+            ui.label(RichText::new(format!("[ {} ]", value(*v))).monospace().size(T_BODY).color(ink()));
+        });
+    }
     ui.add_space(XS);
     moved
 }
@@ -413,18 +425,26 @@ pub fn chip_row(ui: &mut Ui, cap: &str, labels: &[&str], current: usize, changed
     picked
 }
 
-/// A row of controls right of its caption; what doesn't fit wraps below the first control.
+/// A row of controls right of its caption; stacks vertically on narrow screens.
 pub fn setting(ui: &mut Ui, cap: &str, changed: bool, body: impl FnOnce(&mut Ui)) {
-    ui.horizontal_top(|ui| {
-        caption(ui, cap, changed);
-        ui.horizontal_wrapped(body);
-    });
+    if ui.available_width() < 520.0 {
+        ui.vertical(|ui| {
+            caption(ui, cap, changed);
+            ui.horizontal_wrapped(body);
+        });
+    } else {
+        ui.horizontal_top(|ui| {
+            caption(ui, cap, changed);
+            ui.horizontal_wrapped(body);
+        });
+    }
 }
 
 /// Caption of a settings row, with a red dot while its change isn't applied.
 pub fn caption(ui: &mut Ui, text: &str, changed: bool) {
     let g = ui.painter().layout_no_wrap(format!("{}:", text.to_uppercase()), FontId::monospace(T_BODY), ink());
-    let (r, resp) = ui.allocate_exact_size(vec2(g.size().x.max(230.0), 20.0), Sense::hover());
+    let min_col = if ui.available_width() < 520.0 { g.size().x } else { g.size().x.max(230.0) };
+    let (r, resp) = ui.allocate_exact_size(vec2(min_col.min(ui.available_width()), 20.0), Sense::hover());
     let at = pos2(r.left(), r.center().y - g.size().y / 2.0);
     ui.painter().galley(at, g.clone(), ink());
     underline(ui, at, &g);
@@ -434,11 +454,21 @@ pub fn caption(ui: &mut Ui, text: &str, changed: bool) {
 
 /// One-line text setting; `was` is its applied value.
 pub fn text_row(ui: &mut Ui, cap: &str, v: &mut String, was: &str) {
-    ui.horizontal_wrapped(|ui| {
-        caption(ui, cap, v != was);
-        let r = ui.add(egui::TextEdit::singleline(v).char_limit(60).desired_width(260.0));
-        focus_ring(ui.painter(), &r, r.rect, 4.0);
-    });
+    let narrow = ui.available_width() < 520.0;
+    let w = if narrow { ui.available_width().min(280.0) } else { 260.0 };
+    if narrow {
+        ui.vertical(|ui| {
+            caption(ui, cap, v != was);
+            let r = ui.add(egui::TextEdit::singleline(v).char_limit(60).desired_width(w));
+            focus_ring(ui.painter(), &r, r.rect, 4.0);
+        });
+    } else {
+        ui.horizontal_wrapped(|ui| {
+            caption(ui, cap, v != was);
+            let r = ui.add(egui::TextEdit::singleline(v).char_limit(60).desired_width(w));
+            focus_ring(ui.painter(), &r, r.rect, 4.0);
+        });
+    }
     ui.add_space(XS);
 }
 
@@ -744,7 +774,7 @@ pub fn rail_icon(p: &egui::Painter, icon: RailIcon, c: Pos2, col: Color32) {
 
 /// Height of one of a rail's `n` buttons: a little less than normal where the window is low.
 pub fn rail_cell(ui: &Ui, n: usize) -> f32 {
-    ((ui.max_rect().height() - L) / n as f32 - ui.spacing().item_spacing.y).clamp(44.0, 62.0)
+    ((ui.max_rect().height() - S) / n as f32 - ui.spacing().item_spacing.y).clamp(36.0, 62.0)
 }
 
 /// One rail button: rounded square, corner brackets, filled when active. The tip is its VoiceOver label.
@@ -753,7 +783,7 @@ pub fn rail_button(ui: &mut Ui, icon: RailIcon, active: bool, tip: &str) -> egui
     let (w, h) = if ui.layout().is_horizontal() { (60.0, 62.0) } else { (ui.available_width(), rail_cell(ui, RAIL.len())) };
     let (outer, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, active, tip));
-    let r = Rect::from_center_size(outer.center(), egui::Vec2::splat((h - 14.0).min(44.0)));
+    let r = Rect::from_center_size(outer.center(), egui::Vec2::splat((h - 12.0).clamp(24.0, 44.0)));
     let p = ui.painter();
     if active {
         p.rect_filled(r, 5.0, ink());
@@ -764,7 +794,7 @@ pub fn rail_button(ui: &mut Ui, icon: RailIcon, active: bool, tip: &str) -> egui
         p.rect_filled(r.shrink(1.0), 5.0, row_hover());
     }
     focus_ring(p, &resp, r, 5.0);
-    let b = r.expand(6.0);
+    let b = r.expand(5.0);
     for (c, dx, dy) in [(b.left_top(), 5.0, 5.0), (b.right_top(), -5.0, 5.0), (b.left_bottom(), 5.0, -5.0), (b.right_bottom(), -5.0, -5.0)] {
         p.line_segment([c, c + vec2(dx, 0.0)], Stroke::new(1.0, dim()));
         p.line_segment([c, c + vec2(0.0, dy)], Stroke::new(1.0, dim()));

@@ -34,21 +34,27 @@ pub struct Reference {
     pub url: String,
 }
 
-pub fn terms() -> &'static [Term] {
-    crate::content::get().map_or(&[], |c| &c.terms)
+pub fn terms_for(cat: Category) -> &'static [Term] {
+    crate::content::glossary_terms(cat)
 }
 
 pub fn reference(key: &str) -> Option<&'static Reference> {
-    crate::content::get()?.references.get(key)
+    crate::content::reference(key)
 }
 
 /// Terms matching `query` (case-insensitive, in the id, either name or either definition), best first:
 /// the exact id, then ids that start with it, then ids and names, then definitions.
 pub fn search(query: &str, cat: Option<Category>) -> Vec<&'static Term> {
     let q = query.trim().to_lowercase();
-    let mut hits: Vec<(u8, &Term)> = terms()
+    let cats: &[Category] = match cat {
+        Some(Category::Ansi) => &[Category::Ansi],
+        Some(Category::Electrical) => &[Category::Electrical],
+        Some(Category::Industrial) => &[Category::Industrial],
+        None => &[Category::Ansi, Category::Electrical, Category::Industrial],
+    };
+    let mut hits: Vec<(u8, &Term)> = cats
         .iter()
-        .filter(|t| cat.is_none_or(|c| c == t.cat))
+        .flat_map(|&c| terms_for(c).iter())
         .filter_map(|t| {
             let id = t.id.to_lowercase();
             let rank = if id == q {
@@ -77,12 +83,12 @@ mod tests {
     fn ids_are_unique_per_category_and_sources_resolve() {
         crate::content::install_for_tests();
         for c in [Category::Ansi, Category::Electrical, Category::Industrial] {
-            let v: Vec<_> = terms().iter().filter(|t| t.cat == c).collect();
+            let v = terms_for(c);
             let mut ids: Vec<_> = v.iter().map(|t| t.id.to_lowercase()).collect();
             ids.sort();
             ids.dedup();
             assert_eq!(ids.len(), v.len(), "{c:?} has a repeated id");
-            for t in &v {
+            for t in v {
                 assert!(!t.src.is_empty(), "{} has no source", t.id);
                 for k in &t.src {
                     assert!(reference(k).is_some(), "{} cites unknown source {k}", t.id);

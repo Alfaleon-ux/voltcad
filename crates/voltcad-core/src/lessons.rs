@@ -44,7 +44,7 @@ pub fn lessons() -> &'static [Lesson] {
 
 /// The question bank of a lesson (empty for an unknown id, and until the learning data is installed).
 pub fn bank(lesson_id: &str) -> &'static [Question] {
-    crate::content::get().and_then(|c| c.quiz.get(lesson_id)).map_or(&[], Vec::as_slice)
+    crate::content::quiz_bank(lesson_id)
 }
 
 /// Questions per round, and the share of a round that has to be right for the lesson to count as done.
