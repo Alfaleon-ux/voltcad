@@ -26,7 +26,7 @@ export default {
     if (pathname === "/api" || pathname.startsWith("/api/")) return onRequest({ request, env });
 
     const assetReq = pathname.startsWith("/s/")
-      ? new Request(new URL("/index.html", url), request)
+      ? new Request(new URL("/", url), request)
       : request;
     const res = await env.ASSETS.fetch(assetReq);
     const headers = new Headers(res.headers);
